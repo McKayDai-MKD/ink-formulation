@@ -4,6 +4,8 @@ A reference implementation of a coatings formulation tool: a calculation service
 CMS to hold the raw-material catalogue and the formulas, and a container layout that wires them
 together.
 
+[![CI](https://github.com/McKayDai-MKD/ink-formulation/actions/workflows/ci.yml/badge.svg)](https://github.com/McKayDai-MKD/ink-formulation/actions/workflows/ci.yml)
+
 The interesting part is the calculator — [calc-service](calc-service/), where VOC is computed
 per litre rather than per kilogram, and where asking for a VOC target below the resin's own
 floor gets an honest answer instead of a bad one.
