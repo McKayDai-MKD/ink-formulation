@@ -1,0 +1,102 @@
+[
+  {
+    "code": "XYL",
+    "name": "Xylene",
+    "name_zh": "二甲苯",
+    "category": "solvent",
+    "solids": 0.0,
+    "density": 0.864,
+    "price": 7.8
+  },
+  {
+    "code": "BAC",
+    "name": "Butyl acetate",
+    "name_zh": "醋酸丁酯",
+    "category": "solvent",
+    "solids": 0.0,
+    "density": 0.882,
+    "price": 9.6
+  },
+  {
+    "code": "PM",
+    "name": "Propylene glycol methyl ether",
+    "name_zh": "丙二醇甲醚",
+    "category": "solvent",
+    "solids": 0.0,
+    "density": 0.920,
+    "price": 12.5
+  },
+  {
+    "code": "ACR50",
+    "name": "Thermoplastic acrylic resin, 50% in xylene",
+    "name_zh": "热塑性丙烯酸树脂（50% 二甲苯溶液）",
+    "category": "resin",
+    "solids": 0.5,
+    "density": 1.040,
+    "price": 21.5
+  },
+  {
+    "code": "ACR60",
+    "name": "Thermoplastic acrylic resin, 60% in xylene",
+    "name_zh": "热塑性丙烯酸树脂（60% 二甲苯溶液）",
+    "category": "resin",
+    "solids": 0.6,
+    "density": 1.060,
+    "price": 24.0
+  },
+  {
+    "code": "ALK55",
+    "name": "Short-oil alkyd, 55% solids",
+    "name_zh": "短油度醇酸树脂（55% 固含）",
+    "category": "resin",
+    "solids": 0.55,
+    "density": 1.020,
+    "price": 16.8
+  },
+  {
+    "code": "TIO2",
+    "name": "Titanium dioxide, rutile",
+    "name_zh": "金红石型钛白粉",
+    "category": "pigment",
+    "solids": 1.0,
+    "density": 4.100,
+    "price": 18.5
+  },
+  {
+    "code": "CAB",
+    "name": "Carbon black",
+    "name_zh": "炭黑",
+    "category": "pigment",
+    "solids": 1.0,
+    "density": 1.800,
+    "price": 12.0
+  },
+  {
+    "code": "DISP",
+    "name": "Wetting and dispersing additive, 40% active",
+    "name_zh": "润湿分散剂（40% 有效份）",
+    "category": "additive",
+    "solids": 0.4,
+    "density": 1.020,
+    "price": 46.0
+  },
+  {
+    "code": "DEFO",
+    "name": "Silicone defoamer, 30% active",
+    "name_zh": "有机硅消泡剂（30% 有效份）",
+    "category": "additive",
+    "solids": 0.3,
+    "density": 0.960,
+    "price": 38.0
+  },
+  {
+    "code": "WATER",
+    "name": "Deionised water",
+    "name_zh": "去离子水",
+    "category": "solvent",
+    "solids": 0.0,
+    "density": 1.000,
+    "price": 0.5,
+    "voc_exempt": true
+  }
+]

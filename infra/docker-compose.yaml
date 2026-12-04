@@ -1,0 +1,71 @@
+services:
+  nginx:
+    image: nginx:latest
+    ports:
+      - "890:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - headless_cms
+    restart: unless-stopped
+  calc_service:
+    build: ../calc-service
+    image: ifs/calc-service:latest
+    depends_on:
+      - headless_cms
+    environment:
+      STRAPI_API: http://headless_cms:1337
+      STRAPI_TOKEN: ${STRAPI_TOKEN:?set STRAPI_TOKEN in .env}
+    ports:
+      - "5020:5000"
+    restart: on-failure
+  headless_cms:
+    build: ../cms
+    image: ifs/headless-cms:latest
+    depends_on:
+      - mysql
+      - redis
+    environment:
+      HOST: 0.0.0.0
+      PORT: 1337
+      NODE_ENV: production
+      # Secrets
+      APP_KEYS: ${APP_KEYS:?set in .env}
+      API_TOKEN_SALT: ${API_TOKEN_SALT:?set in .env}
+      ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:?set in .env}
+      TRANSFER_TOKEN_SALT: ${TRANSFER_TOKEN_SALT:?set in .env}
+      # Database
+      DATABASE_CLIENT: mysql
+      DATABASE_HOST: mysql
+      DATABASE_PORT: 3306
+      DATABASE_NAME: strapi
+      DATABASE_USERNAME: root
+      DATABASE_PASSWORD: rootpassword
+      DATABASE_SSL: false
+      DATABASE_FILENAME:
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+    ports:
+      - "1339:1337"
+    restart: on-failure
+  mysql:
+    image: mysql:8.0.32
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword  # 必须设置，建议修改为强密码
+      MYSQL_DATABASE: mydb               # 可选：初始化数据库
+      MYSQL_USER: user                   # 可选：初始化用户
+      MYSQL_PASSWORD: userpassword       # 可选：用户密码
+      TZ: Asia/Shanghai
+      MYSQL_CHARACTER_SET_SERVER: utf8mb4
+      MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
+    ports:
+      - "3308:3306"
+    volumes:
+      - ./mysql_data:/var/lib/mysql      # 数据持久化
+      # - ./my.cnf:/etc/mysql/conf.d/my.cnf  # 可选：自定义配置文件
+    restart: unless-stopped
+  redis:
+    image: redis:latest
+    restart: always
+    ports:
+      - "6381:6379"
+    command: redis-server --appendonly yes
