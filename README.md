@@ -15,6 +15,27 @@ calc-service/   the calculation engine and its HTTP API (Python, 15 tests)
 infra/          docker compose: nginx + calculator + Strapi + MySQL + Redis
 ```
 
+## How it fits together
+
+```mermaid
+flowchart LR
+    A["POST /calc-formula<br/>lines: code + parts"] --> B["Formula.from_dict<br/>rejects unknown codes and duplicates"]
+    B --> C["calculate<br/>solids · density · VOC · cost"]
+    C --> D["validate<br/>Limits → blocker / warning"]
+    C --> E["solvent_reduction_to_target<br/>closed form + floor check"]
+    D --> F["verdict + findings"]
+    E --> G["remove_parts ... or null"]
+    H["data/materials.json<br/>11 materials"] -.-> B
+    H -.-> C
+```
+
+Everything derived is computed in one pass and never stored, so the numbers in a response
+can't drift from the inputs they came from.
+
+`solvent_reduction_to_target` is the one worth reading: it solves `1000·(a+s)/(b+s/ρs) = target`
+for the remaining solvent mass `s`, and if the root falls below zero it returns `null` with the
+floor it can't cross instead of a number that doesn't work.
+
 ## What this is, and what it isn't
 
 **It is** a working calculation core with a tested constraint model, plus the skeleton of a
