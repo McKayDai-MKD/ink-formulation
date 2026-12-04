@@ -36,6 +36,15 @@ the answer isn't "add more thinner" — it's "change resin", and the service say
 
 ## A worked example
 
+Real output, not a mock-up — `python app.py` then two requests:
+
+![calc-service answering two requests](../docs/calc.png)
+
+The second response is the point. `"remove_parts": null` with a `floor_g_per_l` of 461 — the
+calculator looked for the solvent mass that would hit 420 g/L, found the root was negative, and
+said so instead of returning a number.
+
+
 ```jsonc
 POST /calc-formula
 {

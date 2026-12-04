@@ -159,3 +159,13 @@ def test_duplicate_material_rejected():
 def test_empty_formulation_rejected():
     with pytest.raises(ValueError):
         Formula("empty", [])
+
+
+def test_cost_per_litre_is_cost_per_kg_times_density():
+    """Regression: cost per litre once came out 1000x too high because the
+    weighted cost sum was divided by volume instead of scaled by density."""
+    f = Formula("white", [Line(ACR50, 50.0), Line(TIO2, 25.0), Line(XYL, 25.0)])
+    p = calculate(f)
+    assert p.cost_per_l == pytest.approx(p.cost_per_kg * p.density, abs=0.01)
+    # Sanity: a ~17 CNY/kg paint at ~1.2 kg/L is ~21 CNY/L, not thousands.
+    assert 15 < p.cost_per_l < 30

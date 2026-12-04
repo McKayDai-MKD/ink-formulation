@@ -69,7 +69,9 @@ def calculate(formula: Formula) -> Properties:
         voc_g_per_l=volatile_g / volume_cm3 * 1000.0 if volume_cm3 > 0 else 0.0,
         voc_pct=volatile_g / total * 100.0,
         cost_per_kg=cost / total,
-        cost_per_l=cost / volume_cm3 * 1000.0 if volume_cm3 > 0 else 0.0,
+        # cost is a weighted sum of (grams x CNY/kg), so cost/total is already
+        # CNY/kg. Per litre is that times density — not divided by volume.
+        cost_per_l=(cost / total) * density if total > 0 else 0.0,
         category_shares={c.value: v for c, v in formula.shares().items()},
     )
 
@@ -134,7 +136,10 @@ def solvent_reduction_to_target(formula: Formula, target_g_per_l: float) -> dict
                 f"VOC stays at {floor_voc:.0f} g/L, because the resin solution itself "
                 "carries volatiles. Reformulate on a higher-solids resin."
             ),
-            "suggested_min_solids_pct": round(
+            # Linear extrapolation, crude on purpose: it tells you roughly how far
+            # off you are, not what a specific resin will achieve. Most resin
+            # solutions top out well below this number.
+            "suggested_min_solids_pct_rough": round(
                 props.solids_pct * props.voc_g_per_l / target_g_per_l, 1
             ),
         }

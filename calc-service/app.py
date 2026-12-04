@@ -35,6 +35,10 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s %(message)s",
 )
 app = Flask(__name__)
+# Keep the response ordering meaningful: verdict before findings, properties in
+# the order a formulator reads them. Alphabetical keys are technically valid JSON
+# and worse to read.
+app.json.sort_keys = False
 
 CATALOGUE_PATH = Path(__file__).parent / "data" / "materials.json"
 
