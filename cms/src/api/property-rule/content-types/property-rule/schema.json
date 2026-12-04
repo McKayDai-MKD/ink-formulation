@@ -1,0 +1,86 @@
+{
+  "kind": "collectionType",
+  "collectionName": "property_rules",
+  "info": {
+    "singularName": "property-rule",
+    "pluralName": "property-rules",
+    "displayName": "核心规则-物性规则表"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "RuleID": {
+      "type": "uid",
+      "required": true
+    },
+    "PrintType": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::print-type.print-type"
+    },
+    "SubstrateType": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::substrate.substrate"
+    },
+    "Viscosity_Requirement": {
+      "type": "component",
+      "component": "html.min-max",
+      "repeatable": false,
+      "required": true
+    },
+    "Conductivity_Requirement": {
+      "type": "component",
+      "component": "html.min-max",
+      "repeatable": false,
+      "required": true
+    },
+    "QuantityRules": {
+      "type": "component",
+      "component": "rule.quantity-rule",
+      "repeatable": true
+    },
+    "MutualExclusionRules": {
+      "type": "component",
+      "component": "rule.mutual-exclusion-rule",
+      "repeatable": true
+    },
+    "DependencyRules": {
+      "type": "component",
+      "component": "rule.dependency-rule",
+      "repeatable": true
+    },
+    "ConditionalRules": {
+      "type": "component",
+      "component": "rule.conditional-rule",
+      "repeatable": true
+    },
+    "CompatibilityRules": {
+      "type": "component",
+      "component": "rule.compatibility-rule",
+      "repeatable": true
+    },
+    "DefaultRule": {
+      "type": "component",
+      "component": "rule.default-rule",
+      "repeatable": false,
+      "required": true
+    },
+    "DensityRequirement": {
+      "type": "component",
+      "component": "html.min-max",
+      "repeatable": false,
+      "required": true
+    },
+    "UpperLimitOfMolecularWeight": {
+      "type": "decimal",
+      "required": true
+    },
+    "VOCLimit": {
+      "type": "decimal",
+      "required": true
+    }
+  }
+}

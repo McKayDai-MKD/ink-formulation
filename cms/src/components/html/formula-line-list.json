@@ -1,0 +1,18 @@
+{
+  "collectionName": "components_html_formula_line_lists",
+  "info": {
+    "displayName": "formula_line_list"
+  },
+  "options": {},
+  "attributes": {
+    "lines": {
+      "type": "component",
+      "component": "html.formula-line",
+      "repeatable": true
+    },
+    "Title": {
+      "type": "string"
+    }
+  },
+  "config": {}
+}

@@ -1,0 +1,16 @@
+{
+  "collectionName": "components_html_formula_lines",
+  "info": {
+    "displayName": "formula_line"
+  },
+  "options": {},
+  "attributes": {
+    "Material_Name": {
+      "type": "string"
+    },
+    "Weight": {
+      "type": "string"
+    }
+  },
+  "config": {}
+}

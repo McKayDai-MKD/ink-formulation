@@ -1,0 +1,30 @@
+{
+  "kind": "collectionType",
+  "collectionName": "llm_formula_generations",
+  "info": {
+    "singularName": "llm-formula-generation",
+    "pluralName": "llm-formula-generations",
+    "displayName": "模型微调-配方生成"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "SystemPrompts": {
+      "type": "text"
+    },
+    "UserPrompts": {
+      "type": "text"
+    },
+    "LLMOutput": {
+      "type": "text"
+    },
+    "AdjustedLLMOutput": {
+      "type": "text"
+    },
+    "Requirement": {
+      "type": "string"
+    }
+  }
+}

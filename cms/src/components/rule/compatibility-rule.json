@@ -1,0 +1,44 @@
+{
+  "collectionName": "components_rule_compatibility_rules",
+  "info": {
+    "displayName": "compatibility-rule"
+  },
+  "options": {},
+  "attributes": {
+    "rule_name": {
+      "type": "string"
+    },
+    "base_tag": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::tag.tag"
+    },
+    "target_tag": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::tag.tag"
+    },
+    "ratio_type": {
+      "type": "enumeration",
+      "enum": [
+        "min",
+        "max",
+        "exact"
+      ]
+    },
+    "ratio_value": {
+      "type": "decimal"
+    },
+    "unit": {
+      "type": "enumeration",
+      "enum": [
+        "wt%",
+        "vol%"
+      ]
+    },
+    "error_message": {
+      "type": "string"
+    }
+  },
+  "config": {}
+}

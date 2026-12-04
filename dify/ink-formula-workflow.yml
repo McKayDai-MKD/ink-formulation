@@ -1,0 +1,1566 @@
+app:
+  description: ''
+  icon: 🤖
+  icon_background: '#FFEAD5'
+  mode: workflow
+  name: 油墨配方生成
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/siliconflow:0.0.16@1e95f41ad8d8bcfb14eeb5d509f57b6fcde388afa8dac63446265c3b5154c3fd
+- current_identifier: null
+  type: package
+  value:
+    plugin_unique_identifier: mckay/ink-formulation-system:0.0.1@454040869cb1ef1e5071078ac806fe81272e84d40dfeee48e688f7cc025ba44b
+kind: app
+version: 0.3.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .JPG
+      - .JPEG
+      - .PNG
+      - .GIF
+      - .WEBP
+      - .SVG
+      allowed_file_types:
+      - image
+      allowed_file_upload_methods:
+      - local_file
+      - remote_url
+      enabled: false
+      fileUploadConfig:
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        image_file_size_limit: 10
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+        - remote_url
+      number_limits: 3
+    opening_statement: ''
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: http-request
+      id: 1751988119764-source-1752043050866-target
+      selected: false
+      source: '1751988119764'
+      sourceHandle: source
+      target: '1752043050866'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: start
+        targetType: http-request
+      id: 1751988119764-source-17520434705270-target
+      selected: false
+      source: '1751988119764'
+      sourceHandle: source
+      target: '17520434705270'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: llm
+      id: 1752043050866-source-1752044528227-target
+      selected: false
+      source: '1752043050866'
+      sourceHandle: source
+      target: '1752044528227'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: http-request
+        targetType: llm
+      id: 17520434705270-source-17520448212490-target
+      selected: false
+      source: '17520434705270'
+      sourceHandle: source
+      target: '17520448212490'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: http-request
+        targetType: llm
+      id: 17520443413600-source-17520489760410-target
+      selected: false
+      source: '17520443413600'
+      sourceHandle: source
+      target: '17520489760410'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: start
+        targetType: http-request
+      id: 1751988119764-source-17520512852210-target
+      selected: false
+      source: '1751988119764'
+      sourceHandle: source
+      target: '17520512852210'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: http-request
+        targetType: llm
+      id: 17520512852210-source-17520513316480-target
+      selected: false
+      source: '17520512852210'
+      sourceHandle: source
+      target: '17520513316480'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: llm
+        targetType: code
+      id: 1752044528227-source-1752056859094-target
+      selected: false
+      source: '1752044528227'
+      sourceHandle: source
+      target: '1752056859094'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: code
+        targetType: llm
+      id: 1752056859094-source-1752049970073-target
+      selected: false
+      source: '1752056859094'
+      sourceHandle: source
+      target: '1752049970073'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: llm
+        targetType: code
+      id: 17520448212490-source-17520574703600-target
+      selected: false
+      source: '17520448212490'
+      sourceHandle: source
+      target: '17520574703600'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: llm
+        targetType: code
+      id: 17520513316480-source-17520575449590-target
+      selected: false
+      source: '17520513316480'
+      sourceHandle: source
+      target: '17520575449590'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: code
+        targetType: llm
+      id: 17520574703600-source-1752049970073-target
+      selected: false
+      source: '17520574703600'
+      sourceHandle: source
+      target: '1752049970073'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: code
+        targetType: llm
+      id: 17520575449590-source-1752049970073-target
+      selected: false
+      source: '17520575449590'
+      sourceHandle: source
+      target: '1752049970073'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: end
+      id: 1752128967458-source-1752129468894-target
+      source: '1752128967458'
+      sourceHandle: source
+      target: '1752129468894'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: llm
+        targetType: http-request
+      id: 1752049970073-source-17520443413600-target
+      source: '1752049970073'
+      sourceHandle: source
+      target: '17520443413600'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: llm
+        targetType: code
+      id: 17520489760410-source-17521302855150-target
+      source: '17520489760410'
+      sourceHandle: source
+      target: '17521302855150'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: code
+        targetType: llm
+      id: 17521302855150-source-1752128967458-target
+      source: '17521302855150'
+      sourceHandle: source
+      target: '1752128967458'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: end
+      id: 1752049970073-source-1752133582175-target
+      source: '1752049970073'
+      sourceHandle: source
+      target: '1752133582175'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: llm
+      id: 1752128967458-source-1752160623081-target
+      source: '1752128967458'
+      sourceHandle: source
+      target: '1752160623081'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: llm
+        targetType: code
+      id: 1752160623081-source-17521644545840-target
+      source: '1752160623081'
+      sourceHandle: source
+      target: '17521644545840'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: llm
+        targetType: tool
+      id: 1752049970073-source-1752214087620-target
+      source: '1752049970073'
+      sourceHandle: source
+      target: '1752214087620'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: llm
+        targetType: tool
+      id: 1752128967458-source-1752214186385-target
+      source: '1752128967458'
+      sourceHandle: source
+      target: '1752214186385'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: code
+        targetType: tool
+      id: 17521644545840-source-1752214203011-target
+      source: '17521644545840'
+      sourceHandle: source
+      target: '1752214203011'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: ''
+        selected: false
+        title: 开始
+        type: start
+        variables:
+        - label: 用户需求
+          max_length: 256
+          options: []
+          required: true
+          type: text-input
+          variable: UserRequirement
+      height: 90
+      id: '1751988119764'
+      position:
+        x: 80
+        y: 282
+      positionAbsolute:
+        x: 80
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data: []
+          type: none
+        desc: ''
+        headers: Authorization:Bearer 6b6d428067bf3dc4b3388274eba02e2d0444d36af903444dabe5c0828be90b932308bb3285cd84e8ceb453c23137ac059ae3efcbdc7712a64e0779e9d1690467558c2dc39d74e3145b9f1cd3f08e1d91943741a94d3725b76164292db2ad6613c46237525c116196f9bdee0f9f5ac8861a4c12fa6a4323dc25f495cd2c134ad1
+        method: get
+        params: ''
+        retry_config:
+          max_retries: 3
+          retry_enabled: true
+          retry_interval: 100
+        selected: false
+        ssl_verify: true
+        timeout:
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        title: 获取知识库中的基材类型
+        type: http-request
+        url: http://host.docker.internal:1337/api/substrates
+        variables: []
+      height: 140
+      id: '1752043050866'
+      position:
+        x: 384
+        y: 282
+      positionAbsolute:
+        x: 384
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data: []
+          type: none
+        desc: ''
+        headers: Authorization:Bearer 6b6d428067bf3dc4b3388274eba02e2d0444d36af903444dabe5c0828be90b932308bb3285cd84e8ceb453c23137ac059ae3efcbdc7712a64e0779e9d1690467558c2dc39d74e3145b9f1cd3f08e1d91943741a94d3725b76164292db2ad6613c46237525c116196f9bdee0f9f5ac8861a4c12fa6a4323dc25f495cd2c134ad1
+        method: get
+        params: ''
+        retry_config:
+          max_retries: 3
+          retry_enabled: true
+          retry_interval: 100
+        selected: false
+        ssl_verify: true
+        timeout:
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        title: 获取知识库中的印刷类型
+        type: http-request
+        url: http://host.docker.internal:1337/api/print-types
+        variables: []
+      height: 140
+      id: '17520434705270'
+      position:
+        x: 384
+        y: 461.5056838989258
+      positionAbsolute:
+        x: 384
+        y: 461.5056838989258
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data: []
+          type: none
+        desc: ''
+        headers: Authorization:Bearer 6b6d428067bf3dc4b3388274eba02e2d0444d36af903444dabe5c0828be90b932308bb3285cd84e8ceb453c23137ac059ae3efcbdc7712a64e0779e9d1690467558c2dc39d74e3145b9f1cd3f08e1d91943741a94d3725b76164292db2ad6613c46237525c116196f9bdee0f9f5ac8861a4c12fa6a4323dc25f495cd2c134ad1
+        method: get
+        params: ''
+        retry_config:
+          max_retries: 3
+          retry_enabled: true
+          retry_interval: 100
+        selected: false
+        ssl_verify: true
+        timeout:
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        title: 获取知识库中的材料库
+        type: http-request
+        url: http://host.docker.internal:1337/api/materials?populate=*
+        variables: []
+      height: 140
+      id: '17520443413600'
+      position:
+        x: 1979.343882696935
+        y: 692.8529667536021
+      positionAbsolute:
+        x: 1979.343882696935
+        y: 692.8529667536021
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - '1752043050866'
+          - body
+        desc: ''
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
+          provider: langgenius/siliconflow/siliconflow
+        prompt_template:
+        - id: 645bb21c-847d-47a8-be03-6cfddeb43cb1
+          role: system
+          text: "你是一个JSON数据处理专家，请严格按以下要求操作：\n1. 分析输入的JSON数据，提取所有`data`数组内元素的`substrate`属性值\n\
+            2. 忽略其他所有字段（如id/documentId/createdAt等）\n3. 输出结果必须是纯文本的Tag列表，格式为：\n   -\
+            \ 每行一个Tag值\n   - 无编号、无引号、无JSON格式\n   - 完全保留原始中文文本\n\nJSON数据：\n{\n  \"\
+            data\": [\n    { ... },  // 你的完整JSON数据\n    ...\n  ],\n  \"meta\": { ...\
+            \ }\n}\n\n处理结果：\n"
+        - id: 13025866-f598-4737-bd89-a2079f8fefac
+          role: user
+          text: 输入JSON：{{#context#}}
+        selected: false
+        structured_output:
+          schema:
+            additionalProperties: false
+            properties:
+              item:
+                items:
+                  type: string
+                type: array
+            required: []
+            type: object
+        structured_output_enabled: false
+        title: 抽取JSON基材类型
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 90
+      id: '1752044528227'
+      position:
+        x: 688
+        y: 282
+      positionAbsolute:
+        x: 688
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - '17520434705270'
+          - body
+        desc: ''
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
+          provider: langgenius/siliconflow/siliconflow
+        prompt_template:
+        - id: 645bb21c-847d-47a8-be03-6cfddeb43cb1
+          role: system
+          text: "你是一个JSON数据处理专家，请严格按以下要求操作：\n1. 分析输入的JSON数据，提取所有`data`数组内元素的`print_type`属性值\n\
+            2. 忽略其他所有字段（如id/documentId/createdAt等）\n3. 输出结果必须是纯文本的Tag列表，格式为：\n   -\
+            \ 每行一个Tag值\n   - 无编号、无引号、无JSON格式\n   - 完全保留原始中文文本\n\nJSON数据：\n{\n  \"\
+            data\": [\n    { ... },  // 你的完整JSON数据\n    ...\n  ],\n  \"meta\": { ...\
+            \ }\n}\n\n处理结果：\n"
+        - id: 13025866-f598-4737-bd89-a2079f8fefac
+          role: user
+          text: 输入JSON：{{#context#}}
+        selected: false
+        structured_output:
+          schema:
+            additionalProperties: false
+            properties:
+              item:
+                items:
+                  type: string
+                type: array
+            required: []
+            type: object
+        structured_output_enabled: false
+        title: 抽取JSON印刷类型
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 90
+      id: '17520448212490'
+      position:
+        x: 707.0056915283203
+        y: 471.01136779785173
+      positionAbsolute:
+        x: 707.0056915283203
+        y: 471.01136779785173
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - '17520443413600'
+          - body
+        desc: ''
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
+          provider: langgenius/siliconflow/siliconflow
+        prompt_template:
+        - id: 645bb21c-847d-47a8-be03-6cfddeb43cb1
+          role: system
+          text: "你是一位材料数据库专家，需要精确解析JSON数据并提取关键属性。请遵循以下规则：\n\n1. **提取属性**（按顺序处理每个材料对象）：\n\
+            \   - `name` → 材料名\n   - `material_type.material_type` → 材料类型（提取嵌套对象中的字符串）\n\
+            \   - `supply.supply_name` → 供应商（若为null则留空）\n   - `is_conductive` → 是否导电（布尔值转中文：\"\
+            true\"→\"是\"，\"false\"→\"否\"）\n   - `viscosity_coeff.min/max` → 粘度（mPa·s）区间（格式：min~max，如\"\
+            2000~5000\"）\n   - `conductivity.min/max` → 电导率（S/m）区间\n   - `density.min/max`\
+            \ → 密度（g/cm³）区间\n   - `molecular_weight.min/max` → 分子量（g/mol）区间\n   -\
+            \ `material_chemical_category.chemical_core` → 化学分类\n   - `tags` → 标签（合并所有Tag字段，用中文顿号分隔，如\"\
+            耐化学性、高附着力\"）\n   - `SurfaceTension.min/max` → 表面张力（mN/m）区间\n   - `SolidContent.min/max`\
+            \ → 固体含量（%）区间\n\n2. **特殊值处理**：\n   - 区间值：若min/max为`null`，显示为空（如`\"min\"\
+            : null, \"max\": 5000` → `~5000`）\n   - 空值：供应商为null时输出空字符串\n   - 单位：严格保留括号中的单位符号（如g/cm³、mN/m）\n\
+            \n3. **输出格式**：\n   - 列顺序：材料名、供应商、材料类型、化学分类、是否导电、粘度区间、电导率区间、密度区间、分子量区间、表面张力区间、固体含量区间、标签\n\
+            \   - 分隔符：制表符（\\t）\n   - 首行为标题行（示例见下）\n\n4. **示例输出片段**：\n   材料名\t供应商\t\
+            材料类型\t化学分类\t是否导电\t粘度（mPa·s）区间\t电导率（S/m）区间\t密度（g/cm³）区间\t分子量（g/mol）区间\t\
+            表面张力（mN/m）区间\t固体含量（%）区间\t标签\n   环氧丙烯酸酯\t\t树脂\t丙烯酸酯\t否\t2000~5000\t0~0\t\
+            1.05~1.15\t800~1200\t30~35\t98~100\t耐化学性、高附着力\n\n5. **执行要求**：\n   - 提取`data`数组内的全部对象\n\
+            \   - 忽略所有时间戳字段（createdAt/updatedAt等）和ID类字段\n   - 严格保持列顺序和格式，不得增删列\n"
+        - id: 13025866-f598-4737-bd89-a2079f8fefac
+          role: user
+          text: 输入JSON：{{#context#}}
+        selected: false
+        structured_output:
+          schema:
+            additionalProperties: false
+            properties: {}
+            required: []
+            type: object
+        structured_output_enabled: false
+        title: 抽取JSON材料库
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 90
+      id: '17520489760410'
+      position:
+        x: 1998.3894870038957
+        y: 894.7980219774435
+      positionAbsolute:
+        x: 1998.3894870038957
+        y: 894.7980219774435
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: ''
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
+          provider: langgenius/siliconflow/siliconflow
+        prompt_template:
+        - id: 041299a9-9ffc-4c3b-b770-ea42d362ffc5
+          role: system
+          text: '您是油墨配方设计专家“墨科大师”，拥有15年特种油墨研发经验。您将根据用户需求生成科学可行的油墨配方方案初始化参数，既：基材、印刷工艺、关键性能指标、特殊约束。
+
+
+            ## 要求
+
+            1. 先查看当前知识库中已存在的标准化基材命名、印刷工艺命名、标签
+
+            2. 当匹配度>=90%时优先采用标准化的基材命名、印刷工艺命名，否则根据AI的输出命名
+
+
+            ## 知识库
+
+            1. 标准化基材命名
+
+            {{#1752056859094.result#}}
+
+            2. 标准化印刷工艺命名
+
+            {{#17520574703600.result#}}
+
+            3. 标准化标签命名
+
+            {{#17520575449590.result#}}'
+        - id: 108b06cd-b696-46b8-82d4-d0ea3b78a5ba
+          role: user
+          text: '{{#1751988119764.UserRequirement#}}'
+        selected: false
+        structured_output:
+          schema:
+            additionalProperties: false
+            properties:
+              关键性能指标:
+                description: 关键性能指标
+                items:
+                  type: string
+                type: array
+              印刷工艺:
+                description: 印刷工艺
+                type: string
+              基材:
+                description: 基材
+                type: string
+              特殊约束:
+                description: 特殊约束
+                items:
+                  type: string
+                type: array
+            required: []
+            type: object
+        structured_output_enabled: true
+        title: 需求分析
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 90
+      id: '1752049970073'
+      position:
+        x: 1412.1746574117906
+        y: 477.9624783997377
+      positionAbsolute:
+        x: 1412.1746574117906
+        y: 477.9624783997377
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data: []
+          type: none
+        desc: ''
+        headers: Authorization:Bearer 6b6d428067bf3dc4b3388274eba02e2d0444d36af903444dabe5c0828be90b932308bb3285cd84e8ceb453c23137ac059ae3efcbdc7712a64e0779e9d1690467558c2dc39d74e3145b9f1cd3f08e1d91943741a94d3725b76164292db2ad6613c46237525c116196f9bdee0f9f5ac8861a4c12fa6a4323dc25f495cd2c134ad1
+        method: get
+        params: ''
+        retry_config:
+          max_retries: 3
+          retry_enabled: true
+          retry_interval: 100
+        selected: false
+        ssl_verify: true
+        timeout:
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        title: 获取知识库中的标签
+        type: http-request
+        url: http://host.docker.internal:1337/api/tags
+        variables: []
+      height: 140
+      id: '17520512852210'
+      position:
+        x: 384
+        y: 665.1909944252044
+      positionAbsolute:
+        x: 384
+        y: 665.1909944252044
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - '17520512852210'
+          - body
+        desc: ''
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
+          provider: langgenius/siliconflow/siliconflow
+        prompt_template:
+        - id: 645bb21c-847d-47a8-be03-6cfddeb43cb1
+          role: system
+          text: "你是一个JSON数据处理专家，请严格按以下要求操作：\n1. 分析输入的JSON数据，提取所有`data`数组内元素的`Tag`属性值\n\
+            2. 忽略其他所有字段（如id/documentId/createdAt等）\n3. 输出结果必须是纯文本的Tag列表，格式为：\n   -\
+            \ 每行一个Tag值\n   - 无编号、无引号、无JSON格式\n   - 完全保留原始中文文本\n\nJSON数据：\n{\n  \"\
+            data\": [\n    { ... },  // 你的完整JSON数据\n    ...\n  ],\n  \"meta\": { ...\
+            \ }\n}\n\n处理结果：\n"
+        - id: 13025866-f598-4737-bd89-a2079f8fefac
+          role: user
+          text: 输入JSON：{{#context#}}
+        selected: false
+        structured_output:
+          schema:
+            additionalProperties: false
+            properties:
+              item:
+                type: string
+            required: []
+            type: object
+        structured_output_enabled: false
+        title: 抽取JSON标签
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 90
+      id: '17520513316480'
+      position:
+        x: 724.5723666165217
+        y: 665.1909944252044
+      positionAbsolute:
+        x: 724.5723666165217
+        y: 665.1909944252044
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        code: "\ndef main(llmOutput: str) -> dict:\n    last_index = llmOutput.rfind(\"\
+          </think>\")\n    if last_index == -1:\n        return llmOutput\n    \n\
+          \    start_index = last_index + len(\"</think>\")\n    result = llmOutput[start_index:]\n\
+          \n    return {\n        \"result\": result\n    }\n\n"
+        code_language: python3
+        desc: ''
+        outputs:
+          result:
+            children: null
+            type: string
+        selected: false
+        title: 切分基材类型Thinking
+        type: code
+        variables:
+        - value_selector:
+          - '1752044528227'
+          - text
+          variable: llmOutput
+      height: 54
+      id: '1752056859094'
+      position:
+        x: 1028.1217825716592
+        y: 296.3466537963686
+      positionAbsolute:
+        x: 1028.1217825716592
+        y: 296.3466537963686
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        code: "\ndef main(llmOutput: str) -> dict:\n    last_index = llmOutput.rfind(\"\
+          </think>\")\n    if last_index == -1:\n        return llmOutput\n    \n\
+          \    start_index = last_index + len(\"</think>\")\n    result = llmOutput[start_index:]\n\
+          \n    return {\n        \"result\": result\n    }\n\n"
+        code_language: python3
+        desc: ''
+        outputs:
+          result:
+            children: null
+            type: string
+        selected: false
+        title: 切分印刷类型Thinking
+        type: code
+        variables:
+        - value_selector:
+          - '17520448212490'
+          - text
+          variable: llmOutput
+      height: 54
+      id: '17520574703600'
+      position:
+        x: 1050.4711204773653
+        y: 486.0398722018181
+      positionAbsolute:
+        x: 1050.4711204773653
+        y: 486.0398722018181
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        code: "\ndef main(llmOutput: str) -> dict:\n    last_index = llmOutput.rfind(\"\
+          </think>\")\n    if last_index == -1:\n        return llmOutput\n    \n\
+          \    start_index = last_index + len(\"</think>\")\n    result = llmOutput[start_index:]\n\
+          \n    return {\n        \"result\": result\n    }\n\n"
+        code_language: python3
+        desc: ''
+        outputs:
+          result:
+            children: null
+            type: string
+        selected: false
+        title: 切分标签Thinking
+        type: code
+        variables:
+        - value_selector:
+          - '17520513316480'
+          - text
+          variable: llmOutput
+      height: 54
+      id: '17520575449590'
+      position:
+        x: 1050.4711204773653
+        y: 673.939861260903
+      positionAbsolute:
+        x: 1050.4711204773653
+        y: 673.939861260903
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: ''
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
+          provider: langgenius/siliconflow/siliconflow
+        prompt_template:
+        - id: 14e4072d-6468-4abc-b3c9-2b4d2682b250
+          role: system
+          text: "**优化版系统提示词：**\n您是油墨配方专家“墨科大师”，拥有15年特种油墨研发经验。请严格按以下流程生成方案：\n\n###\
+            \ 设计流程\n1. **材料匹配分析**  \n   - 优先使用知识库材料：`{{#17521302855150.result#}}`\
+            \  \n   - 缺失材料处理流程：  \n       1.1 如果材料库中有，则直接使用材料库中材料\n       1.2 如果材料库中没有，则用AI推荐材料，要备注好\n\
+            \n2. **配方生成规则**  \n   - 必须生成2套独立方案\n      - 第一套不用基于材料库（全部可以超出材料库，也可以全部基于材料库）\n\
+            \      - 第二套主要基于材料库（部分可以超出材料库）\n   - 每套方案包含：\n     - 材料配比（wt%）\n     -\
+            \ 工艺参数（分散时间/固化温度等）\n     - 是否存在于材料库（重要、重要）\n\n3. **方案评估维度**  \n   ```table\n\
+            \   | 评估项       | 测试标准               | 权重 |\n   |--------------|------------------------|------|\n\
+            \   | 性能符合度   | ASTM D6577标准         | 40%  |\n   | 工艺可实现性 | 常规设备兼容性 \
+            \        | 30%  |\n   | 成本效益     | 原料采购难易度         | 20%  |\n   | 环保性\
+            \       | VOC排放量(g/L)         | 10%  |\n"
+        - id: 36337d2e-44ba-4a94-aed3-59ecf41a37e3
+          role: user
+          text: '用户给出的目标技术指标如下：
+
+            {{#1752049970073.structured_output#}}'
+        selected: false
+        title: 配方生成
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 90
+      id: '1752128967458'
+      position:
+        x: 2207.8287523810245
+        y: 501.50012488834113
+      positionAbsolute:
+        x: 2207.8287523810245
+        y: 501.50012488834113
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: ''
+        outputs:
+        - value_selector:
+          - '1752128967458'
+          - text
+          variable: text
+        selected: false
+        title: 结束
+        type: end
+      height: 90
+      id: '1752129468894'
+      position:
+        x: 2580.0106590991472
+        y: 346.44991836686825
+      positionAbsolute:
+        x: 2580.0106590991472
+        y: 346.44991836686825
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        code: "\ndef main(llmOutput: str) -> dict:\n    last_index = llmOutput.rfind(\"\
+          </think>\")\n    if last_index == -1:\n        return llmOutput\n    \n\
+          \    start_index = last_index + len(\"</think>\")\n    result = llmOutput[start_index:]\n\
+          \n    return {\n        \"result\": result\n    }\n\n"
+        code_language: python3
+        desc: ''
+        outputs:
+          result:
+            children: null
+            type: string
+        selected: false
+        title: 切分材料库Thinking
+        type: code
+        variables:
+        - value_selector:
+          - '17520489760410'
+          - text
+          variable: llmOutput
+      height: 54
+      id: '17521302855150'
+      position:
+        x: 2300.451087186698
+        y: 883.6476815049614
+      positionAbsolute:
+        x: 2300.451087186698
+        y: 883.6476815049614
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: ''
+        outputs:
+        - value_selector:
+          - '1752049970073'
+          - structured_output
+          variable: structured_output
+        selected: false
+        title: 显示需求对应的技术指标
+        type: end
+      height: 90
+      id: '1752133582175'
+      position:
+        x: 1805.8941420138813
+        y: 263.6136293624976
+      positionAbsolute:
+        x: 1805.8941420138813
+        y: 263.6136293624976
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: ''
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
+          provider: langgenius/siliconflow/siliconflow
+        prompt_template:
+        - id: 7c61c6eb-739b-4a4d-b605-5d2a0b9fc2d4
+          role: system
+          text: "请严格按以下规则处理文本：\n1. 提取基材（substrate）和印刷类型（printing_type）\n2. 提取所有配方方案（solutions），每个方案包含：\n\
+            \   - 方案名称（name）\n   - 材料配比（materials）：列表格式，每项含材料名称（material）和百分比（percentage）\n\
+            3. 输出纯JSON格式，无任何额外文本\n\n输出JSON schema：\n{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\"\
+            ,\n  \"title\": \"印刷配方方案\",\n  \"type\": \"object\",\n  \"required\":\
+            \ [\"Substrate\", \"PrintType\", \"Formula_Solutions\"],\n  \"properties\"\
+            : {\n    \"Substrate\": {\n      \"type\": \"string\",\n      \"description\"\
+            : \"基材名称\"\n    },\n    \"PrintType\": {\n      \"type\": \"string\",\n\
+            \      \"description\": \"印刷类型\"\n    },\n    \"Formula_Solutions\": {\n\
+            \      \"type\": \"array\",\n      \"description\": \"配方方案列表\",\n    \
+            \  \"items\": {\n        \"type\": \"object\",\n        \"required\":\
+            \ [\"Title\", \"lines\"],\n        \"properties\": {\n          \"Title\"\
+            : {\n            \"type\": \"string\",\n            \"description\": \"\
+            方案名称\"\n          },\n          \"lines\": {\n            \"type\": \"\
+            array\",\n            \"description\": \"材料配比列表\",\n            \"items\"\
+            : {\n              \"type\": \"object\",\n              \"required\":\
+            \ [\"Material_Name\", \"Weight\"],\n              \"properties\": {\n\
+            \                \"Material_Name\": {\n                  \"type\": \"\
+            string\",\n                  \"description\": \"材料名称及配比（格式：材料名-百分比）\"\
+            ,\n                  \"pattern\": \".*-\\\\d+%$\"\n                },\n\
+            \                \"Weight\": {\n                  \"type\": \"string\"\
+            ,\n                  \"description\": \"材料重量百分比\",\n                 \
+            \ \"pattern\": \"^\\\\d+%$\"\n                }\n              }\n   \
+            \         }\n          }\n        }\n      }\n    }\n  }\n}\n\n\n输出JSON结构示例：\n\
+            {\n  \"Substrate\": \"基材名称\",\n  \"PrintType\": \"印刷类型\",\n  \"Formula_Solutions\"\
+            : [\n    {\n      \"Title\": \"方案名称\",\n      \"lines\": [\n        {\"\
+            Material_Name\": \"材料1-X%\", \"Weight\": \"X%\"},\n        {\"Material_Name\"\
+            : \"材料2-Y%\", \"Weight\": \"Y%\"}\n      ]\n    }\n  ]\n}\n\n处理规则：\n1.\
+            \ 基材/印刷类型：从\"用户给出的目标技术指标\"中提取\n2. 方案名称：以\"方案X：\"开头的标题文本\n3. 材料配比：仅提取\"\
+            材料配比（wt%）\"下的列表，忽略\"材料来源\"等无关内容\n4. 若未找到某项数据则留空\n5. 输出纯JSON格式，千万不能存在任何多余文本"
+        - id: 6401dfcc-7b69-4ab3-ad7a-30ce861299f7
+          role: user
+          text: '{{#1752128967458.text#}}'
+        selected: false
+        structured_output_enabled: false
+        title: 格式化文本结果为JSON格式
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 90
+      id: '1752160623081'
+      position:
+        x: 2580.0106590991472
+        y: 512.2193549943931
+      positionAbsolute:
+        x: 2580.0106590991472
+        y: 512.2193549943931
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        code: "\ndef main(llmOutput: str) -> dict:\n    last_index = llmOutput.rfind(\"\
+          </think>\")\n    if last_index == -1:\n        return llmOutput\n    \n\
+          \    start_index = last_index + len(\"</think>\")\n    result = llmOutput[start_index:]\n\
+          \n    return {\n        \"result\": result\n    }\n\n"
+        code_language: python3
+        desc: ''
+        outputs:
+          result:
+            children: null
+            type: string
+        selected: false
+        title: 切分格式化文本结果为Thinking
+        type: code
+        variables:
+        - value_selector:
+          - '1752160623081'
+          - text
+          variable: llmOutput
+      height: 54
+      id: '17521644545840'
+      position:
+        x: 2982.487061150399
+        y: 520.8850051297558
+      positionAbsolute:
+        x: 2982.487061150399
+        y: 520.8850051297558
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: ''
+        is_team_authorization: true
+        output_schema: null
+        paramSchemas:
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: SystemPrompts
+            ja_JP: SystemPrompts
+            pt_BR: SystemPrompts
+            zh_Hans: SystemPrompts
+          label:
+            en_US: SystemPrompts
+            ja_JP: SystemPrompts
+            pt_BR: SystemPrompts
+            zh_Hans: SystemPrompts
+          llm_description: SystemPrompts
+          max: null
+          min: null
+          name: SystemPrompts
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: UserPrompts
+            ja_JP: UserPrompts
+            pt_BR: UserPrompts
+            zh_Hans: UserPrompts
+          label:
+            en_US: UserPrompts
+            ja_JP: UserPrompts
+            pt_BR: UserPrompts
+            zh_Hans: UserPrompts
+          llm_description: UserPrompts
+          max: null
+          min: null
+          name: UserPrompts
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: llm response text
+            ja_JP: llm response text
+            pt_BR: llm response text
+            zh_Hans: 大模型响应文本
+          label:
+            en_US: llm response text
+            ja_JP: llm response text
+            pt_BR: llm response text
+            zh_Hans: 大模型响应文本
+          llm_description: 大模型响应文本
+          max: null
+          min: null
+          name: llmResponseText
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: user requirement
+            ja_JP: user requirement
+            pt_BR: user requirement
+            zh_Hans: 用户需求
+          label:
+            en_US: user requirement
+            ja_JP: user requirement
+            pt_BR: user requirement
+            zh_Hans: 用户需求
+          llm_description: user requirement
+          max: null
+          min: null
+          name: Requirement
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        params:
+          Requirement: ''
+          SystemPrompts: ''
+          UserPrompts: ''
+          llmResponseText: ''
+        provider_id: mckay/ink-formulation-system/ink-formulation-system
+        provider_name: mckay/ink-formulation-system/ink-formulation-system
+        provider_type: builtin
+        selected: false
+        title: 保存需求解析入参出参到数据库
+        tool_configurations: {}
+        tool_description: 保存需求解析入参出参到数据库
+        tool_label: 保存需求解析入参出参到数据库
+        tool_name: save-llm-requirement-analysis
+        tool_parameters:
+          Requirement:
+            type: mixed
+            value: '{{#1751988119764.UserRequirement#}}'
+          SystemPrompts:
+            type: mixed
+            value: '您是油墨配方设计专家“墨科大师”，拥有15年特种油墨研发经验。您将根据用户需求生成科学可行的油墨配方方案初始化参数，既：基材、印刷工艺、关键性能指标、特殊约束。
+
+
+              ## 要求
+
+              1. 先查看当前知识库中已存在的标准化基材命名、印刷工艺命名、标签
+
+              2. 当匹配度>=90%时优先采用标准化的基材命名、印刷工艺命名，否则根据AI的输出命名
+
+
+              ## 知识库
+
+              1. 标准化基材命名
+
+              {{#1752056859094.result#}}
+
+              2. 标准化印刷工艺命名
+
+              {{#17520574703600.result#}}
+
+              3. 标准化标签命名
+
+              {{#17520575449590.result#}}'
+          UserPrompts:
+            type: mixed
+            value: '{{#1751988119764.UserRequirement#}}'
+          llmResponseText:
+            type: mixed
+            value: '{{#1752049970073.text#}}'
+        type: tool
+      height: 54
+      id: '1752214087620'
+      position:
+        x: 1805.8941420138813
+        y: 138.06529802854197
+      positionAbsolute:
+        x: 1805.8941420138813
+        y: 138.06529802854197
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: ''
+        is_team_authorization: true
+        output_schema: null
+        paramSchemas:
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: SystemPrompts
+            ja_JP: SystemPrompts
+            pt_BR: SystemPrompts
+            zh_Hans: SystemPrompts
+          label:
+            en_US: SystemPrompts
+            ja_JP: SystemPrompts
+            pt_BR: SystemPrompts
+            zh_Hans: SystemPrompts
+          llm_description: SystemPrompts
+          max: null
+          min: null
+          name: SystemPrompts
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: UserPrompts
+            ja_JP: UserPrompts
+            pt_BR: UserPrompts
+            zh_Hans: UserPrompts
+          label:
+            en_US: UserPrompts
+            ja_JP: UserPrompts
+            pt_BR: UserPrompts
+            zh_Hans: UserPrompts
+          llm_description: UserPrompts
+          max: null
+          min: null
+          name: UserPrompts
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: llm response text
+            ja_JP: llm response text
+            pt_BR: llm response text
+            zh_Hans: 大模型响应文本
+          label:
+            en_US: llm response text
+            ja_JP: llm response text
+            pt_BR: llm response text
+            zh_Hans: 大模型响应文本
+          llm_description: 大模型响应文本
+          max: null
+          min: null
+          name: llmResponseText
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: user requirement
+            ja_JP: user requirement
+            pt_BR: user requirement
+            zh_Hans: 用户需求
+          label:
+            en_US: user requirement
+            ja_JP: user requirement
+            pt_BR: user requirement
+            zh_Hans: 用户需求
+          llm_description: user requirement
+          max: null
+          min: null
+          name: Requirement
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        params:
+          Requirement: ''
+          SystemPrompts: ''
+          UserPrompts: ''
+          llmResponseText: ''
+        provider_id: mckay/ink-formulation-system/ink-formulation-system
+        provider_name: mckay/ink-formulation-system/ink-formulation-system
+        provider_type: builtin
+        selected: false
+        title: 保存配方生成信息到数据库
+        tool_configurations: {}
+        tool_description: 保存配方生成信息到数据库
+        tool_label: 保存配方生成信息到数据库
+        tool_name: save-llm-formula-generation
+        tool_parameters:
+          Requirement:
+            type: mixed
+            value: '{{#1751988119764.UserRequirement#}}'
+          SystemPrompts:
+            type: mixed
+            value: "**优化版系统提示词：**\n您是油墨配方专家“墨科大师”，拥有15年特种油墨研发经验。请严格按以下流程生成方案：\n\n\
+              ### 设计流程\n1. **材料匹配分析**  \n   - 优先使用知识库材料：`{{#17521302855150.result#}}`\
+              \  \n   - 缺失材料处理流程：  \n       1.1 如果材料库中有，则直接使用材料库中材料\n       1.2 如果材料库中没有，则用AI推荐材料，要备注好\n\
+              \n2. **配方生成规则**  \n   - 必须生成2套独立方案\n      - 第一套不用基于材料库（全部可以超出材料库，也可以全部基于材料库）\n\
+              \      - 第二套主要基于材料库（部分可以超出材料库）\n   - 每套方案包含：\n     - 材料配比（wt%）\n   \
+              \  - 工艺参数（分散时间/固化温度等）\n     - 是否存在于材料库（重要、重要）\n\n3. **方案评估维度**  \n \
+              \  ```table\n   | 评估项       | 测试标准               | 权重 |\n   |--------------|------------------------|------|\n\
+              \   | 性能符合度   | ASTM D6577标准         | 40%  |\n   | 工艺可实现性 | 常规设备兼容性\
+              \         | 30%  |\n   | 成本效益     | 原料采购难易度         | 20%  |\n   | 环保性\
+              \       | VOC排放量(g/L)         | 10%  |\n"
+          UserPrompts:
+            type: mixed
+            value: '用户给出的目标技术指标如下：
+
+              {{#1752049970073.structured_output#}}'
+          llmResponseText:
+            type: mixed
+            value: '{{#1752128967458.text#}}'
+        type: tool
+      height: 54
+      id: '1752214186385'
+      position:
+        x: 2580.0106590991472
+        y: 715.5077870545998
+      positionAbsolute:
+        x: 2580.0106590991472
+        y: 715.5077870545998
+      selected: true
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: ''
+        is_team_authorization: true
+        output_schema: null
+        paramSchemas:
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: LLMOutput
+            ja_JP: LLMOutput
+            pt_BR: LLMOutput
+            zh_Hans: LLMOutput
+          label:
+            en_US: LLMOutput
+            ja_JP: LLMOutput
+            pt_BR: LLMOutput
+            zh_Hans: LLMOutput
+          llm_description: LLMOutput
+          max: null
+          min: null
+          name: LLMOutput
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: user requirement
+            ja_JP: user requirement
+            pt_BR: user requirement
+            zh_Hans: 用户需求
+          label:
+            en_US: user requirement
+            ja_JP: user requirement
+            pt_BR: user requirement
+            zh_Hans: 用户需求
+          llm_description: user requirement
+          max: null
+          min: null
+          name: Requirement
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: FormulaData
+            ja_JP: FormulaData
+            pt_BR: FormulaData
+            zh_Hans: 配方详细清单
+          label:
+            en_US: FormulaData
+            ja_JP: FormulaData
+            pt_BR: FormulaData
+            zh_Hans: 配方详细清单
+          llm_description: FormulaData
+          max: null
+          min: null
+          name: FormulaData
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        params:
+          FormulaData: ''
+          LLMOutput: ''
+          Requirement: ''
+        provider_id: mckay/ink-formulation-system/ink-formulation-system
+        provider_name: mckay/ink-formulation-system/ink-formulation-system
+        provider_type: builtin
+        selected: false
+        title: 保存配方详细信息到数据库
+        tool_configurations: {}
+        tool_description: 保存配方详细信息到数据库
+        tool_label: 保存配方详细信息到数据库
+        tool_name: save-llm-formula-result
+        tool_parameters:
+          FormulaData:
+            type: mixed
+            value: '{{#17521644545840.result#}}'
+          LLMOutput:
+            type: mixed
+            value: '{{#1752128967458.text#}}'
+          Requirement:
+            type: mixed
+            value: '{{#1751988119764.UserRequirement#}}'
+        type: tool
+      height: 54
+      id: '1752214203011'
+      position:
+        x: 3382.155198510618
+        y: 520.8850051297558
+      positionAbsolute:
+        x: 3382.155198510618
+        y: 520.8850051297558
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    viewport:
+      x: -1666.0959658647143
+      y: -145.20664671465045
+      zoom: 1.1486983549970349

@@ -1,0 +1,26 @@
+{
+  "collectionName": "components_rule_conditional_rules",
+  "info": {
+    "displayName": "conditional-rule"
+  },
+  "options": {},
+  "attributes": {
+    "rule_name": {
+      "type": "string"
+    },
+    "required_tags": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::tag.tag"
+    },
+    "banned_tags": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::tag.tag"
+    },
+    "error_message": {
+      "type": "string"
+    }
+  },
+  "config": {}
+}

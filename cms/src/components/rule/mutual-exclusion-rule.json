@@ -1,0 +1,21 @@
+{
+  "collectionName": "components_rule_mutual_exclusion_rules",
+  "info": {
+    "displayName": "mutual-exclusion-rule"
+  },
+  "options": {},
+  "attributes": {
+    "rule_name": {
+      "type": "string"
+    },
+    "conflict_tags": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::tag.tag"
+    },
+    "error_message": {
+      "type": "string"
+    }
+  },
+  "config": {}
+}

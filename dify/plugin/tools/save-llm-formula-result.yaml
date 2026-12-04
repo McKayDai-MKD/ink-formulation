@@ -1,0 +1,56 @@
+identity:
+  name: "save-llm-formula-result"
+  author: "mckay"
+  label:
+    en_US: "save-llm-formula-result to db"
+    zh_Hans: "保存配方详细信息到数据库"
+    pt_BR: "save-llm-formula-result to db"
+description:
+  human:
+    en_US: "save-llm-formula-result to db"
+    zh_Hans: "保存配方详细信息到数据库"
+    pt_BR: "save-llm-formula-result to db"
+  llm: "保存配方详细信息到数据库"
+parameters:
+  - name: LLMOutput
+    type: string
+    required: true
+    label:
+      en_US: LLMOutput
+      zh_Hans: LLMOutput
+      pt_BR: LLMOutput
+    human_description:
+      en_US: "LLMOutput"
+      zh_Hans: "LLMOutput"
+      pt_BR: "LLMOutput"
+    llm_description: "LLMOutput"
+    form: llm
+  - name: Requirement
+    type: string
+    required: true
+    label:
+      en_US: user requirement
+      zh_Hans: 用户需求
+      pt_BR: user requirement
+    human_description:
+      en_US: "user requirement"
+      zh_Hans: "用户需求"
+      pt_BR: "user requirement"
+    llm_description: "user requirement"
+    form: llm
+  - name: FormulaData
+    type: string
+    required: true
+    label:
+      en_US: FormulaData
+      zh_Hans: 配方详细清单
+      pt_BR: FormulaData
+    human_description:
+      en_US: "FormulaData"
+      zh_Hans: "配方详细清单"
+      pt_BR: "FormulaData"
+    llm_description: "FormulaData"
+    form: llm
+extra:
+  python:
+    source: tools/save-llm-formula-result.py

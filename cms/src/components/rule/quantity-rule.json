@@ -1,0 +1,34 @@
+{
+  "collectionName": "components_rule_quantity_rules",
+  "info": {
+    "displayName": "quantity-rule"
+  },
+  "options": {},
+  "attributes": {
+    "rule_name": {
+      "type": "string"
+    },
+    "target_tag": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::tag.tag"
+    },
+    "constraint_type": {
+      "type": "enumeration",
+      "enum": [
+        "count",
+        "usage"
+      ]
+    },
+    "min_value": {
+      "type": "decimal"
+    },
+    "max_value": {
+      "type": "decimal"
+    },
+    "error_message": {
+      "type": "string"
+    }
+  },
+  "config": {}
+}

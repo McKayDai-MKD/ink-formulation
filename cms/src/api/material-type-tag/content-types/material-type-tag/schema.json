@@ -1,0 +1,18 @@
+{
+  "kind": "collectionType",
+  "collectionName": "material_type_tags",
+  "info": {
+    "singularName": "material-type-tag",
+    "pluralName": "material-type-tags",
+    "displayName": "基础信息-材料类型"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "material_type": {
+      "type": "string"
+    }
+  }
+}

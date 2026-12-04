@@ -1,0 +1,29 @@
+{
+  "collectionName": "components_rule_dependency_rules",
+  "info": {
+    "displayName": "dependency-rule"
+  },
+  "options": {},
+  "attributes": {
+    "rule_name": {
+      "type": "string"
+    },
+    "trigger_tag": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::tag.tag"
+    },
+    "required_tag": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::tag.tag"
+    },
+    "min_count": {
+      "type": "integer"
+    },
+    "error_message": {
+      "type": "string"
+    }
+  },
+  "config": {}
+}

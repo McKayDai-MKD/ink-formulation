@@ -1,0 +1,16 @@
+{
+  "collectionName": "components_html_min_maxes",
+  "info": {
+    "displayName": "min-max"
+  },
+  "options": {},
+  "attributes": {
+    "min": {
+      "type": "decimal"
+    },
+    "max": {
+      "type": "decimal"
+    }
+  },
+  "config": {}
+}

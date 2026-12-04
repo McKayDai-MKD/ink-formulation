@@ -1,0 +1,30 @@
+identity:
+  name: "invoke-calc"
+  author: "mckay"
+  label:
+    en_US: "invoke backend calc service"
+    zh_Hans: "调用后台计算服务"
+    pt_BR: "invoke backend calc service"
+description:
+  human:
+    en_US: "invoke backend calc service"
+    zh_Hans: "调用后台计算服务"
+    pt_BR: "invoke backend calc service"
+  llm: "调用后台计算服务"
+parameters:
+  - name: targetParameter
+    type: string
+    required: true
+    label:
+      en_US: target parameter(single)
+      zh_Hans: 目标参数值(单个)
+      pt_BR: target parameters(single)
+    human_description:
+      en_US: "target parameters(single)"
+      zh_Hans: "目标参数值(单个)"
+      pt_BR: "target parameters(single)"
+    llm_description: "目标参数值(单个)"
+    form: llm
+extra:
+  python:
+    source: tools/invoke-calc.py

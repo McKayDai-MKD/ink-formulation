@@ -1,0 +1,36 @@
+{
+  "kind": "collectionType",
+  "collectionName": "formula_histories",
+  "info": {
+    "singularName": "formula-history",
+    "pluralName": "formula-histories",
+    "displayName": "核心-配方历史表"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "Production_Feedback": {
+      "type": "text"
+    },
+    "Formula_Solutions": {
+      "type": "component",
+      "component": "html.formula-line-list",
+      "repeatable": true
+    },
+    "LLMOutput": {
+      "type": "text"
+    },
+    "Substrate": {
+      "type": "string"
+    },
+    "PrintType": {
+      "type": "string"
+    },
+    "Formula_ID": {
+      "type": "string",
+      "required": true
+    }
+  }
+}

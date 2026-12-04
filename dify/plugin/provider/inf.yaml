@@ -1,0 +1,46 @@
+identity:
+  author: "mckay"
+  name: "ink-formulation-system"
+  label:
+    en_US: "ink-formulation-system"
+    zh_Hans: "油墨配方系统"
+  description:
+    en_US: "ink-formulation-system"
+    zh_Hans: "油墨配方系统"
+  icon: "icon.svg"
+credentials_for_provider:
+  strapi_token:
+    type: "secret-input"
+    label:
+      en_US: "Strapi Token"
+      zh_Hans: "Strapi Token"
+    description:
+      en_US: "Your API key for the service"
+      zh_Hans: "API密钥"
+    required: true
+  strapi_url:
+    type: "text-input"
+    label:
+      en_US: "Strapi Url"
+      zh_Hans: "Strapi Url"
+    description:
+      en_US: "Your strapi url"
+      zh_Hans: "Strapi Url"
+    required: true
+#  calc_service_url:
+#    type: "text-input"
+#    label:
+#      en_US: "Calc Service Url"
+#      zh_Hans: "Calc Service Url"
+#    description:
+#      en_US: "Your calc service url"
+#      zh_Hans: "Your calc service url"
+#    required: true
+tools:
+  - tools/save-llm-requirement-analysis.yaml
+  - tools/save-llm-formula-generation.yaml
+  - tools/save-llm-formula-result.yaml
+  - tools/invoke-calc.yaml
+extra:
+  python:
+    source: provider/inf.py

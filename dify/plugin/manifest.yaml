@@ -1,0 +1,32 @@
+version: 0.0.1
+type: plugin
+author: mckay
+name: ink-formulation-system
+label:
+  en_US: Ink Formulation
+  zh_Hans: 油墨配方
+description:
+  en_US: Read substrates, print types, materials and tags from a Strapi catalogue, and write generated formulas back — the glue between a Dify workflow and an ink formulation CMS.
+  zh_Hans: 从 Strapi 原料库读取基材、印刷方式、原料与标签，并把生成的配方写回——Dify 工作流与油墨配方系统之间的胶水层。
+icon: icon.svg
+resource:
+  memory: 268435456
+  permission:
+    tool:
+      enabled: true
+plugins:
+  tools:
+    - provider/inf.yaml
+meta:
+  version: 0.0.1
+  arch:
+    - amd64
+    - arm64
+  runner:
+    language: python
+    version: "3.12"
+    entrypoint: main
+  minimum_dify_version: 1.4.3
+created_at: 2025-06-23T19:03:00.8855628+08:00
+privacy: PRIVACY.md
+verified: false

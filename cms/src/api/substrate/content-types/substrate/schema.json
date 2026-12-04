@@ -1,0 +1,19 @@
+{
+  "kind": "collectionType",
+  "collectionName": "substrates",
+  "info": {
+    "singularName": "substrate",
+    "pluralName": "substrates",
+    "displayName": "基础信息-基材"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "substrate": {
+      "type": "string",
+      "unique": true
+    }
+  }
+}

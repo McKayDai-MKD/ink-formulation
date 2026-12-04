@@ -1,0 +1,26 @@
+{
+  "collectionName": "components_rule_default_rules",
+  "info": {
+    "displayName": "default-rule"
+  },
+  "options": {},
+  "attributes": {
+    "rule_name": {
+      "type": "string"
+    },
+    "untagged_handling": {
+      "type": "enumeration",
+      "enum": [
+        "allow",
+        "restrict"
+      ]
+    },
+    "max_untagged_ratio": {
+      "type": "decimal"
+    },
+    "error_message": {
+      "type": "string"
+    }
+  },
+  "config": {}
+}

@@ -1,0 +1,30 @@
+{
+  "kind": "collectionType",
+  "collectionName": "llm_requirement_analyses",
+  "info": {
+    "singularName": "llm-requirement-analysis",
+    "pluralName": "llm-requirement-analyses",
+    "displayName": "模型微调-需求解析"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "SystemPrompts": {
+      "type": "text"
+    },
+    "UserPrompts": {
+      "type": "text"
+    },
+    "LLMOutput": {
+      "type": "text"
+    },
+    "AdjustedLLMOutput": {
+      "type": "text"
+    },
+    "Requirement": {
+      "type": "string"
+    }
+  }
+}

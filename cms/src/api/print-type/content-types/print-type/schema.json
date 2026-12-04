@@ -1,0 +1,19 @@
+{
+  "kind": "collectionType",
+  "collectionName": "print_types",
+  "info": {
+    "singularName": "print-type",
+    "pluralName": "print-types",
+    "displayName": "基础信息-印刷类型"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "print_type": {
+      "type": "string",
+      "unique": true
+    }
+  }
+}

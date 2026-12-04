@@ -1,0 +1,69 @@
+identity:
+  name: "save-llm-formula-generation"
+  author: "mckay"
+  label:
+    en_US: "save-llm-formula-generation to db"
+    zh_Hans: "保存配方生成信息到数据库"
+    pt_BR: "save-llm-formula-generation to db"
+description:
+  human:
+    en_US: "save-llm-formula-generation to db"
+    zh_Hans: "保存配方生成信息到数据库"
+    pt_BR: "save-llm-formula-generation to db"
+  llm: "保存配方生成信息到数据库"
+parameters:
+  - name: SystemPrompts
+    type: string
+    required: true
+    label:
+      en_US: SystemPrompts
+      zh_Hans: SystemPrompts
+      pt_BR: SystemPrompts
+    human_description:
+      en_US: "SystemPrompts"
+      zh_Hans: "SystemPrompts"
+      pt_BR: "SystemPrompts"
+    llm_description: "SystemPrompts"
+    form: llm
+  - name: UserPrompts
+    type: string
+    required: true
+    label:
+      en_US: UserPrompts
+      zh_Hans: UserPrompts
+      pt_BR: UserPrompts
+    human_description:
+      en_US: "UserPrompts"
+      zh_Hans: "UserPrompts"
+      pt_BR: "UserPrompts"
+    llm_description: "UserPrompts"
+    form: llm
+  - name: llmResponseText
+    type: string
+    required: true
+    label:
+      en_US: llm response text
+      zh_Hans: 大模型响应文本
+      pt_BR: llm response text
+    human_description:
+      en_US: "llm response text"
+      zh_Hans: "大模型响应文本"
+      pt_BR: "llm response text"
+    llm_description: "大模型响应文本"
+    form: llm
+  - name: Requirement
+    type: string
+    required: true
+    label:
+      en_US: user requirement
+      zh_Hans: 用户需求
+      pt_BR: user requirement
+    human_description:
+      en_US: "user requirement"
+      zh_Hans: "用户需求"
+      pt_BR: "user requirement"
+    llm_description: "user requirement"
+    form: llm
+extra:
+  python:
+    source: tools/save-llm-formula-generation.py

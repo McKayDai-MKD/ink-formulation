@@ -1,0 +1,76 @@
+{
+  "kind": "collectionType",
+  "collectionName": "materials",
+  "info": {
+    "singularName": "material",
+    "pluralName": "materials",
+    "displayName": "核心-材料库"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "material_type": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::material-type-tag.material-type-tag"
+    },
+    "is_conductive": {
+      "type": "boolean",
+      "required": true,
+      "default": false
+    },
+    "viscosity_coeff": {
+      "type": "component",
+      "component": "html.min-max",
+      "repeatable": false,
+      "required": true
+    },
+    "conductivity": {
+      "type": "component",
+      "component": "html.min-max",
+      "repeatable": false,
+      "required": true
+    },
+    "density": {
+      "type": "component",
+      "component": "html.min-max",
+      "repeatable": false,
+      "required": true
+    },
+    "molecular_weight": {
+      "type": "component",
+      "component": "html.min-max",
+      "repeatable": false,
+      "required": true
+    },
+    "material_chemical_category": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::material-chemical-category.material-chemical-category"
+    },
+    "tags": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::tag.tag"
+    },
+    "SurfaceTension": {
+      "type": "component",
+      "component": "html.min-max",
+      "repeatable": false,
+      "required": true
+    },
+    "SolidContent": {
+      "type": "component",
+      "component": "html.min-max",
+      "repeatable": false,
+      "required": true
+    }
+  }
+}

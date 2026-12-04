@@ -1,0 +1,25 @@
+{
+  "kind": "collectionType",
+  "collectionName": "material_chemical_categories",
+  "info": {
+    "singularName": "material-chemical-category",
+    "pluralName": "material-chemical-categories",
+    "displayName": "基础信息-材料化学分类"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "chemical_title": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "chemical_core": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    }
+  }
+}

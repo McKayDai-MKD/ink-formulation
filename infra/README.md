@@ -36,3 +36,15 @@ Strapi → Settings → API Tokens.
 
 Both application images are built from the sibling directories, not pulled — edit the source
 and `docker compose up --build`.
+
+## Where's Dify?
+
+Not here, on purpose. Dify ships its own compose file and updates it often; vendoring a copy
+would mean tracking their changes forever. Run it separately (upstream: `docker/docker-compose.yaml`
+in the Dify repository) and point the workflow at this stack's Strapi.
+
+The compose file in this directory brings up the **CMS side only**: nginx, Strapi, MySQL, Redis,
+and the calculator.
+
+If you run both on one host, give Dify its own network and let the workflow reach Strapi at
+`http://host.docker.internal:1337` — or the container name, if they share a network.
