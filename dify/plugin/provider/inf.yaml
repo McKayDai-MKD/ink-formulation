@@ -5,8 +5,8 @@ identity:
     en_US: "ink-formulation-system"
     zh_Hans: "油墨配方系统"
   description:
-    en_US: "ink-formulation-system"
-    zh_Hans: "油墨配方系统"
+    en_US: "Saves workflow results to a Strapi catalogue and checks drafted formulas with calc-service."
+    zh_Hans: "把工作流结果写入 Strapi，并用计算服务校验配方。"
   icon: "icon.svg"
 credentials_for_provider:
   strapi_token:
@@ -27,15 +27,15 @@ credentials_for_provider:
       en_US: "Your strapi url"
       zh_Hans: "Strapi Url"
     required: true
-#  calc_service_url:
-#    type: "text-input"
-#    label:
-#      en_US: "Calc Service Url"
-#      zh_Hans: "Calc Service Url"
-#    description:
-#      en_US: "Your calc service url"
-#      zh_Hans: "Your calc service url"
-#    required: true
+  calc_service_url:
+    type: "text-input"
+    label:
+      en_US: "Calc service URL"
+      zh_Hans: "计算服务地址"
+    description:
+      en_US: "Base URL of calc-service, e.g. http://host.docker.internal:5020"
+      zh_Hans: "计算服务的根地址，例如 http://host.docker.internal:5020"
+    required: true
 tools:
   - tools/save-llm-requirement-analysis.yaml
   - tools/save-llm-formula-generation.yaml
