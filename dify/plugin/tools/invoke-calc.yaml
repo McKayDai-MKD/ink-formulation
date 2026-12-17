@@ -2,28 +2,28 @@ identity:
   name: "invoke-calc"
   author: "mckay"
   label:
-    en_US: "invoke backend calc service"
-    zh_Hans: "调用后台计算服务"
-    pt_BR: "invoke backend calc service"
+    en_US: "Check formula with calculator"
+    zh_Hans: "用计算器校验配方"
+    pt_BR: "Check formula with calculator"
 description:
   human:
-    en_US: "invoke backend calc service"
-    zh_Hans: "调用后台计算服务"
-    pt_BR: "invoke backend calc service"
-  llm: "调用后台计算服务"
+    en_US: "Send each drafted formula to calc-service and return solids, density, VOC, cost and the constraint verdict. Lines that are not in the calculator catalogue are listed separately."
+    zh_Hans: "把每套配方发给计算服务，返回固含、密度、VOC、成本和约束结论；计算服务不认识的原料会单独列出。"
+    pt_BR: "Send each drafted formula to calc-service and return solids, density, VOC, cost and the constraint verdict."
+  llm: "Checks drafted ink formulas with a deterministic calculator. Input is the formula JSON; output lists, for every solution, the calculated properties and the verdict, plus any material the calculator does not know."
 parameters:
-  - name: targetParameter
+  - name: FormulaData
     type: string
     required: true
     label:
-      en_US: target parameter(single)
-      zh_Hans: 目标参数值(单个)
-      pt_BR: target parameters(single)
+      en_US: "Formula JSON"
+      zh_Hans: "配方 JSON"
+      pt_BR: "Formula JSON"
     human_description:
-      en_US: "target parameters(single)"
-      zh_Hans: "目标参数值(单个)"
-      pt_BR: "target parameters(single)"
-    llm_description: "目标参数值(单个)"
+      en_US: "The JSON produced by the formatting step: Substrate, PrintType and Formula_Solutions with lines of Material_Name / Weight."
+      zh_Hans: "格式化步骤输出的 JSON，包含 Substrate、PrintType 和 Formula_Solutions。"
+      pt_BR: "The JSON produced by the formatting step."
+    llm_description: "Formula JSON with Substrate, PrintType and Formula_Solutions"
     form: llm
 extra:
   python:
