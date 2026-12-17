@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
+  calc-service:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,3 +20,29 @@ jobs:
       - name: Test
         working-directory: calc-service
         run: python -m pytest -q
+
+  dify-plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: pip install requests pytest flask
+      - name: Test
+        working-directory: dify/plugin
+        run: python -m pytest -q tests
+
+  cms-seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: pip install pytest
+      - name: Test
+        working-directory: cms/seed
+        run: python -m pytest -q tests
