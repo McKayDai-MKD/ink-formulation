@@ -1,0 +1,42 @@
+[
+  {
+    "chemical_title": "二甲苯",
+    "chemical_core": "芳香烃类"
+  },
+  {
+    "chemical_title": "醋酸丁酯",
+    "chemical_core": "酯类"
+  },
+  {
+    "chemical_title": "丙二醇甲醚",
+    "chemical_core": "醚类"
+  },
+  {
+    "chemical_title": "丙烯酸酯",
+    "chemical_core": "丙烯酸酯类"
+  },
+  {
+    "chemical_title": "醇酸树脂",
+    "chemical_core": "醇酸类"
+  },
+  {
+    "chemical_title": "钛白粉",
+    "chemical_core": "无机氧化物"
+  },
+  {
+    "chemical_title": "炭黑",
+    "chemical_core": "碳材料"
+  },
+  {
+    "chemical_title": "聚醚",
+    "chemical_core": "聚醚类"
+  },
+  {
+    "chemical_title": "有机硅",
+    "chemical_core": "有机硅类"
+  },
+  {
+    "chemical_title": "水",
+    "chemical_core": "水"
+  }
+]
