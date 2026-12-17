@@ -1,50 +1,58 @@
 # infra — reference deployment
 
-`docker compose up` brings up four containers: nginx in front, the calculator, Strapi, and
-MySQL + Redis behind it.
+`docker compose up --build` starts five containers: nginx in front, Strapi, its
+MySQL and Redis, and the calculator.
 
-**This is a reference, not a product.** It was scaffolded to prove the shape of the system and
-never went into service. Nothing here is hardened: no backups, no log rotation, no TLS
-termination, default ports. Read it as "here's how the pieces fit", not "deploy this".
+**This is a reference, not a product.** It was scaffolded to show how the pieces fit.
+Nothing here is hardened: no backups, no log rotation, no TLS, a MySQL root password
+you choose yourself. Read it as "here is how the pieces fit", not "deploy this".
 
 ## Before you start
 
 ```bash
 cp .env.example .env
-# then fill in every value it asks for — the compose file refuses to start without them
+# fill in every value — compose refuses to start without them
 ```
 
-Strapi needs `APP_KEYS`, `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT` and
-`JWT_SECRET`. Generate each one with:
+Strapi needs `APP_KEYS`, `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT`
+and `JWT_SECRET`. Generate each with:
 
 ```bash
 openssl rand -base64 32
 ```
 
-`STRAPI_TOKEN` is the calculator's credential for reading the CMS — create it in
-Strapi → Settings → API Tokens.
+`MYSQL_ROOT_PASSWORD` is the MySQL root password; Strapi uses the same account.
 
 ## Layout
 
-| Service | Port | Purpose |
+| Service | Port on the host | Purpose |
 |---|---|---|
-| `nginx` | 890 | reverse proxy, routes `/api` to the calculator and everything else to Strapi |
-| `calc_service` | 5020 → 5000 | the formulation calculator |
-| `headless_cms` | 1337 | Strapi 4 admin and content API |
-| `mysql` | 3306 | Strapi's database |
-| `redis` | 6379 | Strapi's cache |
+| `nginx` | 890 | `/` goes to Strapi (admin panel and `/api`), `/calc/` to the calculator — `/calc/health` reaches `/health` |
+| `calc_service` | 5020 → 5000 | the formulation calculator; the plugin's `calc_service_url` points here |
+| `headless_cms` | 1337 | Strapi 5; the workflow reads `http://host.docker.internal:1337` |
+| `mysql` | 3308 → 3306 | Strapi's database, named `strapi` |
+| `redis` | — | Strapi's cache |
 
-Both application images are built from the sibling directories, not pulled — edit the source
-and `docker compose up --build`.
+All images are built from the sibling directories, not pulled. MySQL data is kept in
+`./mysql_data`.
+
+## After it is up
+
+1. Open `http://localhost:1337/admin` and create the first admin account.
+2. Create an API token (Strapi → Settings → API Tokens) with the permissions listed
+   in `../cms/README.md`.
+3. Load the example catalogue:
+
+   ```bash
+   python ../cms/seed/seed.py --base-url http://localhost:1337 --token <api-token>
+   ```
+
+4. Point the plugin at `http://host.docker.internal:1337` and
+   `http://host.docker.internal:5020`.
 
 ## Where's Dify?
 
-Not here, on purpose. Dify ships its own compose file and updates it often; vendoring a copy
-would mean tracking their changes forever. Run it separately (upstream: `docker/docker-compose.yaml`
-in the Dify repository) and point the workflow at this stack's Strapi.
-
-The compose file in this directory brings up the **CMS side only**: nginx, Strapi, MySQL, Redis,
-and the calculator.
-
-If you run both on one host, give Dify its own network and let the workflow reach Strapi at
-`http://host.docker.internal:1337` — or the container name, if they share a network.
+Not here, on purpose. Dify ships its own compose file and updates it often; keeping a
+copy would mean tracking their changes forever. Run it separately (upstream:
+`docker/docker-compose.yaml` in the Dify repository) and let its workflow reach this
+stack at `http://host.docker.internal:1337`.
