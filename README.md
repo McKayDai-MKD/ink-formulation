@@ -1,98 +1,142 @@
 # ink-formulation
 
-A complete (if unused) ink formulation system: a raw-material catalogue, a calculation engine,
-an AI workflow that drafts formulas, and a plugin that moves data between them.
+An ink formulation assistant that was built end to end but never put into service:
+a raw-material catalogue in Strapi, a Dify workflow that drafts two formulas from a
+one-line requirement, a calculation service that checks a formula's numbers, and a
+Dify plugin that connects them.
 
-Four parts, one repository, because they only make sense together:
+It is published as a reference for how the pieces of a domain-specific AI tool fit
+together, not as a product. No real formula ever went through it, and the materials in
+it are invented.
 
 ```
-calc-service/   calculation engine + HTTP API     — Python, 15 tests
-cms/            Strapi 5: catalogue, formulas, print types, substrates
-dify/           the formula-generation workflow + its Strapi plugin
-infra/          docker compose for the CMS stack
+calc-service/   calculation engine + HTTP API       Python, 16 tests
+cms/            Strapi 5: catalogue, rule library, run logs   + seed/ example data
+dify/           the workflow (22 nodes) + its tool plugin
+infra/          docker compose for the CMS side
 ```
 
 ## How it fits together
 
 ```mermaid
 flowchart LR
-    U["Formulator"] -->|"1. pick substrate, print type,<br/>colour target, constraints"| D["Dify workflow<br/>ink-formula-workflow.yml"]
-    D -->|"2. read catalogue"| P["Dify plugin<br/>ink-formulation-system"]
-    P -->|"GET /api/materials<br/>/substrates /print-types"| C["Strapi<br/>raw-material catalogue"]
-    C --> P --> D
-    D -->|"3. draft formula"| U
-    U -->|"4. check it"| K["calc-service<br/>/calc-formula"]
-    K -->|"solids · density · VOC · cost<br/>blockers and warnings"| U
-    U -->|"5. save"| C
+    U["User: one line of<br/>requirements"] --> W["Dify workflow<br/>dify/ink-formula-workflow.yml"]
+    S[("Strapi<br/>cms/")]
+    LLM["Hosted LLM<br/>7 calls per run"]
+    W -->|"4 HTTP GETs"| S
+    W --> LLM
+    LLM -->|"technical spec,<br/>two drafted formulas"| W
+    W -->|"3 tool calls"| P["Dify plugin<br/>dify/plugin"]
+    P -->|"run logs"| S
+    W --> O["Output: the two formulas,<br/>as written by the model"]
+    K["calc-service<br/>/calc-formula"]
+    P -.->|"invoke-calc<br/>not wired into the workflow yet"| K
 ```
 
-Step 4 is the part worth arguing about. The workflow can draft anything; the calculator is the
-only component that can say *this won't pass* — and it's deterministic, so the same formula
-always gets the same verdict.
+Each run of the workflow:
+
+1. reads substrates, print types, materials and tags from Strapi;
+2. asks a model to write the target technical spec from the requirement;
+3. asks the model to draft two formulas — one free to go beyond the catalogue, one
+   mainly from it;
+4. asks the model to format them as JSON;
+5. saves the prompts, the answers and the JSON to Strapi.
+
+Steps 2 to 4 are model output. The only deterministic component is `calc-service`,
+which computes solids, density, VOC and cost from parts by weight and says whether the
+result passes a limit. The plugin's `invoke-calc` tool can send a drafted formula
+there and return the verdict — but the shipped workflow does not call it. Adding the
+node takes a minute; [dify/README.md](dify/README.md) shows which one.
 
 ## The pieces
 
 ### `calc-service` — the calculation core
 
-Parts-by-weight in; solids, density, VOC and cost out; constraint checks; and a solvent-reduction
-solver that reports the floor it cannot cross instead of inventing a dilution that doesn't work.
+Parts by weight in; solids, density, VOC and cost out; constraint checks; and a
+solver that reports the VOC floor a resin cannot cross instead of inventing a
+dilution that does not work.
 
 ```bash
-cd calc-service && pip install -r requirements.txt && python app.py
-cd calc-service && python -m pytest -q     # 15 tests
+cd calc-service && pip install -r requirements.txt && python -m pytest -q   # 16 tests
+python app.py        # http://localhost:5000
 ```
 
-Full detail in [calc-service/README.md](calc-service/README.md).
+Detail and a worked example: [calc-service/README.md](calc-service/README.md).
 
 ### `cms` — Strapi 5
 
-Holds the raw-material catalogue (`materials`), substrates, print types, tags and the formula
-records. The Dify plugin reads from these collections, so **the material list is data, not code** —
-a formulator adds a resin in the admin panel and the workflow sees it on the next run.
+Ten content types: six for the catalogue (materials, chemical categories, material
+types, tags, substrates, print types), one for the rule library (`property-rule`,
+with six kinds of tag-based rule), three for run logs. The schemas are in the
+repository; the records are not, so `cms/seed/` provides a fictional example
+catalogue and a script that loads it.
 
 ```bash
-cd cms && cp .env.example .env        # fill in the five secrets
-npm install && npm run develop        # http://localhost:1337/admin
+cd cms && npm install && npm install better-sqlite3 && cp .env.example .env
+npm run develop      # http://localhost:1337/admin
+python seed/seed.py --base-url http://localhost:1337 --token <api-token>
 ```
 
-### `dify` — workflow + plugin
+Detail: [cms/README.md](cms/README.md).
 
-`ink-formula-workflow.yml` is a Dify workflow (1,566 lines) that takes a substrate, print type
-and colour target, pulls the eligible materials from Strapi, and drafts a formula with reasoning.
+### `dify` — the workflow and the plugin
 
-`plugin/` is the Dify tool plugin it calls: four read tools over the Strapi catalogue, two write
-tools for saving the result. Build it with `dify plugin package ./plugin`.
+The workflow needs Dify 1.4.3 or newer and a model; as exported it calls
+`deepseek-ai/DeepSeek-R1-Distill-Qwen-32B` through the SiliconFlow plugin. The plugin
+has four tools: three save results to Strapi, one checks a formula with the
+calculator.
 
-Import the workflow in Dify → Studio → Import DSL. It references `http://host.docker.internal:1337`
-for the CMS — change that to wherever your Strapi actually listens.
+```bash
+cd dify/plugin && python -m pytest -q tests          # 14 tests
+dify plugin package . -o ink-formulation-system.difypkg
+```
 
-### `infra` — compose for the CMS stack
+Import steps and a node-by-node explanation: [dify/README.md](dify/README.md).
 
-nginx + Strapi + MySQL + Redis. Dify is **not** included: it has its own compose file upstream
-and bundling it would mean maintaining a fork of it. See [infra/README.md](infra/README.md).
+### `infra` — compose for the CMS side
+
+nginx + Strapi + MySQL + Redis + the calculator. Dify is not included; it has its own
+compose file upstream. Detail: [infra/README.md](infra/README.md).
+
+## What is wired, and what is not
+
+| Piece | State |
+|---|---|
+| Workflow → Strapi reads and writes | wired; needs `STRAPI_TOKEN` set after import |
+| Plugin save tools | wired; fail loudly when Strapi rejects a write |
+| Plugin `invoke-calc` → calculator | works and tested, but no node in the workflow calls it |
+| Rule library (`property-rule`) | schema and two example rule sets; nothing reads it |
+| Run logs | written by the three save tools; nothing reads them |
+
+## What is not in the repository
+
+- **No fine-tuned model.** The workflow calls a hosted model through its provider.
+  The three run-log collections record every call — prompt in, answer out — which is
+  the shape of a fine-tuning dataset, but no trained weights are part of this.
+- **No optimisation.** Nothing searches for a formula that meets a set of targets;
+  the model proposes, the calculator checks.
+- **No real materials.** Every material, range and rule in `cms/seed/` and
+  `calc-service/data/` is invented.
 
 ## Why four parts instead of one monolith
 
-The split isn't architectural purity, it's about who edits what:
+The split is about who edits what:
 
 | Component | Who changes it | How often |
 |---|---|---|
-| `cms` | formulator | daily — new materials, new substrates |
-| `dify` | whoever owns the prompt | weekly while tuning |
-| `calc-service` | developer | when the regulations change |
+| `cms` | the formulator | whenever a material is added |
+| `dify` | whoever owns the prompts | while tuning |
+| `calc-service` | a developer | when a regulation changes |
 | `infra` | whoever runs the box | rarely |
 
-A single service would push all four into one deploy, and the formulator would be waiting on a
-developer to add a resin.
+A single service would push all four into one deploy, and the formulator would be
+waiting on a developer to add a resin.
 
-## Status
+## Provenance
 
-**Never put into service.** The system was built to prove the shape: the catalogue, the workflow,
-the plugin and the compose file all work in isolation, but no real formulation ever went through
-the whole loop. No client data is included — the catalogue in `cms` and the ten materials in
-`calc-service/data/` are examples.
-
-That's also why it's published: as a reference for how the pieces of a domain-specific AI tool
-fit together, not as a product.
+`calc-service` was written for this publication; the original calculation service
+was a stub that returned `"OK"`. `cms/`, `dify/` and `infra/` come from the original
+project, with internal hostnames and credentials removed and the read and write
+tools repaired.
 
 MIT.
