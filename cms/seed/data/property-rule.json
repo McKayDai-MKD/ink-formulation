@@ -1,0 +1,153 @@
+[
+  {
+    "RuleID": "example-gravure-pet",
+    "PrintType": {
+      "@print-type": "凹版印刷"
+    },
+    "SubstrateType": {
+      "@substrate": "PET"
+    },
+    "Viscosity_Requirement": {
+      "min": 15,
+      "max": 30
+    },
+    "Conductivity_Requirement": {
+      "min": 0,
+      "max": 1
+    },
+    "DensityRequirement": {
+      "min": 0.95,
+      "max": 1.05
+    },
+    "UpperLimitOfMolecularWeight": 150000,
+    "VOCLimit": 300,
+    "QuantityRules": [
+      {
+        "rule_name": "溶剂总量",
+        "target_tag": {
+          "@tag": "快干"
+        },
+        "constraint_type": "usage",
+        "max_value": 40,
+        "error_message": "溶剂在凹版 PET 配方中不得超过 40 wt%"
+      }
+    ],
+    "MutualExclusionRules": [
+      {
+        "rule_name": "导电与绝缘互斥",
+        "conflict_tags": [
+          {
+            "@tag": "导电"
+          },
+          {
+            "@tag": "绝缘"
+          }
+        ],
+        "error_message": "同一配方不能同时标导电和绝缘"
+      }
+    ],
+    "DependencyRules": [
+      {
+        "rule_name": "水性必须消泡",
+        "trigger_tag": {
+          "@tag": "水性"
+        },
+        "required_tag": {
+          "@tag": "消泡"
+        },
+        "min_count": 1,
+        "error_message": "含水配方必须含消泡剂"
+      }
+    ],
+    "ConditionalRules": [
+      {
+        "rule_name": "UV 体系需 UV 固化标签",
+        "required_tags": [
+          {
+            "@tag": "UV固化"
+          }
+        ],
+        "error_message": "含环氧丙烯酸酯的配方需标 UV固化"
+      }
+    ],
+    "CompatibilityRules": [
+      {
+        "rule_name": "分散剂对颜料",
+        "base_tag": {
+          "@tag": "润湿分散"
+        },
+        "target_tag": {
+          "@tag": "高遮盖力"
+        },
+        "ratio_type": "min",
+        "ratio_value": 0.05,
+        "unit": "wt%",
+        "error_message": "每 100 份钛白粉至少 5 份分散剂"
+      }
+    ],
+    "DefaultRule": {
+      "rule_name": "未标材料上限",
+      "untagged_handling": "restrict",
+      "max_untagged_ratio": 0.2,
+      "error_message": "未打标签的材料合计不得超过 20 wt%"
+    }
+  },
+  {
+    "RuleID": "example-inkjet-pet",
+    "PrintType": {
+      "@print-type": "喷墨印刷"
+    },
+    "SubstrateType": {
+      "@substrate": "PET"
+    },
+    "Viscosity_Requirement": {
+      "min": 8,
+      "max": 15
+    },
+    "Conductivity_Requirement": {
+      "min": 0.1,
+      "max": 1
+    },
+    "DensityRequirement": {
+      "min": 0.95,
+      "max": 1.05
+    },
+    "UpperLimitOfMolecularWeight": 20000,
+    "VOCLimit": 100,
+    "QuantityRules": [
+      {
+        "rule_name": "溶剂总量",
+        "target_tag": {
+          "@tag": "低VOC"
+        },
+        "constraint_type": "usage",
+        "max_value": 15,
+        "error_message": "喷墨配方中溶剂不得超过 15 wt%"
+      }
+    ],
+    "MutualExclusionRules": [],
+    "DependencyRules": [],
+    "ConditionalRules": [],
+    "CompatibilityRules": [
+      {
+        "rule_name": "炭黑对分散剂",
+        "base_tag": {
+          "@tag": "润湿分散"
+        },
+        "target_tag": {
+          "@tag": "高着色力"
+        },
+        "ratio_type": "min",
+        "ratio_value": 0.3,
+        "unit": "wt%",
+        "error_message": "每 100 份炭黑至少 30 份分散剂"
+      }
+    ],
+    "DefaultRule": {
+      "rule_name": "未标材料上限",
+      "untagged_handling": "allow",
+      "max_untagged_ratio": 0.1,
+      "error_message": "未打标签的材料合计不得超过 10 wt%"
+    }
+  }
+]
