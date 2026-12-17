@@ -12,7 +12,7 @@ hand, plus the constraint checks that catch a bad batch before anyone makes it.
 ```bash
 pip install -r requirements.txt
 python app.py          # http://localhost:5000
-pytest                 # 15 tests
+python -m pytest -q   # 16 tests
 ```
 
 ---
@@ -121,7 +121,7 @@ that sits in front of this service, not inside it.
 
 ## Status
 
-The calculation core is real and tested. The CMS integration in `../infra` is a reference
-deployment, not a product — it was scaffolded and never put into service.
+The calculation core is real and tested. It has never been used for real formulations.
+The rest of the repository was built around it — see `../README.md`.
 
 MIT.
