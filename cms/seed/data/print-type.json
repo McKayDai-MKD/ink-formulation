@@ -1,0 +1,17 @@
+[
+  {
+    "print_type": "柔版印刷"
+  },
+  {
+    "print_type": "凹版印刷"
+  },
+  {
+    "print_type": "丝网印刷"
+  },
+  {
+    "print_type": "喷墨印刷"
+  },
+  {
+    "print_type": "UV喷墨印刷"
+  }
+]
