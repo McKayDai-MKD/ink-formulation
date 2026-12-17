@@ -1,27 +1,20 @@
 import json
-import logging
 from collections.abc import Generator
 from typing import Any
-import  requests
+
 from dify_plugin import Tool
 from dify_plugin.entities.tool import ToolInvokeMessage
 
+from tools.formula_calc import check_formulas
+
+
 class InvokeCalcTool(Tool):
+    """Send the drafted formulas to calc-service and return the verdict for each."""
+
     def _invoke(self, tool_parameters: dict[str, Any]) -> Generator[ToolInvokeMessage]:
-
-        calc_service_url = self.runtime.credentials["calc_service_url"]
-
-        payload = json.dumps({
-            "parameters": tool_parameters.get("targetParameter")
-        })
-        headers = {
-            'Content-Type': 'application/json'
-        }
-
-        response = requests.request("POST", calc_service_url, headers=headers, data=payload)
-
-        print(response.text)
-
-        yield self.create_json_message({
-            "result": "success"
-        })
+        result = check_formulas(
+            tool_parameters.get("FormulaData"),
+            self.runtime.credentials["calc_service_url"],
+        )
+        yield self.create_text_message(json.dumps(result, ensure_ascii=False))
+        yield self.create_json_message(result)
