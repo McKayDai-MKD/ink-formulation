@@ -1,0 +1,494 @@
+[
+  {
+    "name": "二甲苯",
+    "material_type": {
+      "@material-type-tag": "溶剂"
+    },
+    "is_conductive": false,
+    "viscosity_coeff": {
+      "min": 0.6,
+      "max": 0.8
+    },
+    "conductivity": {
+      "min": 0,
+      "max": 1e-06
+    },
+    "density": {
+      "min": 0.86,
+      "max": 0.87
+    },
+    "molecular_weight": {
+      "min": 106,
+      "max": 106
+    },
+    "SurfaceTension": {
+      "min": 28,
+      "max": 30
+    },
+    "SolidContent": {
+      "min": 0,
+      "max": 0
+    },
+    "material_chemical_category": {
+      "@material-chemical-category": "芳香烃类"
+    },
+    "tags": [
+      {
+        "@tag": "快干"
+      },
+      {
+        "@tag": "低表面张力"
+      }
+    ]
+  },
+  {
+    "name": "醋酸丁酯",
+    "material_type": {
+      "@material-type-tag": "溶剂"
+    },
+    "is_conductive": false,
+    "viscosity_coeff": {
+      "min": 0.68,
+      "max": 0.75
+    },
+    "conductivity": {
+      "min": 0,
+      "max": 1e-06
+    },
+    "density": {
+      "min": 0.88,
+      "max": 0.885
+    },
+    "molecular_weight": {
+      "min": 116,
+      "max": 116
+    },
+    "SurfaceTension": {
+      "min": 25,
+      "max": 26
+    },
+    "SolidContent": {
+      "min": 0,
+      "max": 0
+    },
+    "material_chemical_category": {
+      "@material-chemical-category": "酯类"
+    },
+    "tags": [
+      {
+        "@tag": "快干"
+      }
+    ]
+  },
+  {
+    "name": "丙二醇甲醚",
+    "material_type": {
+      "@material-type-tag": "溶剂"
+    },
+    "is_conductive": false,
+    "viscosity_coeff": {
+      "min": 1.5,
+      "max": 2.0
+    },
+    "conductivity": {
+      "min": 0,
+      "max": 0.0001
+    },
+    "density": {
+      "min": 0.92,
+      "max": 0.925
+    },
+    "molecular_weight": {
+      "min": 90,
+      "max": 90
+    },
+    "SurfaceTension": {
+      "min": 27,
+      "max": 29
+    },
+    "SolidContent": {
+      "min": 0,
+      "max": 0
+    },
+    "material_chemical_category": {
+      "@material-chemical-category": "醚类"
+    },
+    "tags": [
+      {
+        "@tag": "慢干"
+      },
+      {
+        "@tag": "低VOC"
+      }
+    ]
+  },
+  {
+    "name": "热塑性丙烯酸树脂（50% 二甲苯溶液）",
+    "material_type": {
+      "@material-type-tag": "树脂"
+    },
+    "is_conductive": false,
+    "viscosity_coeff": {
+      "min": 2000,
+      "max": 5000
+    },
+    "conductivity": {
+      "min": 0,
+      "max": 0
+    },
+    "density": {
+      "min": 1.03,
+      "max": 1.05
+    },
+    "molecular_weight": {
+      "min": 80000,
+      "max": 150000
+    },
+    "SurfaceTension": {
+      "min": 30,
+      "max": 35
+    },
+    "SolidContent": {
+      "min": 49,
+      "max": 51
+    },
+    "material_chemical_category": {
+      "@material-chemical-category": "丙烯酸酯类"
+    },
+    "tags": [
+      {
+        "@tag": "高附着力"
+      },
+      {
+        "@tag": "耐化学性"
+      }
+    ]
+  },
+  {
+    "name": "热塑性丙烯酸树脂（60% 二甲苯溶液）",
+    "material_type": {
+      "@material-type-tag": "树脂"
+    },
+    "is_conductive": false,
+    "viscosity_coeff": {
+      "min": 3000,
+      "max": 8000
+    },
+    "conductivity": {
+      "min": 0,
+      "max": 0
+    },
+    "density": {
+      "min": 1.05,
+      "max": 1.07
+    },
+    "molecular_weight": {
+      "min": 80000,
+      "max": 150000
+    },
+    "SurfaceTension": {
+      "min": 30,
+      "max": 35
+    },
+    "SolidContent": {
+      "min": 59,
+      "max": 61
+    },
+    "material_chemical_category": {
+      "@material-chemical-category": "丙烯酸酯类"
+    },
+    "tags": [
+      {
+        "@tag": "高附着力"
+      },
+      {
+        "@tag": "高固含"
+      }
+    ]
+  },
+  {
+    "name": "短油度醇酸树脂（55% 固含）",
+    "material_type": {
+      "@material-type-tag": "树脂"
+    },
+    "is_conductive": false,
+    "viscosity_coeff": {
+      "min": 3000,
+      "max": 8000
+    },
+    "conductivity": {
+      "min": 0,
+      "max": 0
+    },
+    "density": {
+      "min": 1.0,
+      "max": 1.05
+    },
+    "molecular_weight": {
+      "min": 2000,
+      "max": 5000
+    },
+    "SurfaceTension": {
+      "min": 33,
+      "max": 38
+    },
+    "SolidContent": {
+      "min": 54,
+      "max": 56
+    },
+    "material_chemical_category": {
+      "@material-chemical-category": "醇酸类"
+    },
+    "tags": [
+      {
+        "@tag": "高光泽"
+      }
+    ]
+  },
+  {
+    "name": "金红石型钛白粉",
+    "material_type": {
+      "@material-type-tag": "颜料"
+    },
+    "is_conductive": false,
+    "viscosity_coeff": {
+      "min": 0,
+      "max": 0
+    },
+    "conductivity": {
+      "min": 0,
+      "max": 0
+    },
+    "density": {
+      "min": 3.9,
+      "max": 4.2
+    },
+    "molecular_weight": {
+      "min": 79.9,
+      "max": 79.9
+    },
+    "SurfaceTension": {
+      "min": 0,
+      "max": 0
+    },
+    "SolidContent": {
+      "min": 100,
+      "max": 100
+    },
+    "material_chemical_category": {
+      "@material-chemical-category": "无机氧化物"
+    },
+    "tags": [
+      {
+        "@tag": "高遮盖力"
+      },
+      {
+        "@tag": "耐候"
+      }
+    ]
+  },
+  {
+    "name": "炭黑",
+    "material_type": {
+      "@material-type-tag": "颜料"
+    },
+    "is_conductive": true,
+    "viscosity_coeff": {
+      "min": 0,
+      "max": 0
+    },
+    "conductivity": {
+      "min": 1000,
+      "max": 5000
+    },
+    "density": {
+      "min": 1.8,
+      "max": 2.1
+    },
+    "molecular_weight": {
+      "min": 12.01,
+      "max": 12.01
+    },
+    "SurfaceTension": {
+      "min": 0,
+      "max": 0
+    },
+    "SolidContent": {
+      "min": 100,
+      "max": 100
+    },
+    "material_chemical_category": {
+      "@material-chemical-category": "碳材料"
+    },
+    "tags": [
+      {
+        "@tag": "导电"
+      },
+      {
+        "@tag": "高着色力"
+      }
+    ]
+  },
+  {
+    "name": "润湿分散剂（40% 有效份）",
+    "material_type": {
+      "@material-type-tag": "助剂"
+    },
+    "is_conductive": false,
+    "viscosity_coeff": {
+      "min": 100,
+      "max": 500
+    },
+    "conductivity": {
+      "min": 0,
+      "max": 0
+    },
+    "density": {
+      "min": 1.0,
+      "max": 1.05
+    },
+    "molecular_weight": {
+      "min": 1000,
+      "max": 2000
+    },
+    "SurfaceTension": {
+      "min": 20,
+      "max": 25
+    },
+    "SolidContent": {
+      "min": 39,
+      "max": 41
+    },
+    "material_chemical_category": {
+      "@material-chemical-category": "聚醚类"
+    },
+    "tags": [
+      {
+        "@tag": "润湿分散"
+      }
+    ]
+  },
+  {
+    "name": "有机硅消泡剂（30% 有效份）",
+    "material_type": {
+      "@material-type-tag": "助剂"
+    },
+    "is_conductive": false,
+    "viscosity_coeff": {
+      "min": 200,
+      "max": 1000
+    },
+    "conductivity": {
+      "min": 0,
+      "max": 0
+    },
+    "density": {
+      "min": 0.95,
+      "max": 1.0
+    },
+    "molecular_weight": {
+      "min": 3000,
+      "max": 5000
+    },
+    "SurfaceTension": {
+      "min": 20,
+      "max": 22
+    },
+    "SolidContent": {
+      "min": 29,
+      "max": 31
+    },
+    "material_chemical_category": {
+      "@material-chemical-category": "有机硅类"
+    },
+    "tags": [
+      {
+        "@tag": "消泡"
+      }
+    ]
+  },
+  {
+    "name": "去离子水",
+    "material_type": {
+      "@material-type-tag": "溶剂"
+    },
+    "is_conductive": false,
+    "viscosity_coeff": {
+      "min": 0.89,
+      "max": 1.0
+    },
+    "conductivity": {
+      "min": 0,
+      "max": 0.0005
+    },
+    "density": {
+      "min": 0.997,
+      "max": 1.0
+    },
+    "molecular_weight": {
+      "min": 18,
+      "max": 18
+    },
+    "SurfaceTension": {
+      "min": 71,
+      "max": 73
+    },
+    "SolidContent": {
+      "min": 0,
+      "max": 0
+    },
+    "material_chemical_category": {
+      "@material-chemical-category": "水"
+    },
+    "tags": [
+      {
+        "@tag": "水性"
+      },
+      {
+        "@tag": "低VOC"
+      }
+    ]
+  },
+  {
+    "name": "环氧丙烯酸酯",
+    "material_type": {
+      "@material-type-tag": "树脂"
+    },
+    "is_conductive": false,
+    "viscosity_coeff": {
+      "min": 2000,
+      "max": 5000
+    },
+    "conductivity": {
+      "min": 0,
+      "max": 0
+    },
+    "density": {
+      "min": 1.05,
+      "max": 1.15
+    },
+    "molecular_weight": {
+      "min": 800,
+      "max": 1200
+    },
+    "SurfaceTension": {
+      "min": 30,
+      "max": 35
+    },
+    "SolidContent": {
+      "min": 98,
+      "max": 100
+    },
+    "material_chemical_category": {
+      "@material-chemical-category": "丙烯酸酯类"
+    },
+    "tags": [
+      {
+        "@tag": "UV固化"
+      },
+      {
+        "@tag": "高附着力"
+      }
+    ]
+  }
+]
