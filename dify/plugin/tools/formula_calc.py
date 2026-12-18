@@ -54,9 +54,22 @@ def extract_json(text: Any) -> dict:
 
 
 def _percent(value: Any) -> float | None:
-    """`"30%"` / `"30"` / `30` -> 30.0; anything else -> None."""
-    match = PERCENT_SUFFIX.match(str(value).strip())
-    return float(match.group(2)) if match else None
+    """`"30%"` / `"30"` / `30` -> 30.0; anything else -> None.
+
+    A plain number is the usual case: `Weight` in the workflow answer is JSON, not text.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value).strip()
+    match = PERCENT_SUFFIX.match(text)
+    if match:
+        return float(match.group(2))
+    try:
+        return float(text)
+    except ValueError:
+        return None
 
 
 def _split_material(raw: Any) -> tuple[str, float | None]:
@@ -105,6 +118,23 @@ def parse_formula_data(formula_data: Any) -> list[dict]:
     return parsed
 
 
+# Names a model writes that are not the catalogue's own spelling. Without these the
+# line is silently left out of the check and the coverage drops.
+ALIASES = {
+    "水": "WATER",
+    "自来水": "WATER",
+    "纯水": "WATER",
+    "去离子水": "WATER",
+    "钛白": "TIO2",
+    "钛白粉": "TIO2",
+    "炭黑": "CAB",
+    "碳黑": "CAB",
+    "二甲苯": "XYL",
+    "醋酸丁酯": "BAC",
+    "丙二醇甲醚": "PM",
+}
+
+
 def _lookup(catalogue: list[dict]) -> dict[str, str]:
     lookup = {}
     for material in catalogue:
@@ -112,6 +142,8 @@ def _lookup(catalogue: list[dict]) -> dict[str, str]:
             value = material.get(key)
             if value:
                 lookup.setdefault(str(value).strip().casefold(), material["code"])
+    for alias, code in ALIASES.items():
+        lookup.setdefault(alias.casefold(), code)
     return lookup
 
 
