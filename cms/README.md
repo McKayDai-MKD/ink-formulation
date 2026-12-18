@@ -65,7 +65,28 @@ variable it reads.
 
 `../infra/docker-compose.yaml` runs the same code in a container with MySQL.
 
-## Create an API token
+## First run: one command
+
+On the Docker host, after `docker compose up -d --build` has finished and
+`http://<host>:1337/_health` answers `204`:
+
+```bash
+bash cms/bootstrap.sh
+```
+
+That creates the first administrator, mints an API token with the permissions listed
+below, loads the example catalogue and prints how many records each collection holds.
+The token is written to `cms/.api-token`. Set `ADMIN_PASSWORD` to choose the
+administrator password; a random one is generated when you leave it unset.
+
+It is safe to run again: the administrator is reused, the token is replaced and
+records that already exist are skipped. On a machine without `curl`, `openssl` or
+`python3`, do the three steps by hand instead (next two sections).
+
+Verified on 2026-12-18 against Strapi 5.14 in Docker: administrator, token, 56
+records, and every count read back through the Content API.
+
+## Create an API token by hand
 
 Settings → API Tokens → Create new API token.
 
@@ -77,7 +98,7 @@ Settings → API Tokens → Create new API token.
 Paste the token as the workflow environment variable `STRAPI_TOKEN` and as the
 plugin credential `strapi_token`.
 
-## Load the example catalogue
+## Load the example catalogue by hand
 
 The database is empty on a fresh install, and the workflow can only draft formulas
 from what it finds there. `seed/` holds a small fictional catalogue — 12 materials,
