@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.formula_calc import build_requests, check_formulas, parse_formula_data
+from tools.formula_calc import _percent, build_requests, check_formulas, parse_formula_data
 
 CATALOGUE = [
     {"code": "XYL", "name": "Xylene", "name_zh": "二甲苯"},
@@ -96,6 +96,26 @@ def test_check_formulas_passes_the_workflows_percentage_as_parts(stub):
 def test_check_formulas_needs_a_url():
     with pytest.raises(ValueError):
         check_formulas(FORMULA, "  ")
+
+
+@pytest.mark.parametrize("value", [30, 30.0, "30", "30.0", "30%"])
+def test_weight_as_a_number_is_not_dropped(value):
+    """`Weight` is JSON in the workflow answer. A bare number used to parse as None,
+    which left every line unmatched and the check silently saw nothing."""
+    assert _percent(value) == 30.0
+
+
+@pytest.mark.parametrize("value", [True, None, "", "abc", "1,5"])
+def test_weight_rejects_what_is_not_a_number(value):
+    assert _percent(value) is None
+
+
+def test_common_aliases_match_the_catalogue():
+    """A model writes "水"; the catalogue says "去离子水". The line must still be checked."""
+    catalogue = [{"code": "WATER", "name": "Deionised water", "name_zh": "去离子水"}]
+    (request,) = build_requests([{"title": "t", "lines": [{"material": "水", "percent": 40}]}], catalogue)
+    assert request["body"]["lines"] == [{"code": "WATER", "parts": 40}]
+    assert request["unmatched"] == []
 
 
 def test_against_the_real_calc_service():
