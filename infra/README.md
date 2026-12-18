@@ -38,17 +38,27 @@ All images are built from the sibling directories, not pulled. MySQL data is kep
 
 ## After it is up
 
-1. Open `http://localhost:1337/admin` and create the first admin account.
-2. Create an API token (Strapi → Settings → API Tokens) with the permissions listed
-   in `../cms/README.md`.
-3. Load the example catalogue:
+Wait for `http://localhost:1337/_health` to answer `204` (about 20 seconds on a
+fresh database), then run:
 
-   ```bash
-   python ../cms/seed/seed.py --base-url http://localhost:1337 --token <api-token>
-   ```
+```bash
+bash ../cms/bootstrap.sh
+```
 
-4. Point the plugin at `http://host.docker.internal:1337` and
-   `http://host.docker.internal:5020`.
+This creates the first administrator, an API token and the example catalogue in one
+go, and prints how many records each collection holds. The token lands in
+`../cms/.api-token`.
+
+Then point the plugin at `http://host.docker.internal:1337` and
+`http://host.docker.internal:5020`, using that token as `strapi_token`.
+
+To do the same by hand: open `http://localhost:1337/admin`, create the administrator,
+create an API token (Strapi → Settings → API Tokens) with the permissions listed in
+`../cms/README.md`, and run `python ../cms/seed/seed.py --base-url http://localhost:1337 --token <api-token>`.
+
+This compose file was brought up on 2026-12-18 (Docker 29, Compose 2.40) and all
+five services answered: Strapi `/_health` 204, the calculator `/health` 200, nginx
+`/admin` 200 and `/calc/health` 200.
 
 ## Where's Dify?
 
