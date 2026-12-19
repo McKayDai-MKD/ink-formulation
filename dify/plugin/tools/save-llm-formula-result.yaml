@@ -1,6 +1,6 @@
 identity:
   name: "save-llm-formula-result"
-  author: "mckay"
+  author: "mckaydai-mkd"
   label:
     en_US: "save-llm-formula-result to db"
     zh_Hans: "保存配方详细信息到数据库"
