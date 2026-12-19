@@ -1,6 +1,6 @@
 identity:
   name: "invoke-calc"
-  author: "mckay"
+  author: "mckaydai-mkd"
   label:
     en_US: "Check formula with calculator"
     zh_Hans: "用计算器校验配方"
