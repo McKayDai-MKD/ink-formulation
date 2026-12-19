@@ -1,6 +1,6 @@
 identity:
   name: "save-llm-formula-generation"
-  author: "mckay"
+  author: "mckaydai-mkd"
   label:
     en_US: "save-llm-formula-generation to db"
     zh_Hans: "保存配方生成信息到数据库"
