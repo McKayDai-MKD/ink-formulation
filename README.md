@@ -81,13 +81,14 @@ Detail: [cms/README.md](cms/README.md).
 
 ### `dify` — the workflow and the plugin
 
-The workflow needs Dify 1.4.3 or newer and a model; as exported it calls
-`deepseek-ai/DeepSeek-R1-Distill-Qwen-32B` through the SiliconFlow plugin. The plugin
-has four tools: three save results to Strapi, one checks a formula with the
-calculator.
+The workflow needs Dify 1.21.0 and a DeepSeek API key; its seven LLM nodes call
+`deepseek-v4-flash` through the official `langgenius/deepseek` plugin (thinking
+mode off — see `dify/README.md`). The plugin has four tools: three save results to
+Strapi, one checks a formula with the calculator (and the workflow calls it
+between the formatting step and the save step).
 
 ```bash
-cd dify/plugin && python -m pytest -q tests          # 14 tests
+cd dify/plugin && python -m pytest -q tests          # 25 tests
 dify plugin package . -o ink-formulation-system.difypkg
 ```
 
