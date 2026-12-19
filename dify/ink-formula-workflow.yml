@@ -13,7 +13,7 @@ dependencies:
 - current_identifier: null
   type: package
   value:
-    plugin_unique_identifier: mckay/ink-formulation-system:0.0.1@454040869cb1ef1e5071078ac806fe81272e84d40dfeee48e688f7cc025ba44b
+    plugin_unique_identifier: mckaydai-mkd/ink-formulation-system:0.1.0@0b3d168bc724bf73bdf83aabfda79d234b45d61d875033dafc63172f463ddafd
 kind: app
 version: 0.3.0
 workflow:
@@ -1240,8 +1240,8 @@ workflow:
           SystemPrompts: ''
           UserPrompts: ''
           llmResponseText: ''
-        provider_id: mckay/ink-formulation-system/ink-formulation-system
-        provider_name: mckay/ink-formulation-system/ink-formulation-system
+        provider_id: mckaydai-mkd/ink-formulation-system/ink-formulation-system
+        provider_name: mckaydai-mkd/ink-formulation-system/ink-formulation-system
         provider_type: builtin
         selected: false
         title: 保存需求解析入参出参到数据库
@@ -1404,8 +1404,8 @@ workflow:
           SystemPrompts: ''
           UserPrompts: ''
           llmResponseText: ''
-        provider_id: mckay/ink-formulation-system/ink-formulation-system
-        provider_name: mckay/ink-formulation-system/ink-formulation-system
+        provider_id: mckaydai-mkd/ink-formulation-system/ink-formulation-system
+        provider_name: mckaydai-mkd/ink-formulation-system/ink-formulation-system
         provider_type: builtin
         selected: false
         title: 保存配方生成信息到数据库
@@ -1532,8 +1532,8 @@ workflow:
           FormulaData: ''
           LLMOutput: ''
           Requirement: ''
-        provider_id: mckay/ink-formulation-system/ink-formulation-system
-        provider_name: mckay/ink-formulation-system/ink-formulation-system
+        provider_id: mckaydai-mkd/ink-formulation-system/ink-formulation-system
+        provider_name: mckaydai-mkd/ink-formulation-system/ink-formulation-system
         provider_type: builtin
         selected: false
         title: 保存配方详细信息到数据库
