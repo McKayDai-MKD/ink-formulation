@@ -30,17 +30,17 @@ the plugin's `invoke-calc` tool — see below.
 
 ## What it needs before import
 
-1. **Dify 1.4.3 or newer** (the plugin manifest's `minimum_dify_version`).
+1. **Dify 1.21.0** — the version this workflow was last imported and run on
+   (2026-12-19). The DSL is 0.3.0 and Dify imports it, upgrading it to its own 0.7.0.
 2. **The SiliconFlow plugin** from the Dify marketplace, and a SiliconFlow account.
    All seven LLM nodes use `deepseek-ai/DeepSeek-R1-Distill-Qwen-32B` through it.
    Change the model after import if you run something else; the `切分…Thinking` nodes
    are harmless when the model does not emit thinking blocks.
 3. **The tool plugin from `plugin/`**, built and installed — see `plugin/README.md`.
-   The workflow file pins the plugin by a build checksum that no longer matches
-   (the tools were repaired after it was exported). If Dify reports the dependency as
-   unresolved after you installed the local package, open the plugin's page in Dify,
-   copy its identifier, and replace the `plugin_unique_identifier` under
-   `dependencies:` with it.
+   The workflow file pins the plugin by its build checksum; if Dify reports the
+   dependency as unresolved after you installed the local package, open the plugin's
+   page in Dify, copy its identifier, and replace `plugin_unique_identifier` under
+   `dependencies:` with it (it has been updated to the 0.1.0 build here).
 4. **Strapi with the example catalogue** loaded, and an API token — see `../cms/README.md`.
 5. **A Strapi URL reachable from the Dify container.** The file says
    `http://host.docker.internal:1337`; replace all four occurrences if yours differs.
@@ -50,6 +50,55 @@ the plugin's `invoke-calc` tool — see below.
    Do not type the token into the nodes themselves: the DSL is exported as-is.
 
 Then: Dify → Studio → Import DSL → select `ink-formula-workflow.yml`.
+
+## Running Dify 1.21.0 next to the Strapi stack
+
+The `docker/` folder of Dify 1.21.0 is the deployment. On a host where port 80 is
+already taken, set these in its `.env` before `docker compose up -d`:
+
+```bash
+EXPOSE_NGINX_PORT=3000          # 80 is used by something else
+VECTOR_STORE=qdrant             # weaviate's image is pulled from a registry that may be unreachable
+COMPOSE_PROFILES=qdrant,postgresql,collaboration
+DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN=<openssl rand -hex 32>
+FORCE_VERIFYING_SIGNATURE=false # unsigned local plugin packages
+```
+
+`docker compose up -d` then brings up 15 services (14 long-running, one one-shot
+`init_permissions` that exits 0). First start takes about a minute; the API answers
+`/console/api/setup` once it is ready.
+
+First-run setup can be done from the CLI instead of the browser:
+
+```bash
+# create the administrator (POST /console/api/setup)
+curl -s -X POST http://localhost:3000/console/api/setup -H 'Content-Type: application/json' \
+  -d '{"email":"admin@ink.local","name":"Ink Admin","password":"<password>","language":"zh-Hans"}'
+
+# log in -> cookie + csrf_token. Password is base64-encoded, not plain text.
+PW=$(printf '%s' '<password>' | base64 -w0)
+curl -s -c /tmp/d.cookie -X POST http://localhost:3000/console/api/login \
+  -H 'Content-Type: application/json' -d "{\"email\":\"admin@ink.local\",\"password\":\"$PW\"}"
+
+# install a local plugin package: upload -> identifier -> install
+curl -s -b /tmp/d.cookie -H "X-CSRF-Token: $(awk '$6=="csrf_token"{print $7}' /tmp/d.cookie)" \
+  -X POST http://localhost:3000/console/api/workspaces/current/plugin/upload/pkg \
+  -F pkg=@ink-formulation-system.difypkg
+# -> {"unique_identifier": "mckaydai-mkd/ink-formulation-system:0.1.0@...", ...}
+curl -s -b /tmp/d.cookie -H "X-CSRF-Token: ..." -X POST \
+  http://localhost:3000/console/api/workspaces/current/plugin/install/pkg \
+  -H 'Content-Type: application/json' \
+  -d '{"plugin_unique_identifiers":["<unique_identifier above>"]}'
+
+# import the workflow
+curl -s -b /tmp/d.cookie -H "X-CSRF-Token: ..." -X POST http://localhost:3000/console/api/apps/imports \
+  -H 'Content-Type: application/json' \
+  -d "$(python3 -c 'import json;print(json.dumps({"mode":"yaml-content","yaml_content":open("ink-formula-workflow.yml",encoding="utf-8").read()}))')"
+```
+
+Every console write needs both the session cookie and the `X-CSRF-Token` header
+(taken from the login's `csrf_token` cookie); without it the API answers
+`401 CSRF token is missing or invalid`.
 
 ## Add the calculator check
 
