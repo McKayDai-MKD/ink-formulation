@@ -1,6 +1,6 @@
-version: 0.0.2
+version: 0.1.0
 type: plugin
-author: mckay
+author: mckaydai-mkd
 name: ink-formulation-system
 label:
   en_US: Ink Formulation
@@ -18,7 +18,7 @@ plugins:
   tools:
     - provider/inf.yaml
 meta:
-  version: 0.0.2
+  version: 0.1.0
   arch:
     - amd64
     - arm64
