@@ -1,6 +1,6 @@
 identity:
   name: "save-llm-requirement-analysis"
-  author: "mckay"
+  author: "mckaydai-mkd"
   label:
     en_US: "save-llm-requirement-analysis to db"
     zh_Hans: "保存需求解析入参出参到数据库"
