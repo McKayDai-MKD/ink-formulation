@@ -9,7 +9,7 @@ dependencies:
 - current_identifier: null
   type: marketplace
   value:
-    marketplace_plugin_unique_identifier: langgenius/siliconflow:0.0.16@1e95f41ad8d8bcfb14eeb5d509f57b6fcde388afa8dac63446265c3b5154c3fd
+    marketplace_plugin_unique_identifier: langgenius/deepseek:0.0.29@8aff4576395a45520e0637a2c46226c742e188a56ff3b85045357fbe551277d0
 - current_identifier: null
   type: package
   value:
@@ -232,8 +232,8 @@ workflow:
         isInLoop: false
         sourceType: llm
         targetType: end
-      id: 1752128967458-source-1752129468894-target
-      source: '1752128967458'
+      id: 1752300000001-source-1752129468894-target
+      source: '1752300000001'
       sourceHandle: source
       target: '1752129468894'
       targetHandle: target
@@ -333,8 +333,19 @@ workflow:
         isInLoop: false
         sourceType: code
         targetType: tool
-      id: 17521644545840-source-1752214203011-target
+      id: 17521644545840-source-1752300000001-target
       source: '17521644545840'
+      sourceHandle: source
+      target: '1752300000001'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: tool
+        targetType: tool
+      id: 1752300000001-source-1752214203011-target
+      source: '1752300000001'
       sourceHandle: source
       target: '1752214203011'
       targetHandle: target
@@ -488,10 +499,11 @@ workflow:
           - body
         desc: ''
         model:
-          completion_params: {}
+          completion_params:
+            thinking: false
           mode: chat
-          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
-          provider: langgenius/siliconflow/siliconflow
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
         prompt_template:
         - id: 645bb21c-847d-47a8-be03-6cfddeb43cb1
           role: system
@@ -541,10 +553,11 @@ workflow:
           - body
         desc: ''
         model:
-          completion_params: {}
+          completion_params:
+            thinking: false
           mode: chat
-          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
-          provider: langgenius/siliconflow/siliconflow
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
         prompt_template:
         - id: 645bb21c-847d-47a8-be03-6cfddeb43cb1
           role: system
@@ -594,10 +607,11 @@ workflow:
           - body
         desc: ''
         model:
-          completion_params: {}
+          completion_params:
+            thinking: false
           mode: chat
-          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
-          provider: langgenius/siliconflow/siliconflow
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
         prompt_template:
         - id: 645bb21c-847d-47a8-be03-6cfddeb43cb1
           role: system
@@ -652,10 +666,11 @@ workflow:
           variable_selector: []
         desc: ''
         model:
-          completion_params: {}
+          completion_params:
+            thinking: false
           mode: chat
-          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
-          provider: langgenius/siliconflow/siliconflow
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
         prompt_template:
         - id: 041299a9-9ffc-4c3b-b770-ea42d362ffc5
           role: system
@@ -773,10 +788,11 @@ workflow:
           - body
         desc: ''
         model:
-          completion_params: {}
+          completion_params:
+            thinking: false
           mode: chat
-          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
-          provider: langgenius/siliconflow/siliconflow
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
         prompt_template:
         - id: 645bb21c-847d-47a8-be03-6cfddeb43cb1
           role: system
@@ -918,10 +934,11 @@ workflow:
           variable_selector: []
         desc: ''
         model:
-          completion_params: {}
+          completion_params:
+            thinking: false
           mode: chat
-          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
-          provider: langgenius/siliconflow/siliconflow
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
         prompt_template:
         - id: 14e4072d-6468-4abc-b3c9-2b4d2682b250
           role: system
@@ -966,6 +983,10 @@ workflow:
           - '1752128967458'
           - text
           variable: text
+        - value_selector:
+          - '1752300000001'
+          - text
+          variable: calc_result
         selected: false
         title: 结束
         type: end
@@ -1043,10 +1064,11 @@ workflow:
           variable_selector: []
         desc: ''
         model:
-          completion_params: {}
+          completion_params:
+            thinking: false
           mode: chat
-          name: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
-          provider: langgenius/siliconflow/siliconflow
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
         prompt_template:
         - id: 7c61c6eb-739b-4a4d-b605-5d2a0b9fc2d4
           role: system
@@ -1447,6 +1469,64 @@ workflow:
         x: 2580.0106590991472
         y: 715.5077870545998
       selected: true
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: ''
+        is_team_authorization: true
+        output_schema: null
+        paramSchemas:
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: Formula JSON
+            ja_JP: Formula JSON
+            pt_BR: Formula JSON
+            zh_Hans: 配方 JSON
+          label:
+            en_US: Formula JSON
+            ja_JP: Formula JSON
+            pt_BR: Formula JSON
+            zh_Hans: 配方 JSON
+          llm_description: Formula JSON with Substrate, PrintType and Formula_Solutions
+          max: null
+          min: null
+          name: FormulaData
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        params:
+          FormulaData: ''
+        provider_id: mckaydai-mkd/ink-formulation-system/ink-formulation-system
+        provider_name: mckaydai-mkd/ink-formulation-system/ink-formulation-system
+        provider_type: builtin
+        selected: false
+        title: 用计算器校验配方
+        tool_configurations: {}
+        tool_description: 用计算器校验配方
+        tool_label: 用计算器校验配方
+        tool_name: invoke-calc
+        tool_parameters:
+          FormulaData:
+            type: mixed
+            value: '{{#17521644545840.result#}}'
+        type: tool
+      height: 54
+      id: '1752300000001'
+      position:
+        x: 3250.0
+        y: 520.8850051297558
+      positionAbsolute:
+        x: 3250.0
+        y: 520.8850051297558
+      selected: false
       sourcePosition: right
       targetPosition: left
       type: custom
