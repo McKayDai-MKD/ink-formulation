@@ -98,6 +98,28 @@ Settings → API Tokens → Create new API token.
 Paste the token as the workflow environment variable `STRAPI_TOKEN` and as the
 plugin credential `strapi_token`.
 
+The token also needs the custom action `api::formula-history.formula-history.full`
+if you read a formula with its nested lines (see "Reading a formula with its lines").
+
+## Reading a formula with its lines
+
+`Formula_Solutions` is a repeatable component whose `lines` is another repeatable
+component. Strapi 5 only populates **one level** by default: `?populate=*` returns
+the solutions with their `Title` but the `lines` array comes back empty, even though
+the rows are in the database.
+
+`GET /api/formula-histories/:documentId/full` populates both levels in one call:
+
+```bash
+curl -H "Authorization: Bearer <api-token>" \
+  http://localhost:1337/api/formula-histories/<documentId>/full
+```
+
+It is implemented in `src/api/formula-history/controllers/formula-history.ts`
+(`full` action) and exposed by `routes/01-custom-formula-history.ts`. The API
+token needs the permission `api::formula-history.formula-history.full`;
+`bootstrap.sh` grants it.
+
 ## Load the example catalogue by hand
 
 The database is empty on a fresh install, and the workflow can only draft formulas
