@@ -53,6 +53,8 @@ import json, sys
 uids = ['material-chemical-category', 'material-type-tag', 'print-type', 'substrate', 'tag', 'material',
         'property-rule', 'formula-history', 'llm-formula-generation', 'llm-requirement-analysis']
 perms = [f"api::{u}.{u}.{v}" for u in uids for v in ('create', 'find', 'findOne', 'update')]
+# custom action: GET /api/formula-histories/:documentId/full returns the nested lines
+perms.append("api::formula-history.formula-history.full")
 print(json.dumps({"name": "ink-bootstrap", "type": "custom", "lifespan": None,
                   "description": "created by bootstrap.sh", "permissions": perms}))
 PY
