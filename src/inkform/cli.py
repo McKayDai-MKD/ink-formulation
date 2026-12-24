@@ -161,6 +161,8 @@ def main(argv=None) -> int:
     imp.add_argument("--confirm", metavar="WHO", default="", help="confirm the staged records as this person")
     imp.add_argument("--only", default="new", choices=["new", "revision", "conflict", "all"],
                      help="which decisions to confirm (default new)")
+    imp.add_argument("--corrections", metavar="JSON", default="",
+                     help="corrections json (F-06): name -> code, applied after confirm")
 
     args = ap.parse_args(argv)
 
@@ -191,12 +193,29 @@ def main(argv=None) -> int:
         if args.confirm:
             which = args.only
             targets = list(rep.staged) if which == "all" else rep.by_decision(which)
+            corr = None
+            if args.corrections:
+                import json as _j
+                raw = _j.loads(Path(args.corrections).read_text(encoding="utf-8"))
+                from inkform.model.match import Corrections
+                corr = Corrections(items=[])
+                for it in raw.get("items", []):
+                    corr.add(it["name"], it["code"], note=it.get("note", ""), by=it.get("by", ""))
             if not targets:
                 summary["confirmed"] = []
             else:
                 done = []
                 for s in targets:
                     from inkform.model.importing import confirm as _confirm
+                    p = s.proposal
+                    if corr is not None:
+                        c = corr.look(p.name)
+                        if c is not None:
+                            hit = next((x for x in catalogue if x.code == c.code), None)
+                            if hit is not None:
+                                p.aliases = list(dict.fromkeys([*hit.aliases, p.name]))
+                                p.name, p.code = hit.name, hit.code
+                                s.decision = "revision"
                     m = _confirm(s, who=args.confirm, catalog=catalogue)
                     done.append({"code": m.code, "name": m.name, "decision": s.decision})
                 summary["confirmed"] = done
