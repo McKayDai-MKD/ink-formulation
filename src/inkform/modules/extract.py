@@ -125,3 +125,99 @@ def extract_file(path: str) -> Extraction:
     from pathlib import Path
 
     return extract_fields(Path(path).read_text(encoding="utf-8", errors="replace"))
+
+
+# ---------------------------------------------------------------------------
+# OCR entry point (L-03: whatever an OCR step returns, normalise it here)
+# ---------------------------------------------------------------------------
+
+
+def extract_ocr(text: str) -> Extraction:
+    """Take whatever text an OCR/PDF step produced and extract fields.
+
+    This is the seam: an OCR worker (PDF -> text) or an LLM is an *external*
+    component; when one exists it feeds its text here and everything after
+    (staging -> confirm -> catalogue) is unchanged. Until then `extract_ocr`
+    only accepts text that is already readable — the caller is responsible
+    for having OCR'd the PDF.
+    """
+    return extract_fields(text)
+
+
+def ocr_available() -> bool:
+    """Whether an OCR backend is configured (env `INKFORM_OCR_ENDPOINT`).
+
+    No endpoint -> False: callers must not pretend they can read a scanned PDF.
+    """
+    import os
+
+    return bool((os.environ.get("INKFORM_OCR_ENDPOINT") or "").strip())
+
+
+def extract_with_ocr(path: str) -> Extraction:
+    """Extract a datasheet; if OCR is configured, use it for non-text files."""
+    import os
+    from pathlib import Path
+
+    p = Path(path)
+    if p.suffix.lower() in (".txt", ".md", ".csv"):
+        return extract_file(path)
+    if not ocr_available():
+        raise RuntimeError(
+            "no OCR backend: set INKFORM_OCR_ENDPOINT, or feed extract_ocr() the text yourself"
+        )
+    endpoint = os.environ["INKFORM_OCR_ENDPOINT"]
+    # a real OCR call would post the file; here we keep the contract explicit
+    raise NotImplementedError(
+        f"OCR endpoint configured ({endpoint}) but wiring it is a deploy step; "
+        "call extract_ocr(text) with the OCR output"
+    )
+
+
+def ocr_pdf_bytes(data: bytes, *, filename: str = "datasheet.pdf") -> str:
+    """Best-effort text from PDF bytes using nothing but the stdlib.
+
+    A scanned PDF has no text layer -> returns "" (and says so via the caller).
+    A text PDF exposes its strings in `(...)` operators; we pull the readable
+    runs out. That is enough for "厂家发的 PDF 不用手抄" for text PDFs, and it
+    never pretends to OCR a scan.
+    """
+    if not data:
+        return ""
+    if b"%PDF" not in data[:1024]:
+        return ""
+    out: list[str] = []
+    # text strings in PDF content streams: (...) Tj / [...] TJ
+    for m in re.finditer(rb"\((?:\\.|[^\\()])*\)", data):
+        raw = m.group(0)[1:-1]
+        s = raw.replace(rb"\(", b"(").replace(rb"\)", b")").replace(rb"\\", b"\\")
+        try:
+            out.append(s.decode("utf-8", "ignore"))
+        except Exception:
+            pass
+    text = "\n".join(x for x in out if x.strip())
+    return text if len(text.strip()) > 20 else ""
+
+
+def extract_pdf_text(path: str) -> Extraction:
+    """Read a text-layer PDF and extract; raises if it has no text layer."""
+    from pathlib import Path
+
+    raw = Path(path).read_bytes()
+    text = ocr_pdf_bytes(raw, filename=Path(path).name)
+    if not text:
+        raise RuntimeError(
+            "PDF has no text layer (probably a scan): set INKFORM_OCR_ENDPOINT or "
+            "call extract_ocr(ocr_text) with the OCR output"
+        )
+    return extract_fields(text)
+
+
+def extract_any(path: str) -> Extraction:
+    """Dispatch by suffix: .txt/.md -> text, .pdf -> text-layer (no OCR)."""
+    from pathlib import Path
+
+    p = Path(path)
+    if p.suffix.lower() == ".pdf":
+        return extract_pdf_text(path)
+    return extract_file(path)
