@@ -89,6 +89,24 @@ def _save_catalogue(path: str, mats: list[Material]) -> None:
                           encoding="utf-8")
 
 
+
+
+def _specs_for(specs: list, ink_type: str) -> list:
+    """Filter the GB 38507 rows to the declared ink type (溶剂油墨 / 水性油墨 ...)."""
+    if not ink_type:
+        return specs
+    out = []
+    for sp in specs:
+        src = sp.source or ""
+        if ink_type in src:
+            out.append(sp)
+        elif ink_type == "水性油墨" and "水性" in src:
+            out.append(sp)
+        elif ink_type == "溶剂油墨" and "溶剂油墨" in src:
+            out.append(sp)
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="inkform")
     sub = ap.add_subparsers(dest="cmd")
@@ -98,6 +116,9 @@ def main(argv=None) -> int:
     v.add_argument("--json", action="store_true", help="print the full result")
     v.add_argument("--catalogue", metavar="JSON", default="",
                    help="catalogue file to validate against (instead of the fixture's materials)")
+    v.add_argument("--print-type", default="", help="print type for scoped specs (e.g. 凹印油墨)")
+    v.add_argument("--specs", metavar="JSON", default="",
+                   help="sourced specs file (e.g. data/rules-from-gb38507.json)")
     g = sub.add_parser("gate", help="would this verdict be publishable?")
     g.add_argument("--verdict", required=True)
 
@@ -153,7 +174,21 @@ def main(argv=None) -> int:
     formula = _formula_from(data)
     mats = _load_catalogue(args.catalogue) if args.catalogue else _materials_from(data)
     rs = _ruleset_from(data)
-    res = validate(formula, mats, ruleset=rs, data_maturity=args.maturity,
+
+    specs = None
+    if args.specs:
+        from inkform.model.rule import Spec
+        sraw = _load(args.specs).get("specs", [])
+        specs = [Spec(metric=d["metric"], max=d.get("max"), min=d.get("min"),
+                      unit=d.get("unit", ""), scope_print_type=d.get("scope_print_type", ""),
+                      scope_substrate=d.get("scope_substrate", ""),
+                      source=d.get("source", ""), rule_version=d.get("rule_version", ""))
+                 for d in sraw]
+
+    specs = _specs_for(specs, data.get("ink_type", "")) if specs else None
+    res = validate(formula, mats, ruleset=rs, specs=specs,
+                   print_type=(args.print_type or data.get("ink_type", "") + data.get("print_type", "")).strip(),
+                   data_maturity=args.maturity,
                    coverage_threshold=data.get("coverage_threshold", 60.0))
     out = {
         "verdict": res.verdict,
