@@ -26,6 +26,11 @@ class State:
     corrections: object = None                         # Corrections (F-06), set lazily
     feedbacks: object = None                           # FeedbackLog (G-03), set lazily
     dicts: object = None                               # controlled vocabularies (A-05)
+    lifecycle: object = None                           # Lifecycle (A-04)
+    lineage: object = None                             # Lineage (G-05)
+    suggestions: object = None                         # SuggestionLog (F-09)
+    webhooks: object = None                            # WebhookDispatcher (H-06)
+    experiments: list | None = None
     _formulas: object = None                           # FormulaStore, set lazily
 
     @property
@@ -41,6 +46,27 @@ class State:
             from inkform.model.feedback import FeedbackLog
             self.feedbacks = FeedbackLog()
         return self.feedbacks
+
+    @property
+    def life(self):
+        if self.lifecycle is None:
+            from inkform.model.status import Lifecycle
+            self.lifecycle = Lifecycle()
+        return self.lifecycle
+
+    @property
+    def lin(self):
+        if self.lineage is None:
+            from inkform.model.lineage import Lineage
+            self.lineage = Lineage()
+        return self.lineage
+
+    @property
+    def sugg(self):
+        if self.suggestions is None:
+            from inkform.modules.ai import SuggestionLog
+            self.suggestions = SuggestionLog()
+        return self.suggestions
 
     @property
     def vocab(self):
@@ -273,6 +299,127 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
 
     if method == "GET" and path == "/api/feedback":
         return 200, {"data": [f.__dict__ for f in state.fb.items]}
+
+    # --- F-01 clarify / F-02 candidates / F-09 versions --------------------
+    if method == "POST" and path == "/api/ai/clarify":
+        from inkform.modules.ai import clarify
+        d = clarify(body.get("text", ""), print_type=body.get("print_type", ""),
+                    substrate=body.get("substrate", ""), targets=body.get("targets"))
+        return 200, {"draft": {"text": d.text, "print_type": d.print_type,
+                               "substrate": d.substrate, "targets": d.targets,
+                               "missing": d.missing},
+                     "ready": not d.missing}
+
+    if method == "POST" and path == "/api/ai/candidates":
+        from inkform.modules.ai import Candidate, ProposedLine, clarify, generate_candidates, to_formula_dict
+        d = clarify(body.get("text", ""), print_type=body.get("print_type", ""),
+                    substrate=body.get("substrate", ""), targets=body.get("targets"))
+        if d.missing:
+            return 422, {"ok": False, "reason": "requirement incomplete", "missing": d.missing}
+        props = [Candidate(title=c.get("title", ""),
+                           lines=[ProposedLine(l.get("name", ""), float(l.get("parts", 0)))
+                                  for l in c.get("lines", [])],
+                           rationale=c.get("rationale", ""))
+                 for c in body.get("proposals", [])]
+        checked = generate_candidates(
+            d, state.materials, model=body.get("model", ""),
+            prompt_version=body.get("prompt_version", ""),
+            snippets=body.get("snippets"), proposals=props,
+            corrections=getattr(state, "corrections", None))
+        out = [{"title": c.candidate.title, "report": c.report, "resolved": c.resolved,
+                "unregistered": any(r["unregistered"] for r in c.resolved)}
+               for c in checked]
+        ver = state.sugg.add(body.get("text", ""), out).version
+        return 200, {"version": ver, "candidates": out,
+                     "notice": "AI 建议，非结论 —— 判定由引擎算"}
+
+    if method == "GET" and path == "/api/ai/candidates":
+        return 200, {"versions": [s.__dict__ for s in state.sugg.versions]}
+
+    # --- F-06 corrections list (GET done above) ----------------------------
+    if method == "POST" and path == "/api/ai/correct":
+        name, code = body.get("name", ""), body.get("code", "")
+        if not name or not code:
+            return 400, {"error": "correction needs name and code"}
+        state.corr.add(name, code, note=body.get("note", ""), by=body.get("who", ""))
+        state.audit.record(body.get("who", "api"), "correction.add", f"{name} -> {code}")
+        return 200, {"ok": True, "n": len(state.corr.items)}
+
+    # --- A-04 lifecycle ------------------------------------------------------
+    if method == "POST" and path == "/api/materials/retire":
+        try:
+            m = state.life.transition(state.materials, body.get("code", ""), "retire",
+                                      who=body.get("who", ""), reason=body.get("reason", ""))
+        except ValueError as e:
+            return 400, {"ok": False, "reason": str(e)}
+        state.audit.record(body.get("who", "api"), "material.retire", m.code)
+        return 200, {"ok": True, "code": m.code, "status": m.status}
+
+    if method == "POST" and path == "/api/materials/replace":
+        try:
+            m = state.life.transition(state.materials, body.get("code", ""), "replace",
+                                      who=body.get("who", ""), reason=body.get("reason", ""),
+                                      replaced_by=body.get("replaced_by", ""))
+        except ValueError as e:
+            return 400, {"ok": False, "reason": str(e)}
+        state.audit.record(body.get("who", "api"), "material.replace",
+                           f"{m.code} -> {m.replaced_by}")
+        return 200, {"ok": True, "code": m.code, "status": m.status, "replaced_by": m.replaced_by}
+
+    if method == "POST" and path == "/api/materials/reinstate":
+        try:
+            m = state.life.transition(state.materials, body.get("code", ""), "reinstate",
+                                      who=body.get("who", ""), reason=body.get("reason", ""))
+        except ValueError as e:
+            return 400, {"ok": False, "reason": str(e)}
+        state.audit.record(body.get("who", "api"), "material.reinstate", m.code)
+        return 200, {"ok": True, "code": m.code, "status": m.status}
+
+    # --- G-05 lineage --------------------------------------------------------
+    if method == "POST" and path == "/api/lineage/batches":
+        from inkform.model.lineage import BatchRecord, LotRecord
+        b = BatchRecord(batch=body.get("batch", ""), experiment_id=body.get("experiment_id", ""),
+                        formula_version=body.get("formula_version", ""),
+                        lots=[LotRecord(**l) for l in body.get("lots", [])],
+                        results=list(body.get("results", [])))
+        state.lin.add_batch(b)
+        state.audit.record(body.get("who", "api"), "lineage.add", b.batch)
+        return 200, {"ok": True, "batch": b.batch}
+
+    if method == "GET" and path.startswith("/api/lineage/"):
+        parts = path.split("/api/lineage/", 1)[1].strip("/").split("/")
+        if len(parts) == 3 and parts[1] == "trace":
+            b = state.lin.batches.get(parts[0])
+            if b is None:
+                return 404, {"error": "batch not found", "batch": parts[0]}
+            res = b.results[0] if b.results else None
+            return 200, {"batch": b.batch, "experiment": b.experiment_id,
+                         "formula_version": b.formula_version,
+                         "lots": [l.__dict__ for l in b.lots], "result": res}
+        return 404, {"error": "not found"}
+
+    # --- I-03 benchmark -------------------------------------------------------
+    if method == "POST" and path == "/api/benchmark":
+        import time as _time
+        from inkform.engine.validate import validate as _v
+        from inkform.api.formulas import _formula_from_body
+        f = _formula_from_body(body.get("formula") or {"solutions": []})
+        n = int(body.get("n", 20))
+        t0 = _time.perf_counter()
+        for _ in range(n):
+            _v(f, state.materials, ruleset=state.ruleset, specs=state.specs,
+               data_maturity=state.maturity)
+        ms = (_time.perf_counter() - t0) * 1000.0 / max(n, 1)
+        return 200, {"runs": n, "ms_per_validate": round(ms, 3)}
+
+    # --- H-06 webhook emit + list --------------------------------------------
+    if method == "POST" and path == "/api/webhooks/emit":
+        wh = getattr(state, "webhooks", None)
+        if wh is None:
+            from inkform.modules.webhook import WebhookDispatcher
+            wh = state.webhooks = WebhookDispatcher(body.get("urls", []))
+        res = wh.emit(body.get("event", "test"), body.get("payload", {}))
+        return 200, {"ok": all(res) if res else True, "sent": len(res)}
 
     if method == "POST" and path == "/api/validate":
         fdata = body.get("formula") or {}
