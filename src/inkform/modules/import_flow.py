@@ -57,3 +57,31 @@ def load_materials_from_research(path: "str | Path") -> list[Material]:
                             supplier=m.get("supplier", ""), tds=tds,
                             tds_doc=str(m.get("tds_note", ""))))
     return out
+
+
+def stage_and_confirm(report: ImportReport, *, who: str, catalogue: list[Material],
+                      corrections=None, only: str = "all") -> list[Material]:
+    """Confirm staged records, applying F-06 alias corrections first.
+
+    If a correction maps this proposal's name to an existing material code,
+    the proposal is treated as a revision of that material (not a new one).
+    """
+    if not who:
+        raise ValueError("confirm needs a named human")
+    out: list[Material] = []
+    for st in report.staged:
+        if only != "all" and st.decision != only:
+            continue
+        p = st.proposal
+        if corrections is not None:
+            c = corrections.look(p.name)
+            if c is not None:
+                hit = next((m for m in catalogue if m.code == c.code), None)
+                if hit is not None and hit.name != p.name:
+                    p.aliases = list(dict.fromkeys([*hit.aliases, p.name]))
+                    p.name = hit.name
+                    p.code = hit.code
+                    st.decision = "revision"
+                    st.reason = "mapped by correction"
+        out.append(confirm(st, who=who, catalog=catalogue))
+    return out
