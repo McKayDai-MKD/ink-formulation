@@ -42,7 +42,7 @@ def test_conflict_is_flagged_and_only_a_named_human_writes():
 
     report = stage_all(load_material_imports(CSV), cat)
     out = confirm_decision(report, "new", who="alice", catalogue=cat)
-    assert out and cat[-1].code.startswith("MAT-")
+    assert out and out[0].code == "ACR60BAC"       # the factory's own code from the template
 
 
 def test_cli_import_confirm_creates_catalogue_then_marks_revision(tmp_path):
