@@ -106,6 +106,22 @@ code, out = dispatch(st, "POST", "/api/validate", {
 code, out = dispatch(st, "POST", "/api/publish", {"verdict": "advisory"})   # -> 422 被拒
 ```
 
+
+### 带门禁的配方路由（真流程）
+
+| 路由 | 做什么 |
+|---|---|
+| `POST /api/formulas` | 建一条配方 → **当场算出 verdict**（不信 body 里带的结论）→ 进 `validating` |
+| `GET /api/formulas` | 列表（id / name / state / verdict） |
+| `GET /api/formulas/<id>` | 详情（含 validation / versions） |
+| `POST /api/formulas/<id>/validate` | 复核（可带 `maturity` 等参数），版本 +1 |
+| `POST /api/formulas/<id>/publish` | **门禁**：verdict=pass 才 → `published`；advisory/warn/reject → **422 带 reason**，状态停在 `reviewing` |
+
+- 状态机是 `draft → designing → validating → reviewing → published → frozen → retired`；
+  create 时直接 `validating`，publish 前会在 `reviewing` 等。
+- 只有 `published` 的配方算「正式历史」（`state.formulas.published()`）。
+- 每条动作都进审计（`formula.create` / `formula.validate` / `formula.publish` / `formula.publish-refused`）。
+
 端点：`GET /api/materials`、`GET /api/materials/<code>`、`GET /api/rules`、`GET /api/ruleset/version`、
 `GET /api/audit`、`POST /api/validate`、`POST /api/publish`、`POST /api/rules`、`POST /api/materials`。
 
