@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API / MCP — inkformulation</title>
+<meta name="description" content="REST 调度器 + 11 个 MCP 工具（POST /mcp）+ 带门禁的配方路由：任何程序（含 LLM 客户端）调用校验，都走同一套规则、留同一种证据。">
+<link rel="canonical" href="https://inkformulation.dev/api/">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">inkformulation</a>
+    <nav>
+      <a href="/">首页</a>
+      <a href="/docs/">文档</a>
+      <a href="/api/">API</a>
+      <a href="/import/">导入</a>
+      <a href="/guides/">指南</a>
+      <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="kicker">API · MCP</p>
+    <h1>任何程序调用校验，<br>都走同一套规则、留同一种证据。</h1>
+    <p class="lead">REST 调度器 + 11 个 MCP 工具 + 一个真 HTTP 端点（<code>POST /mcp</code>）。读开放，写要授权，每次调用进审计。</p>
+  </section>
+
+  <section>
+    <h2>起服务</h2>
+<pre class="code"># 起一个 MCP HTTP 端点，服务研究数据当目录
+python -m inkform.cli mcp-serve --port 8799 \
+  --research data/materials-researched.json
+
+# 要允许写工具（默认关）——显式加 --allow-write
+python -m inkform.cli mcp-serve --port 8799 --allow-write
+
+# 要鉴权——配一个 token（不带 X-MCP-Token 就 401）
+python -m inkform.cli mcp-serve --port 8799 --token s3cret</pre>
+    <p class="note">端点：<code>http://127.0.0.1:8799/mcp</code>，POST JSON。完整说明见 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/MCP.md">docs/MCP.md</a>。</p>
+  </section>
+
+  <section>
+    <h2>协议（JSON over POST /mcp）</h2>
+<pre class="code">// 1) 初始化
+{"method": "initialize"}
+
+// 2) 列工具
+{"method": "tools/list"}
+
+// 3) 调工具
+{"method": "tools/call", "name": "validate_formula",
+ "arguments": {"formula": {...}}, "caller": "claude"}
+// → {"result": [200, {verdict, coverage_pct, unverified, findings, snapshot}]}</pre>
+    <ul class="limits">
+      <li><code>caller</code> 会记进审计：<code>mcp:&lt;caller&gt;</code> —— 能回答「这是 AI 调的，还是人调的」。</li>
+      <li>工具返回沿用 <code>[状态码, 结果]</code>：200 成功；403 写工具未授权；404 工具不存在。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>11 个工具</h2>
+    <table>
+      <thead><tr><th>工具</th><th>读/写</th><th>干什么</th></tr></thead>
+      <tbody>
+        <tr><td><code>list_materials</code></td><td>读</td><td>目录列表</td></tr>
+        <tr><td><code>get_material</code></td><td>读</td><td>单个料 + TDS</td></tr>
+        <tr><td><code>search_rules</code></td><td>读</td><td>规则库</td></tr>
+        <tr><td><code>list_recipes</code></td><td>读</td><td>（暂无）配方历史</td></tr>
+        <tr><td><code>get_audit_trail</code></td><td>读</td><td>审计事件</td></tr>
+        <tr><td><code>validate_formula</code></td><td>读</td><td><b>跑确定性判定</b></td></tr>
+        <tr><td><code>generate_candidates</code></td><td>写</td><td>AI 候选（<i>AI 永不写判定</i>）</td></tr>
+        <tr><td><code>create_experiment</code></td><td>写</td><td>记一条实验</td></tr>
+        <tr><td><code>record_test_result</code></td><td>写</td><td>记一个检测结果</td></tr>
+        <tr><td><code>submit_feedback</code></td><td>写</td><td>试产反馈 → 档案</td></tr>
+        <tr><td><code>import_material_datasheet</code></td><td>写</td><td>暂存一份资料（<b>不直接写目录</b>）</td></tr>
+      </tbody>
+    </table>
+    <p class="note">读开放，写要 <code>--allow-write</code>；写工具就算有 token 没授权也是 403。</p>
+  </section>
+
+  <section>
+    <h2>用 curl 试一下</h2>
+<pre class="code"># 列工具
+curl -s -X POST http://127.0.0.1:8799/mcp -H 'Content-Type: application/json' \
+  -d '{"method":"tools/list"}' | python -m json.tool
+
+# 列材料
+curl -s -X POST http://127.0.0.1:8799/mcp -H 'Content-Type: application/json' \
+  -d '{"method":"tools/call","name":"list_materials","arguments":{}}' | python -m json.tool
+
+# 跑一次校验
+curl -s -X POST http://127.0.0.1:8799/mcp -H 'Content-Type: application/json' \
+  -d '{"method":"tools/call","name":"validate_formula","arguments":{"formula":{"solutions":[{"title":"s","lines":[{"material_code":"ACR60-BAC","parts":50},{"material_code":"BAC","parts":50}]}]}}}' | python -m json.tool</pre>
+  </section>
+
+  <section>
+    <h2>带门禁的配方路由（REST）</h2>
+    <table>
+      <thead><tr><th>路由</th><th>做什么</th></tr></thead>
+      <tbody>
+        <tr><td><code>POST /api/formulas</code></td><td>建一条配方 → <b>当场算出 verdict</b>（不信 body 里带的结论）→ 进 <code>validating</code></td></tr>
+        <tr><td><code>GET /api/formulas</code></td><td>列表（id / name / state / verdict）</td></tr>
+        <tr><td><code>GET /api/formulas/&lt;id&gt;</code></td><td>详情（含 validation / versions）</td></tr>
+        <tr><td><code>POST /api/formulas/&lt;id&gt;/validate</code></td><td>复核（可带 <code>maturity</code>），版本 +1</td></tr>
+        <tr><td><code>POST /api/formulas/&lt;id&gt;/publish</code></td><td><b>门禁</b>：verdict=pass 才 → <code>published</code>；否则 <b>422 带 reason</b>，状态停 <code>reviewing</code></td></tr>
+      </tbody>
+    </table>
+    <ul class="limits">
+      <li>状态机：<code>draft → designing → validating → reviewing → published → frozen → retired</code></li>
+      <li>只有 <code>published</code> 的配方算「正式历史」</li>
+      <li>每条动作进审计：<code>formula.create / validate / publish / publish-refused</code></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>安全与边界</h2>
+    <ul class="limits">
+      <li><b>token 可选</b>：配了 token 就必须带 <code>X-MCP-Token</code>（或 <code>?token=</code>），否则 401</li>
+      <li><b>写要授权</b>：<code>--allow-write</code> 不开，写工具一律 403</li>
+      <li><b>每次调用进审计</b>（读也记），谁调的、调的什么</li>
+      <li><b>AI 永远不会拿到判定权</b>：<code>validate_formula</code> 走规则+计算，不是模型</li>
+      <li><b>不是完整 MCP 规范逐位实现</b>（没有 stdio、没有 SSE）；方法名保持 <code>initialize / tools/list / tools/call</code>，方便 stdio→http 桥接层转发</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>MIT · <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a> · 本页随工程进度更新</p>
+</footer>
+</body>
+</html>
