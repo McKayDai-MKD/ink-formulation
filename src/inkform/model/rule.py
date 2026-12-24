@@ -21,15 +21,47 @@ class Spec:
     rule_version: str = ""
 
 
+# Rule kinds (the six from the property-rule library).
+RULE_KINDS = (
+    "mutual_exclusion",   # two tags / materials must not co-occur
+    "dependency",         # if A then B must be present
+    "conditional",        # if A then a numeric condition must hold
+    "ratio",              # a category's share of the formula must be within range
+    "quantity",           # a tag / category's usage (share) must not exceed a limit
+    "no_upper_limit",     # a line has no declared upper bound -> flag
+)
+
+
 @dataclass(frozen=True)
 class Rule:
     rule_id: str
-    kind: str                   # mutual_exclusion | dependency | conditional | ratio | quantity | no_upper_limit
-    when: str = ""
-    then: str = ""
+    kind: str                   # one of RULE_KINDS
+    when: str = ""              # condition expression (tag / code / category)
+    then: str = ""              # consequence / requirement
     message: str = ""
-    source: str = ""            # where the rule comes from
+    source: str = ""            # where the rule comes from (clause) — REQUIRED to vote
     version: str = ""
+    severity: str = "warning"   # warning | blocker
+    limit: float | None = None  # numeric limit for ratio / quantity
+
+    def __post_init__(self) -> None:
+        if self.kind not in RULE_KINDS:
+            raise ValueError(f"unknown rule kind {self.kind!r}; expected one of {RULE_KINDS}")
+
+
+@dataclass
+class RuleSet:
+    """A versioned bundle of rules. Changing any rule produces a new version."""
+
+    version: str = ""
+    rules: list[Rule] = field(default_factory=list)
+
+    def ids(self) -> list[str]:
+        return [r.rule_id for r in self.rules]
+
+    def voters(self) -> list[Rule]:
+        """Only rules that carry a source are allowed to produce a finding."""
+        return [r for r in self.rules if r.source.strip()]
 
 
 @dataclass
@@ -39,6 +71,8 @@ class Finding:
     message: str
     actual: float | None = None
     limit: float | None = None
+    rank: int = 0               # which (rank, pct) the finding applies to, if any
+    source: str = ""            # where this finding's rule came from (clause)
 
 
 @dataclass
@@ -48,3 +82,4 @@ class ValidationResult:
     unverified: list[dict] = field(default_factory=list)   # [{metric, reason}]
     findings: list[Finding] = field(default_factory=list)
     snapshot: dict = field(default_factory=dict)
+    properties: dict = field(default_factory=dict)   # computed: solids/voc/cost..., when available
