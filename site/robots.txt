@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://inkformulation.dev/sitemap.xml
