@@ -41,3 +41,22 @@ def test_proposal_shape_matches_import_contract():
     assert p.name == "树脂A"
     assert p.source_doc == "TDS-1.pdf" and p.source_page == "p2"
     assert set(p.fields) == {"solids", "density", "voc", "price"}
+
+
+def test_cli_import_accepts_a_txt_datasheet(tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    cat = tmp_path / "cat.json"
+    p = subprocess.run(
+        [sys.executable, "-m", "inkform.cli", "import", str(TXT),
+         "--catalogue", str(cat), "--confirm", "alice"],
+        capture_output=True, text=True, cwd=str(ROOT),
+        env={**__import__("os").environ, "PYTHONPATH": str(ROOT / "src")},
+    )
+    assert p.returncode == 0, p.stderr
+    out = json.loads(p.stdout)
+    assert out["count"] == 1
+    assert out["confirmed"][0]["name"].startswith("热塑性丙烯酸树脂")
+    assert cat.exists()
