@@ -135,16 +135,12 @@ def _rule_ratio(rule, sol, index, tok):
 
 
 def _rule_conditional(rule, sol, index, tok):
-    """`when` tag present -> a numeric condition on `then` (e.g. 'solids>=40').
+    """A numeric condition on a computed property: `when` is e.g. 'voc_pct > 75'.
 
-    Numeric properties are not computed in this version (no TDS values are
-    stored on the sample materials), so the condition is reported as
-    unverified instead of passed.
+    Evaluated later in validate() once `props` are known (this handler only
+    records that it needs the post-compute pass).
     """
-    return ("unverified", {
-        "metric": "conditional_rule",
-        "reason": f"rule {rule.rule_id}: '{rule.when}' requires a numeric property the engine cannot compute yet",
-    })
+    return ("conditional_pending", {"rule_id": rule.rule_id, "expr": rule.when})
 
 
 def _rule_no_upper_limit(rule, sol, index, tok):
@@ -244,6 +240,7 @@ def validate(
     findings: list[Finding] = []
     verdict = VERDICT_PASS
     tok = {"unverified": unverified}
+    pending_conditions: list[dict] = []
 
     # --- ruleset ---------------------------------------------------------
     if ruleset is not None and ruleset.rules:
@@ -260,6 +257,9 @@ def validate(
             if handler is None:
                 continue
             out = handler(rule, solution, index, tok)
+            if isinstance(out, tuple) and out[0] == "conditional_pending":
+                pending_conditions.append(out[1])
+                continue
             if isinstance(out, tuple):
                 unverified.append(out[1])
                 continue
@@ -337,6 +337,34 @@ def validate(
             verdict = VERDICT_REJECT
     except Exception:
         pass
+
+    # --- conditional rules (C-02): evaluate against the computed props -----
+    if pending_conditions:
+        from inkform.engine.trial import eval_condition, parse_condition
+
+        for pc in pending_conditions:
+            rule = next((r for r in (ruleset.rules if ruleset else []) if r.rule_id == pc["rule_id"]), None)
+            if rule is None:
+                continue
+            try:
+                cond = parse_condition(pc["expr"])
+            except ValueError:
+                # old-style condition ('then' carries the expression, e.g. "solids>=40")
+                # or a tag-based condition — the engine cannot evaluate it -> unverified
+                unverified.append({"metric": "conditional_rule",
+                                   "reason": f"rule {rule.rule_id}: '{pc['expr']}' is a free-text "
+                                             "condition the engine cannot evaluate (use '<metric> <op> <value>')"})
+                continue
+            hit = eval_condition(cond, props if isinstance(props, dict) else {})
+            if hit is None:
+                unverified.append({"metric": "conditional_rule",
+                                   "reason": f"rule {rule.rule_id}: '{pc['expr']}' needs a metric the engine cannot compute"})
+            elif hit:
+                findings.append(Finding(rule.rule_id, rule.severity,
+                                        rule.message or f"条件触发：{pc['expr']}",
+                                        source=rule.source))
+                if verdict == VERDICT_PASS:
+                    verdict = VERDICT_WARN
 
     # --- sourced specs (GB 38507-2020 etc.) -------------------------------
     if specs:
