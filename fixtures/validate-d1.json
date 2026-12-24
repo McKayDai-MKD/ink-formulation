@@ -1,0 +1,42 @@
+{
+  "name": "D1 示例：无苯溶剂型凹印油墨",
+  "coverage_threshold": 60.0,
+  "print_type": "凹印油墨",
+  "specs_source": "GB 38507-2020",
+  "materials_source": "data/materials-researched.json",
+  "formula": {
+    "name": "无苯溶剂型丙烯酸凹印油墨（示例）",
+    "solutions": [
+      {
+        "title": "无苯体系",
+        "lines": [
+          {
+            "material_code": "ACR60-BAC",
+            "parts": 50
+          },
+          {
+            "material_code": "BAC",
+            "parts": 15
+          },
+          {
+            "material_code": "PM",
+            "parts": 10
+          },
+          {
+            "material_code": "TIO2",
+            "parts": 18
+          },
+          {
+            "material_code": "DISP",
+            "parts": 1.5
+          },
+          {
+            "material_code": "DEFO",
+            "parts": 0.5
+          }
+        ]
+      }
+    ]
+  },
+  "ink_type": "溶剂油墨"
+}
