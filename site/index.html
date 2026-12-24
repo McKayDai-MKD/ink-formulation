@@ -29,7 +29,7 @@
     <p class="kicker">开源的油墨配方系统 · 地基阶段</p>
     <h1>不是 AI 产品，<br>是配方系统的地基。</h1>
     <p class="lead">料号档案 → 配方对象 → 规则与计算 → 实验反馈。AI 只提建议，判定来自规则和计算——<b>关掉 AI，判决照样能跑。</b></p>
-    <p class="wip">⚠️ 当前档位 <b>D0 × G0（试用档）</b> · <b>进行中</b>：核心包 68 个测试 + 冒烟命令已起（料号模型、规则引擎、判定门禁、审计、API、MCP、分档），
+    <p class="wip">⚠️ 当前档位 <b>D0 × G0（试用档）</b> · <b>进行中</b>：核心包 82 个测试 / 38 个文件 + 冒烟命令已起（料号模型、规则引擎、判定门禁、审计、API、MCP、分档），
        但真实数据没接、D1×G1 还没达成。<b>不可用于生产。</b></p>
   </section>
 
@@ -37,30 +37,28 @@
     <h2>当前状态</h2>
     <div class="cols">
       <div class="col ok">
-        <h3>现在有的</h3>
+        <h3>现在有的（「软件判」主干）</h3>
         <ul>
-          <li><code>src/inkform</code> 核心包：料号 / 配方 / 规则 的模型（P0）</li>
-          <li>验证引擎：verdict / coverage / <b>unverified 未校验项</b> / snapshot 四件套</li>
-          <li>六类规则被真读（<code>rule_load.py</code>）；<b>无来源的规则不投票</b>（只进「未校验」）</li>
-          <li>发布门禁：<b>只有 pass 能进正式历史</b>；状态机 + 只增不改的审计日志</li>
-          <li>TDS 确定性计算：固含 / 密度 / VOC / 成本；缺值报「算不了」不猜</li>
-          <li>D0 水印：示例数据算出的判定带 <code>unverified_demo: true</code></li>
-          <li>研究数据当 D1 起点：公开来源典型值 + GB 38507 限值 → <code>pass</code> / coverage 100</li>
-          <li>REST 调度器 + 11 个 MCP 工具（读写分离、写要授权、调用进审计）</li>
-          <li>D×G 分档机制（profile 装载器，json / yaml 两种）</li>
-          <li>48 个测试（单元 + 契约 + 不变量）+ 冒烟命令</li>
-          <li><b>GB 38507-2020 的 19 条 VOC 限值</b>已接进校验（全部带 source，能投票）</li>
-          <li><b>GB 38507 附录A 禁用溶剂（二甲苯等）</b>是硬规则——出现即 reject</li>
+          <li>料号模型 + 别名归一化（空格 / 全半角不再失配）</li>
+          <li>六类规则被真读（<code>rule_load.py</code>）；<b>无来源的规则不投票</b></li>
+          <li>确定性计算：固含 / 密度 / VOC（g/L 与质量%两种）/ 成本；算不了的列「未校验」</li>
+          <li><b>GB 38507-2020 的 19 条 VOC 限值</b>（全部带 source）+ 附录A 禁用溶剂硬规则</li>
+          <li>门禁：<b>只有 pass 能进正式历史</b>（422 带 reason）；状态机 + 只增不改的审计</li>
+          <li>导入：CSV 模板 / JSON / TDS 文本 → 暂存 → 人工确认（<code>--confirm 人名</code>）</li>
+          <li>REST 调度器 + <b>11 个 MCP 工具</b>（HTTP <code>POST /mcp</code>，读写分离、写要授权、调用进审计）</li>
+          <li>D×G 分档机制（profile 装载器）</li>
+          <li>82 个测试（单元 + 契约 + 不变量）+ 可复现命令</li>
         </ul>
       </div>
       <div class="col no">
-        <h3>现在没有的</h3>
+        <h3>现在没有的（AI 层大半、大厂特性）</h3>
         <ul>
-          <li>真实料号（TDS / 标签 / 版本）——只有示例数据</li>
-          <li>规则来源（国标 / 企标 / 合同条款）——示例规则没有来源，不投票</li>
-          <li>实验反馈回流（<code>Production_Feedback</code> 全空）</li>
-          <li>资料导入的抽取器（AI 层）——现在只有 JSON 装载器与 staging</li>
-          <li>把 MCP 挂到真实 HTTP / Dify 上（现在是标准库纯 Python）</li>
+          <li><b>AI 协同（F 层）</b>：需求澄清 / 候选配方 / 纠偏接进流程 / 溯源 —— 大半没做</li>
+          <li>真实工厂 TDS（研究数据只是公开来源典型值）</li>
+          <li>规则来源的企标 / 合同条款（GB 38507 只有国标）</li>
+          <li>实验反馈回流（<code>Production_Feedback</code> 全空）、样品/批次谱系</li>
+          <li>BOM 映射 / 研发·生产两视图 / 工艺参数 / 阻断项清单 / 权限</li>
+          <li>Webhook；AI 抽取器（现在只有文本规则式抽取）</li>
         </ul>
       </div>
     </div>
@@ -102,11 +100,11 @@ AI 层（可拔掉）：只提建议、给解释；它给的原料名必须回�
   <section id="limits">
     <h2>做不到什么</h2>
     <ul class="limits">
-      <li>没有真实原料——示例数据算出的「通过」不能当结论</li>
-      <li>没有料号体系——原料靠名字匹配，空格差一点就失配（覆盖率 <b>43–45%</b>）</li>
+      <li><b>这个项目没有「厂」</b>——研究数据是公开来源典型值，不是任何一家厂的 TDS</li>
       <li>粘度 / 表面张力 / 附着力 / 干燥时间<b>算不了</b>，只能标「未校验」</li>
-      <li>没有门禁、没有状态机、没有审计、没有实验反馈</li>
-      <li>没有导入、没有 API / MCP；没有性能预测、没有遗传算法</li>
+      <li>不做性能预测、不做最优化（没有遗传算法 / 贝叶斯优化）</li>
+      <li>AI 那半（F 层）大半没做；<b>AI 永远不判对错、不算数值、不下结论</b></li>
+      <li>大厂特性（BOM/两视图/权限/Webhook）没做</li>
       <li>不是多租户；不替代 ERP/MES；<b>不承诺「自动出可生产配方」</b></li>
     </ul>
     <p class="note">完整清单（同源 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/LIMITS.md">docs/LIMITS.md</a>）。</p>
@@ -115,7 +113,7 @@ AI 层（可拔掉）：只提建议、给解释；它给的原料名必须回�
   <section id="verify">
     <h2>5 分钟验证</h2>
 <pre class="code"># ① 测试（不需要模型、不需要服务器）
-pip install -e . pytest &amp;&amp; python -m pytest tests -q    # 期望：68 passed
+pip install -e . pytest &amp;&amp; python -m pytest tests -q    # 期望：82 passed
 
 # ② 冒烟：示例数据 → 不可信（D0 水印）
 python -m inkform.cli validate fixtures/sample.json
