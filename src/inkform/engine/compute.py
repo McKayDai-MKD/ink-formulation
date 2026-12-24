@@ -101,6 +101,13 @@ def compute_properties(formula, materials_by_code: dict[str, Material]) -> dict:
     else:
         out["cost_per_kg"] = round(cost, 2)
 
+    # VOC as mass fraction (GB 38507-2020 uses mass %, NOT g/L)
+    if missing_voc:
+        out["voc_pct"] = None
+    else:
+        # mass-weighted share of VOC: sum(w_i * voc_i) of the whole formula
+        out["voc_pct"] = round(voc_mass * 100.0, 2)
+
     out["cannot_compute"] = cannot
     return out
 
