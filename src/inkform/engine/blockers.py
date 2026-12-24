@@ -61,3 +61,26 @@ def checklist(
     if require_signature and not signatures:
         out.append(BlockingItem("signature_missing", "缺签署人", "补签名"))
     return out
+
+
+def lint_ruleset(materials, ruleset, specs=None, *, dictionary=None) -> list[BlockingItem]:
+    """A ruleset that cannot vote or collides on a sample is not "done"."""
+    from inkform.model.rule import RuleSet
+    from inkform.engine.trial import trial_rule
+
+    out: list[BlockingItem] = []
+    for r in getattr(ruleset, "rules", []) or []:
+        if not (r.source or "").strip():
+            out.append(BlockingItem(f"rule:{r.rule_id}:no_source",
+                                   f"规则 {r.rule_id} 没有来源 —— 不会投票",
+                                   "给规则填 source（国标/企标/合同条款）"))
+            continue
+        tr = trial_rule(r, materials)
+        for p in tr.problems:
+            out.append(BlockingItem(f"rule:{r.rule_id}:problem", p, "修规则或补字典"))
+        for w in tr.warnings:
+            out.append(BlockingItem(f"rule:{r.rule_id}:warning", w, "人工复核"))
+    for s in specs or []:
+        if not (s.source or "").strip():
+            out.append(BlockingItem("spec:no_source", f"规格 {s.metric} 无来源", "填 source"))
+    return out
