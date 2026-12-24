@@ -7,6 +7,7 @@ directly.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 
 from inkform.engine.validate import validate as run_validate
@@ -29,6 +30,7 @@ class State:
     lifecycle: object = None                           # Lifecycle (A-04)
     lineage: object = None                             # Lineage (G-05)
     suggestions: object = None                         # SuggestionLog (F-09)
+    rejections: object = None                          # RejectionLog (F-08)
     webhooks: object = None                            # WebhookDispatcher (H-06)
     experiments: list | None = None
     _formulas: object = None                           # FormulaStore, set lazily
@@ -62,6 +64,13 @@ class State:
         return self.lineage
 
     @property
+    def rej(self):
+        if self.rejections is None:
+            from inkform.modules.ai import RejectionLog
+            self.rejections = RejectionLog()
+        return self.rejections
+
+    @property
     def sugg(self):
         if self.suggestions is None:
             from inkform.modules.ai import SuggestionLog
@@ -83,14 +92,23 @@ class State:
         return self._formulas
 
 
-def _mat_json(m: Material) -> dict:
+_REDACT = ("price",)          # E-04: fields non-owner roles cannot see
+
+
+def _mat_json(m: Material, *, role: str = "owner") -> dict:
+    tds = {}
+    for k, v in m.tds.items():
+        if role != "owner" and k in _REDACT:
+            continue
+        tds[k] = {"value": v.value, "unit": v.unit, "source_page": v.source_page,
+                  "audited_by": v.audited_by, "audited_at": v.audited_at}
     return {
         "code": m.code, "name": m.name, "supplier": m.supplier,
         "tags": list(m.tags), "aliases": list(m.aliases),
         "status": m.status,
-        "tds": {k: {"value": v.value, "unit": v.unit, "source_page": v.source_page}
-                for k, v in m.tds.items()},
+        "tds": tds,
         "tds_version": m.tds_version,
+        "evidence": m.evidence, "evidence_hash": m.evidence_hash,
     }
 
 
@@ -121,21 +139,44 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
     body = body or {}
 
     if method == "GET" and path == "/api/materials":
-        return 200, {"data": [_mat_json(m) for m in state.materials]}
+        role = body.get("role") or getattr(state, "role", "owner")
+        return 200, {"data": [_mat_json(m, role=role) for m in state.materials]}
 
     if method == "GET" and path.startswith("/api/materials/"):
         code = path.split("/api/materials/", 1)[1].strip("/")
         m = next((x for x in state.materials if x.code == code), None)
         if m is None:
             return 404, {"error": "material not found", "code": code}
-        return 200, {"data": _mat_json(m)}
+        return 200, {"data": _mat_json(m, role=body.get("role") or getattr(state, "role", "owner"))}
 
     if method == "GET" and path == "/api/rules":
         return 200, {"data": [_rule_json(r) for r in state.ruleset.rules],
                      "version": state.ruleset.version}
 
     if method == "GET" and path == "/api/ruleset/version":
-        return 200, {"version": state.ruleset.version}
+        hist = getattr(state.ruleset, "history", []) or []
+        return 200, {"version": state.ruleset.version,
+                     "history": [getattr(h, "__dict__", h) for h in hist]}
+
+    if method == "POST" and path == "/api/rules/change":
+        from inkform.modules.import_flow import apply_rule_changes
+        from inkform.model.rule import Rule
+        try:
+            changes = []
+            for c in body.get("changes", []):
+                nr = Rule(rule_id=c["rule_id"], kind=c.get("kind", "warning"),
+                          when=c.get("when", ""), then=c.get("then", ""),
+                          message=c.get("message", ""), source=c.get("source", ""),
+                          severity=c.get("severity", "warning"), limit=c.get("limit"))
+                changes.append((c["rule_id"], nr))
+            apply_rule_changes(changes, state.ruleset, by=body.get("who", ""),
+                               reason=body.get("reason", ""))
+        except ValueError as e:
+            return 400, {"ok": False, "reason": str(e)}
+        state.audit.record(body.get("who", "api"), "rules.change",
+                           f"{len(changes)} rules -> {state.ruleset.version}")
+        return 200, {"ok": True, "version": state.ruleset.version,
+                     "history": [getattr(h, "__dict__", h) for h in state.ruleset.history]}
 
     if method == "GET" and path == "/api/audit":
         return 200, {"data": [e.__dict__ for e in state.audit.events()]}
@@ -162,6 +203,11 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
         return validate_formula(state, state.formulas, body, who=str(body.get("who", "api")), fid=fid)
 
     # --- E-02 blockers / E-05 explain / E-04 signature --------------------
+    if method == "GET" and path.startswith("/api/formulas/") and path.endswith("/versions"):
+        from inkform.api.formulas import compare_versions
+        fid = path.split("/api/formulas/", 1)[1].rsplit("/versions", 1)[0].strip("/")
+        return compare_versions(state.formulas, fid)
+
     if method == "GET" and path.startswith("/api/formulas/") and path.endswith("/blockers"):
         from inkform.api.formulas import blocking_items
         fid = path.split("/api/formulas/", 1)[1].rsplit("/blockers", 1)[0].strip("/")
@@ -321,6 +367,9 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
                                   for l in c.get("lines", [])],
                            rationale=c.get("rationale", ""))
                  for c in body.get("proposals", [])]
+        rej = getattr(state, "rejections", None)
+        if rej is not None and props:
+            props = [rej.filter(p) for p in props]
         checked = generate_candidates(
             d, state.materials, model=body.get("model", ""),
             prompt_version=body.get("prompt_version", ""),
@@ -335,6 +384,22 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
 
     if method == "GET" and path == "/api/ai/candidates":
         return 200, {"versions": [s.__dict__ for s in state.sugg.versions]}
+
+    # --- F-08 negative preference ------------------------------------------
+    if method == "POST" and path == "/api/ai/reject":
+        kind, value = body.get("kind", "material"), body.get("value", "")
+        if not value:
+            return 400, {"error": "reject needs kind and value"}
+        state.rej.record(kind, value, reason=body.get("reason", ""), by=body.get("who", ""))
+        state.audit.record(body.get("who", "api"), "ai.reject", f"{kind}:{value}")
+        return 200, {"ok": True, "n": len(state.rej.entries),
+                     "suppressed": [list(x) for x in state.rej.suppressed()]}
+
+    if method == "GET" and path == "/api/ai/rejections":
+        return 200, {"counts": [{"kind": k[0], "value": k[1], "n": n}
+                                for k, n in state.rej.counts().items()],
+                     "suppressed": [list(x) for x in state.rej.suppressed()],
+                     "warnings": state.rej.warnings()}
 
     # --- F-06 corrections list (GET done above) ----------------------------
     if method == "POST" and path == "/api/ai/correct":
@@ -441,6 +506,12 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
                                   supplier=p.get("supplier", ""),
                                   source_doc=p.get("source_doc", ""),
                                   source_page=p.get("source_page", ""))
+        if p.get("evidence_path"):
+            import hashlib as _hl
+            with open(p["evidence_path"], "rb") as fh:
+                raw = fh.read()
+            proposal.evidence = os.path.basename(p["evidence_path"])
+            proposal.evidence_hash = _hl.sha256(raw).hexdigest()
         st = decide(proposal, state.materials)
         if not hasattr(state, "imports") or state.imports is None:
             state.imports = []
