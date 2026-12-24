@@ -1,4 +1,4 @@
-"""Tiny CLI: `inkform validate fixtures/sample.json` -> verdict, no AI involved."""
+"""Tiny CLI: validate / gate / import / report — no AI involved."""
 
 from __future__ import annotations
 
@@ -7,13 +7,50 @@ import json
 import sys
 
 from inkform.engine.validate import validate
+from inkform.gate.gate import decide_publish
 from inkform.model.formula import Formula, FormulaLine, FormulaSolution
-from inkform.model.material import Material, normalize_name
+from inkform.model.material import Material, TdsValue
+from inkform.model.rule import Rule, RuleSet
 
 
 def _load(path: str):
     with open(path, encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def _formula_from(data: dict) -> Formula:
+    sols = data.get("formula", {}).get("solutions", [])
+    return Formula(
+        name=data.get("formula", {}).get("name", ""),
+        solutions=[
+            FormulaSolution(
+                title=s.get("title", ""),
+                lines=[FormulaLine(material_code=l["material_code"], parts=l["parts"]) for l in s.get("lines", [])],
+            )
+            for s in sols
+        ],
+    )
+
+
+def _materials_from(data: dict) -> list[Material]:
+    out = []
+    for m in data.get("materials", []):
+        tds = {k: TdsValue(float(v.get("value") if isinstance(v, dict) else v))
+               for k, v in (m.get("tds") or {}).items()}
+        out.append(Material(code=m["code"], name=m["name"], aliases=m.get("aliases", []),
+                            tags=m.get("tags", []), tds=tds))
+    return out
+
+
+def _ruleset_from(data: dict) -> RuleSet | None:
+    raw = data.get("rules")
+    if not raw:
+        return None
+    rules = [Rule(rule_id=r["rule_id"], kind=r["kind"], when=r.get("when", ""),
+                  then=r.get("then", ""), message=r.get("message", ""),
+                  source=r.get("source", ""), severity=r.get("severity", "warning"),
+                  limit=r.get("limit")) for r in raw]
+    return RuleSet(version=str(data.get("rules_version", "")), rules=rules)
 
 
 def main(argv=None) -> int:
@@ -22,49 +59,36 @@ def main(argv=None) -> int:
     v = sub.add_parser("validate", help="validate one formula against a catalogue")
     v.add_argument("path", help="fixture json")
     v.add_argument("--maturity", default="D0")
+    v.add_argument("--json", action="store_true", help="print the full result")
+    g = sub.add_parser("gate", help="would this verdict be publishable?")
+    g.add_argument("--verdict", required=True)
     args = ap.parse_args(argv)
+
+    if args.cmd == "gate":
+        d = decide_publish(args.verdict)
+        print(json.dumps({"allowed": d.allowed, "reason": d.reason}, ensure_ascii=False))
+        return 0 if d.allowed else 1
 
     if args.cmd != "validate":
         ap.print_help()
         return 2
 
     data = _load(args.path)
-    materials = [
-        Material(code=m["code"], name=m["name"], aliases=m.get("aliases", []))
-        for m in data.get("materials", [])
-    ]
-    sol = data["formula"]["solutions"][0]
-    formula = Formula(
-        name=data["formula"].get("name", ""),
-        solutions=[
-            FormulaSolution(
-                title=sol.get("title", ""),
-                lines=[
-                    FormulaLine(material_code=l["material_code"], parts=l["parts"])
-                    for l in sol.get("lines", [])
-                ],
-            )
-        ],
-    )
-    res = validate(
-        formula,
-        materials,
-        data_maturity=args.maturity,
-        coverage_threshold=data.get("coverage_threshold", 60.0),
-    )
-    print(
-        json.dumps(
-            {
-                "verdict": res.verdict,
-                "coverage_pct": res.coverage_pct,
-                "unverified": res.unverified,
-                "findings": [f.__dict__ for f in res.findings],
-                "snapshot": res.snapshot,
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-    )
+    formula = _formula_from(data)
+    mats = _materials_from(data)
+    rs = _ruleset_from(data)
+    res = validate(formula, mats, ruleset=rs, data_maturity=args.maturity,
+                   coverage_threshold=data.get("coverage_threshold", 60.0))
+    out = {
+        "verdict": res.verdict,
+        "coverage_pct": res.coverage_pct,
+        "unverified": res.unverified,
+        "findings": [f.__dict__ for f in res.findings],
+        "snapshot": res.snapshot,
+    }
+    if args.json:
+        out["properties"] = res.properties
+    print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0
 
 
