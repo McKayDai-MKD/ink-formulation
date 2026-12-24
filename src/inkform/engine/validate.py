@@ -20,7 +20,7 @@ import json
 
 from inkform.model.formula import Formula
 from inkform.model.material import Material, build_index, resolve
-from inkform.model.rule import Finding, RuleSet, ValidationResult
+from inkform.model.rule import Finding, RuleSet, Spec, ValidationResult
 
 ENGINE_VERSION = "0.2.0"
 
@@ -180,6 +180,9 @@ def validate(
     materials: list[Material],
     *,
     ruleset: RuleSet | None = None,
+    specs: list[Spec] | None = None,
+    print_type: str = "",
+    substrate: str = "",
     data_maturity: str = "D0",
     coverage_threshold: float = 60.0,
     rules_version: str = "",
@@ -295,6 +298,46 @@ def validate(
                 unverified.append(item)
     except Exception:  # never let a property computation break the verdict
         props = {}
+
+    # --- sourced specs (GB 38507-2020 etc.) -------------------------------
+    if specs:
+        for sp in specs:
+            # a spec without a source does not vote
+            if not (sp.source or "").strip():
+                unverified.append({"metric": "spec_without_source",
+                                   "reason": f"spec {sp.metric} has no source and is not allowed to vote"})
+                continue
+            # scope: only limits that apply to this formula's print type / substrate
+            if sp.scope_print_type and print_type and sp.scope_print_type not in print_type:
+                continue
+            if sp.scope_print_type and not print_type:
+                unverified.append({"metric": "spec_scope_unclear",
+                                   "reason": f"spec {sp.metric} needs print_type to apply (got none)"})
+                continue
+            val = props.get(sp.metric)
+            if val is None:
+                unverified.append({"metric": sp.metric,
+                                   "reason": f"spec {sp.metric}: cannot compute the value to compare"})
+                continue
+            if sp.max is not None and val > sp.max:
+                findings.append(Finding(
+                    rule_id=f"spec:{sp.metric}:{sp.source}",
+                    severity="blocker" if val > sp.max * 1.5 else "warning",
+                    message=f"{sp.metric} {val}{sp.unit or ''} 超过 {sp.max}{sp.unit or ''}（{sp.source}）",
+                    actual=val, limit=sp.max, source=sp.source,
+                ))
+                if verdict != "reject" and val > sp.max * 1.5:
+                    verdict = VERDICT_REJECT
+                elif verdict == VERDICT_PASS:
+                    verdict = VERDICT_WARN
+            if sp.min is not None and val < sp.min:
+                findings.append(Finding(
+                    rule_id=f"spec:{sp.metric}:{sp.source}", severity="warning",
+                    message=f"{sp.metric} {val}{sp.unit or ''} 低于 {sp.min}{sp.unit or ''}（{sp.source}）",
+                    actual=val, limit=sp.min, source=sp.source,
+                ))
+                if verdict == VERDICT_PASS:
+                    verdict = VERDICT_WARN
 
     return ValidationResult(
         verdict=verdict,
