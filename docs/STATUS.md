@@ -19,7 +19,7 @@
 
 ## 现在能跑
 
-- **核心包 `src/inkform`（P0+P1+P2+基线补齐，108 个测试）**：
+- **核心包 `src/inkform`（P0+P1+P2+基线补齐，116 个测试）**：
   - `model/`：料号（别名归一：全角半角 / 空格 / 括号全折平）、配方（行强制 `material_code`）、规则（6 类，带来源与版本）
   - `engine/validate.py`：`verdict / coverage_pct / unverified / snapshot` 四件套；六类规则被真读；无来源的规则不投票、只进「未校验」；**D0 必带 `unverified_demo`**；覆盖率 < 阈值 → 降 `advisory`
   - `gate/`：**只有 `pass` 能进正式历史**（`advisory`、`warn`、`reject` 一律拒）；状态机（草稿→设计中→验证中→评审中→已发布→已冻结→已退役）；**只增不改的审计日志**
