@@ -125,3 +125,27 @@ def test_benchmark_accepts_small_n():
         "formula": {"solutions": [{"title": "s", "lines": [{"material_code": "M1", "parts": 100}]}]},
         "n": 3})
     assert code == 200 and isinstance(out["ms_per_validate"], float)
+
+
+# --- end-to-end demo: no LLM, real dispatcher -----------------------------------
+
+def test_run_demo_reaches_published():
+    from inkform.modules.import_flow import run_demo
+
+    out = run_demo()
+    assert out["verdict"] == "pass"
+    assert out["state"] == "published"
+    steps = {s["step"]: s for s in out["steps"]}
+    assert steps["create_formula"]["code"] == 200
+    assert steps["publish"]["code"] == 200
+    assert steps["explain"]["lines"][0].startswith("verdict = pass")
+
+
+def test_run_demo_for_a_dirty_formula_is_refused():
+    from inkform.modules.import_flow import run_demo
+
+    bad = {"name": "含二甲苯", "solutions": [{"title": "s", "lines": [
+        {"material_code": "XYL", "parts": 100}]}]}
+    out = run_demo(formula=bad)
+    assert out["verdict"] == "reject"
+    assert out["state"] != "published"       # the gate refused it
