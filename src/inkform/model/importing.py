@@ -23,6 +23,7 @@ class ImportProposal:
     """What an extractor (human or AI) proposes for one datasheet."""
 
     name: str
+    code: str = ""                                # optional factory code (from the template)
     fields: dict = field(default_factory=dict)   # {"solids": 0.45, "voc": 0.4, ...}
     supplier: str = ""
     source_doc: str = ""
@@ -93,7 +94,8 @@ def confirm(staging: ImportStaging, *, who: str, catalog: list[Material]) -> Mat
 
         tds = {k: TdsValue(float(v), source_page=staging.proposal.source_page)
                for k, v in staging.proposal.fields.items()}
-        m = Material(code=_suggest_code(staging.proposal.name, catalog),
+        code = (staging.proposal.code or "").strip() or _suggest_code(staging.proposal.name, catalog)
+        m = Material(code=code,
                      name=staging.proposal.name,
                      supplier=staging.proposal.supplier,
                      tds=tds,
