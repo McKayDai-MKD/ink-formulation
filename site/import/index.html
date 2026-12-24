@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>厂家资料导入 — inkformulation</title>
+<meta name="description" content="导入不直连档案：CSV 模板 / JSON / TDS 文本 → 分类（新料/改版/冲突）→ 人工确认（要填名字）→ 写进料号档案，带来源页与版本。">
+<link rel="canonical" href="https://inkformulation.dev/import/">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">inkformulation</a>
+    <nav>
+      <a href="/">首页</a>
+      <a href="/docs/">文档</a>
+      <a href="/api/">API</a>
+      <a href="/import/">导入</a>
+      <a href="/guides/">指南</a>
+      <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="kicker">IMPORT · 厂家资料导入</p>
+    <h1>导入不直连档案，<br>人工确认是唯一入口。</h1>
+    <p class="lead">一份资料进来 → 分类（新料 / 改版 / 冲突） → <b>填名字确认</b> → 才写进料号档案（带来源页与版本）。没有「直接写入」这条路。</p>
+  </section>
+
+  <section>
+    <h2>它怎么走</h2>
+<pre class="diagram">一份资料（CSV 模板 / JSON / TDS 文本）
+     │
+     ├─ extract（.txt/.md 才用）: 抽字段、归一单位、缺字段警告
+     ▼
+  ImportProposal
+     │  decide
+     ▼
+  new | revision | conflict
+     │  人看分类（conflict 必须人拍板）
+     ▼
+  confirm(who=…)  ──▶  写进目录（TDS 值 + 来源页 + 版本）+ 记下谁确认的</pre>
+    <p class="note">对应需求清单 <code>L</code> 段。实现见仓库 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/IMPORT.md">docs/IMPORT.md</a>。</p>
+  </section>
+
+  <section>
+    <h2>三种输入</h2>
+    <table>
+      <thead><tr><th>输入</th><th>谁提供</th><th>怎么读</th></tr></thead>
+      <tbody>
+        <tr><td><b>CSV 模板</b></td><td>厂里自己填 / 研究数据</td><td>列：<code>code,name,supplier,solids,density,voc,price,source_doc,source_page</code></td></tr>
+        <tr><td><b>JSON</b></td><td>上游抽取器的输出契约</td><td><code>[{"name","code","fields":{…},"supplier","source_doc","source_page"}]</code></td></tr>
+        <tr><td><b>TDS 文本 .txt/.md</b></td><td>复制一段厂家 TDS 的关键行</td><td><code>extract</code> 纯文本规则式抽取（<b>不依赖模型</b>）</td></tr>
+      </tbody>
+    </table>
+    <p class="note">抽取器只读文本——<b>不读 PDF / 不做 OCR</b>；要读扫描件需另接 OCR 或模型，但输出都走同一个 staging 流程。</p>
+  </section>
+
+  <section>
+    <h2>三种分类，处理方式不一样</h2>
+    <table>
+      <thead><tr><th>分类</th><th>含义</th><th>怎么处理</th></tr></thead>
+      <tbody>
+        <tr><td><b>new</b></td><td>目录里没有这个料</td><td>新建（料号：模板 <code>code</code> 列优先，留空才用 <code>MAT-…</code> 占位）</td></tr>
+        <tr><td><b>revision</b></td><td>同名、值没变</td><td>无事发生（不会重复创建）</td></tr>
+        <tr><td><b>conflict</b></td><td>同名、值变了</td><td><b>必须人来拍板</b>（供应商改配方？还是抄错了？）</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>命令</h2>
+<pre class="code"># 1) 分类，先别确认
+python -m inkform.cli import fixtures/imports/datasheets.csv --catalogue cat.json
+
+# 2) 用人名确认（默认只确认 new；--only conflict 只确认冲突）
+python -m inkform.cli import fixtures/imports/datasheets.csv --catalogue cat.json --confirm alice
+
+# 3) TDS 文本也能直接导入
+python -m inkform.cli import fixtures/imports/tds-sample.txt --catalogue cat.json --confirm alice</pre>
+    <p class="note"><code>--confirm</code> 不填 → 不会写任何东西（只打印分类）。</p>
+  </section>
+
+  <section>
+    <h2>必须知道的 5 条</h2>
+    <ul class="limits">
+      <li><b>没有「直接写库」这条路</b>：<code>decide</code> 只分类不写；<code>confirm(who=)</code> 才写，<code>who</code> 为空会抛错。</li>
+      <li><b>code 是厂里的料号</b>，不要留空（留空会用名字缩写生成占位）。</li>
+      <li><b>来源必须留</b>：<code>source_doc</code> / <code>source_page</code> 写进 TDS 的 <code>tds_doc</code> 与每条 <code>source_page</code>。</li>
+      <li><b>冲突不能自动过</b>：只能由人确认，且要带名字。</li>
+      <li><b>研究数据也走这条路</b>（或直接当目录文件，见 <a href="/guides/">指南</a>）。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>测试守着这些</h2>
+<pre class="code">python -m pytest tests/test_import_flow.py tests/test_extract.py -q</pre>
+    <ul class="limits">
+      <li>CSV / JSON / txt 都能加载</li>
+      <li>新料 → 确认 → 入目录（带 code）；再次导入 → revision</li>
+      <li>冲突没人确认 → 拒绝写</li>
+      <li>CLI 端到端（子进程）能跑通</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>MIT · <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a> · 本页随工程进度更新</p>
+</footer>
+</body>
+</html>
