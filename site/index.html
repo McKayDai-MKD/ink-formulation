@@ -29,8 +29,8 @@
     <p class="kicker">开源的油墨配方系统 · 地基阶段</p>
     <h1>不是 AI 产品，<br>是配方系统的地基。</h1>
     <p class="lead">料号档案 → 配方对象 → 规则与计算 → 实验反馈。AI 只提建议，判定来自规则和计算——<b>关掉 AI，判决照样能跑。</b></p>
-    <p class="wip">⚠️ 当前档位 <b>D0 × G0（试用档）</b> · <b>进行中</b>：骨架已起（core 包 + 9 个测试 + 1 条冒烟命令），
-       没有料号档案、没有门禁、没有反馈。<b>不可用于生产。</b></p>
+    <p class="wip">⚠️ 当前档位 <b>D0 × G0（试用档）</b> · <b>进行中</b>：核心包 48 个测试 + 冒烟命令已起（料号模型、规则引擎、判定门禁、审计、API、MCP、分档），
+       但真实数据没接、D1×G1 还没达成。<b>不可用于生产。</b></p>
   </section>
 
   <section id="status">
@@ -39,21 +39,25 @@
       <div class="col ok">
         <h3>现在有的</h3>
         <ul>
-          <li><code>src/inkform</code> 核心包（P0 骨架）：料号 / 配方 / 规则 的模型</li>
+          <li><code>src/inkform</code> 核心包：料号 / 配方 / 规则 的模型（P0）</li>
           <li>验证引擎：verdict / coverage / <b>unverified 未校验项</b> / snapshot 四件套</li>
-          <li>D0 水印：示例数据算出的判定带 <code>unverified_demo: true</code>，不是「通过」</li>
-          <li>9 个测试（单元 + 契约 + 不变量）+ 1 条冒烟命令</li>
-          <li>旧件保留：<code>calc-service</code>（16 测试）、<code>cms</code> 示例库、<code>dify</code> 流程</li>
+          <li>六类规则被真读（<code>rule_load.py</code>）；<b>无来源的规则不投票</b>（只进「未校验」）</li>
+          <li>发布门禁：<b>只有 pass 能进正式历史</b>；状态机 + 只增不改的审计日志</li>
+          <li>TDS 确定性计算：固含 / 密度 / VOC / 成本；缺值报「算不了」不猜</li>
+          <li>D0 水印：示例数据算出的判定带 <code>unverified_demo: true</code></li>
+          <li>REST 调度器 + 11 个 MCP 工具（读写分离、写要授权、调用进审计）</li>
+          <li>D×G 分档机制（profile 装载器，json / yaml 两种）</li>
+          <li>48 个测试（单元 + 契约 + 不变量）+ 冒烟命令</li>
         </ul>
       </div>
       <div class="col no">
         <h3>现在没有的</h3>
         <ul>
-          <li>真实料号（TDS / 标签 / 版本）——目前只有示例材料</li>
-          <li>规则库被执行（<code>property-rule</code> 6 类规则有 schema，没人读）</li>
-          <li>发布门禁（算出来什么都能写进库）</li>
-          <li>实验反馈（<code>Production_Feedback</code> 全空）</li>
-          <li>资料导入 · API / MCP · D×G 分档机制</li>
+          <li>真实料号（TDS / 标签 / 版本）——只有示例数据</li>
+          <li>规则来源（国标 / 企标 / 合同条款）——示例规则没有来源，不投票</li>
+          <li>实验反馈回流（<code>Production_Feedback</code> 全空）</li>
+          <li>资料导入的抽取器（AI 层）——现在只有 JSON 装载器与 staging</li>
+          <li>把 MCP 挂到真实 HTTP / Dify 上（现在是标准库纯 Python）</li>
         </ul>
       </div>
     </div>
@@ -108,12 +112,15 @@ AI 层（可拔掉）：只提建议、给解释；它给的原料名必须回�
   <section id="verify">
     <h2>5 分钟验证</h2>
 <pre class="code"># ① 测试（不需要模型、不需要服务器）
-pip install -e . pytest &amp;&amp; python -m pytest tests -q    # 期望：9 passed
+pip install -e . pytest &amp;&amp; python -m pytest tests -q    # 期望：48 passed
 
 # ② 冒烟：一条命令出判定，全程不碰模型
 python -m inkform.cli validate fixtures/sample.json
 # 期望：verdict = advisory，coverage &lt; 100%，unverified 列表非空，
-#       snapshot.unverified_demo = true</pre>
+#       snapshot.unverified_demo = true
+
+# ③ 门禁：advisor 不许发布（退出码 1）
+python -m inkform.cli gate --verdict advisory</pre>
     <p class="note">跑不通就别信这一页。</p>
   </section>
 </main>
