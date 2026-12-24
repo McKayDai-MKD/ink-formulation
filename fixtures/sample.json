@@ -1,0 +1,31 @@
+{
+  "coverage_threshold": 60.0,
+  "materials": [
+    {"code": "ACR60", "name": "热塑性丙烯酸树脂（60% 二甲苯溶液）", "aliases": ["热塑性丙烯酸树脂(60%二甲苯溶液)"]},
+    {"code": "BAC", "name": "醋酸丁酯"},
+    {"code": "TIO2", "name": "金红石型钛白粉"},
+    {"code": "DISP", "name": "润湿分散剂（40% 有效份）", "aliases": ["润湿分散剂（40%有效份）"]},
+    {"code": "DEFO", "name": "有机硅消泡剂（30% 有效份）", "aliases": ["有机硅消泡剂（30%有效份）"]},
+    {"code": "ALK55", "name": "短油度醇酸树脂（55% 固含）", "aliases": ["短油度醇酸树脂（55%固含）"]},
+    {"code": "XYL", "name": "二甲苯"},
+    {"code": "PM", "name": "丙二醇甲醚"}
+  ],
+  "formula": {
+    "name": "PET 环保油墨（示例）",
+    "solutions": [
+      {
+        "title": "方案二：高固含溶剂型丙烯酸体系",
+        "lines": [
+          {"material_code": "ACR60", "parts": 50},
+          {"material_code": "BAC", "parts": 15},
+          {"material_code": "PM", "parts": 10},
+          {"material_code": "TIO2", "parts": 18},
+          {"material_code": "DISP", "parts": 1.5},
+          {"material_code": "DEFO", "parts": 0.5},
+          {"material_code": "ALK55", "parts": 3},
+          {"material_code": "UNKNOWN_RESIN", "parts": 2}
+        ]
+      }
+    ]
+  }
+}
