@@ -24,6 +24,7 @@ def load_material_imports(path: str | Path) -> list[ImportProposal]:
     return [
         ImportProposal(
             name=str(d.get("name", "")),
+            code=str(d.get("code", "") or ""),
             fields={k: float(v) for k, v in (d.get("fields") or {}).items()},
             supplier=str(d.get("supplier", "")),
             source_doc=str(d.get("source_doc", "")),
@@ -53,6 +54,7 @@ def _load_csv(p: Path) -> list[ImportProposal]:
                         pass
             out.append(ImportProposal(
                 name=name,
+                code=(row.get("code") or "").strip(),
                 fields=fields,
                 supplier=(row.get("supplier") or "").strip(),
                 source_doc=(row.get("source_doc") or "").strip(),
