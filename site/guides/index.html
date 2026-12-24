@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指南 — inkformulation</title>
+<meta name="description" content="inkformulation 的指南：从 D0 走到 D1（没有厂也能走）、五分钟验证、为什么要「软件判、人拍板、AI 建议」。">
+<link rel="canonical" href="https://inkformulation.dev/guides/">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">inkformulation</a>
+    <nav>
+      <a href="/">首页</a>
+      <a href="/docs/">文档</a>
+      <a href="/api/">API</a>
+      <a href="/import/">导入</a>
+      <a href="/guides/">指南</a>
+      <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="kicker">GUIDES</p>
+    <h1>指南</h1>
+    <p class="lead">写给要上手的人。做完，你能自己判断这个系统值不值得信。</p>
+  </section>
+
+  <section>
+    <h2>从 D0 走到 D1（没有厂也能走）</h2>
+    <p>这个仓库是<b>开源参考实现</b>——没有哪家工厂的数据可等。所以 D1 = 用<b>公开来源的典型数据</b>当起点。</p>
+<pre class="code">python -m inkform.cli validate fixtures/validate-d1.json --maturity D1 \
+  --catalogue data/materials-researched.json --specs data/rules-from-gb38507.json</pre>
+    <p>看输出：<code>verdict = pass</code>、<code>coverage_pct = 100</code>、<code>snapshot.unverified_demo = false</code>；
+       <code>properties</code> 里有 固含 / 密度 / VOC（质量% 与 g/L） / 成本；<code>unverified</code> 只剩 4 个「算不了」的指标。</p>
+    <p class="note">全文见仓库 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/guides/from-d0-to-d1.md">docs/guides/from-d0-to-d1.md</a>。</p>
+  </section>
+
+  <section>
+    <h2>有厂的话：四步</h2>
+    <ol>
+      <li>把 TDS 抄进 CSV 模板（<code>fixtures/imports/datasheets.csv</code> 是样例）</li>
+      <li><code>import … --catalogue cat.json</code> 看分类（new / revision / conflict）</li>
+      <li><code>--confirm 你的名字</code> 才入档（不填不写）</li>
+      <li><code>validate … --maturity D1</code> 看水印摘掉</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>为什么是「软件判、人拍板、AI 建议」</h2>
+    <ul class="limits">
+      <li>LLM 会编原料名、会算错模型数——<b>判定不能交给它</b>。</li>
+      <li>所以判定来自<b>规则 + 计算</b>：关掉 AI，判决照样能跑（有不变量测试守着）。</li>
+      <li>AI 只做「读懂需求、起草方案、解释理由」——它的输出是<b>提交物，不是结论</b>。</li>
+      <li>数据没到，判定要盖「不可信」水印（D0）。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>5 分钟验证</h2>
+<pre class="code">pip install -e . pytest &amp;&amp; python -m pytest tests -q    # 期望：82 passed
+python -m inkform.cli gate --verdict advisory            # 期望：allowed=false，退出码 1</pre>
+    <p class="note">跑不通就别信这个项目。</p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>MIT · <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a></p>
+</footer>
+</body>
+</html>
