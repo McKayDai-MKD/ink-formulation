@@ -299,6 +299,24 @@ def validate(
     except Exception:  # never let a property computation break the verdict
         props = {}
 
+    # --- GB 38507-2020 附录A: banned solvents -> hard rule -------------------
+    try:
+        from inkform.engine.banned import find_banned
+
+        by_code = {m.code: m for m in materials}
+        hits = find_banned(by_code, formula)
+        for h in hits:
+            findings.append(Finding(
+                rule_id=f"banned:{h.solvent}",
+                severity="blocker",
+                message=f"{h.material_code} 含有 GB 38507-2020 附录A 禁用溶剂：{h.solvent}",
+                source=h.source,
+            ))
+        if hits:
+            verdict = VERDICT_REJECT
+    except Exception:
+        pass
+
     # --- sourced specs (GB 38507-2020 etc.) -------------------------------
     if specs:
         for sp in specs:
