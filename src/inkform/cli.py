@@ -62,7 +62,23 @@ def main(argv=None) -> int:
     v.add_argument("--json", action="store_true", help="print the full result")
     g = sub.add_parser("gate", help="would this verdict be publishable?")
     g.add_argument("--verdict", required=True)
+
+    imp = sub.add_parser("import", help="stage datasheets (json/csv) and classify")
+    imp.add_argument("path", help="datasheets json or csv")
+    imp.add_argument("--confirm", metavar="WHO", default="", help="confirm new materials as this person")
+
     args = ap.parse_args(argv)
+
+    if args.cmd == "import":
+        from inkform.modules.import_flow import stage_all
+        from inkform.modules.import_loader import load_material_imports
+
+        ds = load_material_imports(args.path)
+        rep = stage_all(ds, [])
+        out = [{"name": s.proposal.name, "decision": s.decision, "reason": s.reason,
+                "fields": s.proposal.fields} for s in rep.staged]
+        print(json.dumps({"staged": out, "count": len(out)}, ensure_ascii=False, indent=2))
+        return 0
 
     if args.cmd == "gate":
         d = decide_publish(args.verdict)
