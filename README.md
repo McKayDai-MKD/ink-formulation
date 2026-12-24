@@ -109,7 +109,7 @@ compose file upstream. Detail: [infra/README.md](infra/README.md).
 |---|---|
 | Workflow → Strapi reads and writes | wired; needs `STRAPI_TOKEN` set after import |
 | Plugin save tools | wired; fail loudly when Strapi rejects a write |
-| Plugin `invoke-calc` → calculator | works and tested, but no node in the workflow calls it |
+| Plugin `invoke-calc` → calculator | wired into the workflow (2026-12-19); its verdict is advisory, not a gate |
 | Rule library (`property-rule`) | schema and two example rule sets; nothing reads it |
 | Run logs | written by the three save tools; nothing reads them |
 
