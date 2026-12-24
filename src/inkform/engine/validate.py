@@ -102,16 +102,29 @@ def _rule_dependency(rule, sol, index, tok):
 
 
 def _rule_quantity(rule, sol, index, tok):
-    """`when` is a tag; its total share of parts must not exceed rule.limit."""
+    """`when` is a tag; its total share of parts must not exceed rule.limit.
+
+    Special case: when is empty -> the *untagged* share (lines whose material
+    carries no tag at all) must not exceed the limit ('untagged materials' rule).
+    """
     tag = _split_pair(rule.when)
     total = sum(l.parts for l in sol.lines)
     if total <= 0:
         return None
-    checked = sum(l.parts for l in sol.lines if _code_key(index, l.material_code) and _material_has_tag(_code_key(index, l.material_code), tag))
+    if tag == "":
+        checked = sum(
+            l.parts
+            for l in sol.lines
+            if _code_key(index, l.material_code)
+            and not (_code_key(index, l.material_code).tags or [])
+        )
+    else:
+        checked = sum(l.parts for l in sol.lines if _code_key(index, l.material_code) and _material_has_tag(_code_key(index, l.material_code), tag))
     pct = checked / total * 100.0
     if rule.limit is not None and pct > rule.limit:
+        label = tag or "未打标签材料"
         return Finding(rule.rule_id, rule.severity,
-                       rule.message or f"{tag} 用量 {pct:.1f}% 超过 {rule.limit}%",
+                       rule.message or f"{label} 用量 {pct:.1f}% 超过 {rule.limit}%",
                        actual=round(pct, 2), limit=rule.limit, source=rule.source)
     return None
 
