@@ -170,8 +170,18 @@ def main(argv=None) -> int:
     if args.cmd == "import":
         from inkform.modules.import_flow import confirm_decision, stage_all
         from inkform.modules.import_loader import load_material_imports
+        from pathlib import Path as _P
+        from inkform.modules.extract import extract_file
 
-        ds = load_material_imports(args.path)
+        p = _P(args.path)
+        if p.suffix.lower() in (".txt", ".md"):
+            # a plain-text datasheet: run the model-free extractor first
+            ex = extract_file(str(p))
+            ds = [ex.to_proposal(source_doc=p.name)]
+            for w in ex.warnings:
+                print(f"extract warning: {w}", file=sys.stderr)
+        else:
+            ds = load_material_imports(args.path)
         catalogue = _load_catalogue(args.catalogue) if args.catalogue else []
         rep = stage_all(ds, catalogue)
         out = [{"name": s.proposal.name, "decision": s.decision, "reason": s.reason,
