@@ -109,3 +109,60 @@ def apply_rule_changes(changes, ruleset, *, by: str = "", reason: str = ""):
     base = ruleset.version.split("+")[0] or "v1"
     ruleset.version = f"{base}+{len(ruleset.history)}"
     return ruleset
+
+
+def run_demo(catalogue_path: str = "data/materials-researched.json",
+             specs_path: str = "data/rules-from-gb38507.json",
+             formula: dict | None = None, *, maturity: str = "D1",
+             print_type: str = "溶剂油墨凹印油墨", substrate: str = "非吸收性") -> dict:
+    """One end-to-end pass over the real REST dispatcher, no LLM involved:
+
+    create a formula -> validate -> blockers -> BOM -> sign -> publish -> explain.
+    Returns the trace (what happened at each step) so it can be printed/shown.
+    """
+    import json
+    from pathlib import Path
+
+    from inkform.api.dispatcher import State, dispatch
+    from inkform.model.rule import Spec
+
+    st = State(materials=load_materials_from_research(catalogue_path), maturity=maturity)
+    raw = json.loads(Path(specs_path).read_text(encoding="utf-8")) if Path(specs_path).exists() else {"specs": []}
+    st.specs = [Spec(metric=s["metric"], max=s.get("max"), min=s.get("min"),
+                     unit=s.get("unit", ""), scope_print_type=s.get("scope_print_type", ""),
+                     scope_substrate=s.get("scope_substrate", ""),
+                     source=s.get("source", ""), rule_version=s.get("rule_version", ""))
+                for s in raw["specs"]]
+
+    if formula is None:
+        formula = {"name": "溶剂型丙烯酸油墨（示例）", "solutions": [{"title": "s", "lines": [
+            {"material_code": "ACR60-BAC", "parts": 60},
+            {"material_code": "BAC", "parts": 25},
+            {"material_code": "TIO2", "parts": 15}]}]}
+    body = {"formula": formula, "maturity": maturity,
+            "print_type": print_type, "substrate": substrate}
+
+    steps = []
+    code, created = dispatch(st, "POST", "/api/formulas", body)
+    fid = created.get("id") if isinstance(created, dict) else ""
+    steps.append({"step": "create_formula", "code": code, "verdict": created.get("verdict"),
+                  "coverage_pct": (created.get("validation") or {}).get("coverage_pct")})
+    code, blockers = dispatch(st, "GET", f"/api/formulas/{fid}/blockers")
+    steps.append({"step": "blockers", "code": code,
+                  "items": [b["code"] for b in blockers.get("blockers", [])]})
+    try:
+        code, bom = dispatch(st, "POST", f"/api/formulas/{fid}/bom", {"who": "demo"})
+        steps.append({"step": "bom", "code": code, "diff": bom.get("diff") if isinstance(bom, dict) else None})
+    except Exception as e:   # a broken formula (e.g. all rejected) returns 400 here
+        steps.append({"step": "bom", "code": 400, "diff": None, "error": type(e).__name__})
+    code, signed = dispatch(st, "POST", f"/api/formulas/{fid}/sign", {"who": "demo-reviewer"})
+    steps.append({"step": "sign", "code": code,
+                  "signatures": signed.get("signatures") if isinstance(signed, dict) else None})
+    code, published = dispatch(st, "POST", f"/api/formulas/{fid}/publish", {"who": "demo-reviewer"})
+    steps.append({"step": "publish", "code": code, "state": published.get("state"),
+                  "reason": published.get("reason")})
+    code, explained = dispatch(st, "GET", f"/api/formulas/{fid}/explain")
+    steps.append({"step": "explain", "code": code,
+                  "lines": (explained.get("lines") or [])[:6] if isinstance(explained, dict) else None})
+    return {"id": fid, "verdict": created.get("verdict") if isinstance(created, dict) else "",
+            "steps": steps, "state": published.get("state") if isinstance(published, dict) else ""}
