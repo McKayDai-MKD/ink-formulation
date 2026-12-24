@@ -30,12 +30,12 @@
 
 ## 3. 流程里的「名义有、实际弱」
 
-- **发布门禁**：引擎侧有（`gate` 只有 pass 能进），CMS 侧的 publish 路由也已加；但**还没跑过真数据**。
-- **实验反馈**：模型/接口在（`feedback`），但没有真实试产数据回流——系统**不会「越用越准」**。
-- **资料导入**：CSV 模板 + staging + 人工确认有；**AI 抽取器**没有（那需要接模型/OCR，属于可选）。
-- **AI 层**：草稿流程还在 Dify；并没有把「AI 建议」那一版做出来。
-- **REST / MCP**：调度器与 11 个工具在，但**没挂到真 HTTP / Dify 上**。
-- **D×G 档位**：`Profile` 有、四张形态有，但**还没在真流程里串起来用**。
+- **发布门禁**：有（`gate` 只有 pass 能进；G0 档位一律 403）；**但还没跑过真工厂的真数据**（只有研究数据）。
+- **实验反馈**：接口在（`/api/experiments`、`/api/feedback`），但没有真实试产数据回流——系统**不会「越用越准」**。
+- **资料导入**：CSV/JSON/文本/**文本层 PDF** + 目录批量 + 人工确认有；**扫描件要 OCR 后端**（`INKFORM_OCR_ENDPOINT`，没配就明说）。
+- **AI 层**：**契约侧完成**（澄清/核对/溯源/纠偏/拒否抑制/版本化）；**真调模型没接**（`INKFORM_LLM_ENDPOINT` 不配 → 503）。
+- **REST / MCP**：60+ 路由 + 11 工具都在，**MCP 挂在真 HTTP 上（`POST /mcp`）**。
+- **D×G 档位**：`Profile` 四档进代码 + `/api/profiles` + publish 按档位拦（G0 403）。
 
 ## 4. AI 的事，说清楚
 
@@ -57,7 +57,7 @@
 
 ```bash
 # ① 核心包测试全绿（不需要模型、不需要服务器）
-python -m pytest tests -q                      # 期望：68 passed
+python -m pytest tests -q                      # 期望：141 passed
 
 # ② 确定性计算能跑，且算不了的会说「算不了」
 python -m inkform.cli validate fixtures/validate-d1.json --maturity D1 \
