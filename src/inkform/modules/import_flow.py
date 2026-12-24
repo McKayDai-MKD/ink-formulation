@@ -34,3 +34,26 @@ def confirm_decision(report: ImportReport, decision: str, *, who: str,
     for st in report.by_decision(decision):
         out.append(confirm(st, who=who, catalog=catalogue))
     return out
+
+
+def load_materials_from_research(path: "str | Path") -> list[Material]:
+    """Build the Material list from data/materials-researched.json.
+
+    These are *researched typical values* (see the file's _sources), not a
+    factory TDS — so the result is a D1 *candidate* catalogue: switching
+    --maturity D1 on it means "I accept these numbers as my baseline".
+    """
+    import json
+    from pathlib import Path
+
+    from inkform.model.material import Material, TdsValue
+
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    out = []
+    for m in raw.get("materials", []):
+        tds = {k: TdsValue(float(v)) for k, v in (m.get("tds") or {}).items()}
+        out.append(Material(code=m["code"], name=m["name"], aliases=m.get("aliases", []),
+                            tags=m.get("tags", []), category=m.get("category", ""),
+                            supplier=m.get("supplier", ""), tds=tds,
+                            tds_doc=str(m.get("tds_note", ""))))
+    return out
