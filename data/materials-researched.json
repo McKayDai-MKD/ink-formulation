@@ -1,0 +1,322 @@
+{
+  "_about": "research-sourced typical values for common ink raw materials (2026-12-24). NOT a TDS database: each value cites where it came from. Replace with the factory's own TDS before D1 use.",
+  "_sources": [
+    "GB 38507-2020 油墨中可挥发性有机化合物(VOCs)含量的限值",
+    "凹版油墨常用溶剂及其参数 (sunkeycn.com/detail5163) — 沸点/比重/溶解度参数",
+    "涂料常用溶剂特性表 (ylcool.com/expert/article/6175) — 密度/沸点",
+    "0663 固体丙烯酸树脂 TDS (gdtljt.cn/solution_acrylic) — 不挥发物 98%, 密度 1.124",
+    "Elvacite® 2008 / 4045 (su-jiao.com) — 密度 1.18",
+    "氯化聚丙烯 CPP (toodudu.com / 协宇化工) — 溶于芳烃及酯类/酮类, 含氯 20–40%",
+    "聚酰胺树脂 酯溶 HJ-788 (toodudu) — 酯溶聚酰胺",
+    "涂多多报价 (2026): 钛白粉金红石 12400–15500 元/吨, 炭黑 16000–35500 元/吨, 聚酰胺 17100–25500 元/吨, CPP 23000–29000 元/吨",
+    "1688/百度 B2B 报价: 二甲苯 ~6 元/kg, 醋酸丁酯 ~7.6 元/kg, PM ~7.9 元/kg, 分散剂 60–148 元/kg, 有机硅消泡剂 ~3 元/kg"
+  ],
+  "materials": [
+    {
+      "code": "XYL",
+      "name": "二甲苯",
+      "aliases": [
+        "混合二甲苯",
+        "Xylene",
+        "XYL"
+      ],
+      "category": "solvent",
+      "tags": [
+        "溶剂",
+        "芳香烃",
+        "VOC"
+      ],
+      "tds": {
+        "density": 0.86,
+        "voc": 1.0,
+        "price": 6.0,
+        "solids": 0.0
+      },
+      "tds_note": "密度 0.86 g/cm³ (百度百科); 价格 6 元/kg (B2B 报价); 溶剂型，VOC 记为 1.0（质量分数）"
+    },
+    {
+      "code": "BAC",
+      "name": "醋酸丁酯",
+      "aliases": [
+        "乙酸丁酯",
+        "乙酸正丁酯",
+        "醋酸正丁酯",
+        "Butyl acetate"
+      ],
+      "category": "solvent",
+      "tags": [
+        "溶剂",
+        "酯类",
+        "VOC"
+      ],
+      "tds": {
+        "density": 0.88,
+        "voc": 1.0,
+        "price": 7.6,
+        "solids": 0.0
+      },
+      "tds_note": "密度 0.8807 (涂料溶剂特性表); 价格 7.6 元/kg (B2B)"
+    },
+    {
+      "code": "PM",
+      "name": "丙二醇甲醚",
+      "aliases": [
+        "PGME",
+        "Propylene glycol methyl ether"
+      ],
+      "category": "solvent",
+      "tags": [
+        "溶剂",
+        "醇醚",
+        "VOC"
+      ],
+      "tds": {
+        "density": 0.92,
+        "voc": 1.0,
+        "price": 7.9,
+        "solids": 0.0
+      },
+      "tds_note": "密度 0.92 (凹版油墨常用溶剂表 PM 0.92); 价格 7.9 元/kg"
+    },
+    {
+      "code": "IPA",
+      "name": "异丙醇",
+      "aliases": [
+        "IPA",
+        "Isopropanol"
+      ],
+      "category": "solvent",
+      "tags": [
+        "溶剂",
+        "醇",
+        "VOC"
+      ],
+      "tds": {
+        "density": 0.786,
+        "voc": 1.0,
+        "price": 8.0,
+        "solids": 0.0
+      },
+      "tds_note": "密度 0.786 (涂料溶剂表)"
+    },
+    {
+      "code": "ACR-S",
+      "name": "固体丙烯酸树脂（0663）",
+      "aliases": [
+        "固体丙烯酸树脂",
+        "0663",
+        "热塑性丙烯酸树脂（固体）"
+      ],
+      "category": "resin",
+      "tags": [
+        "树脂",
+        "丙烯酸",
+        "固体"
+      ],
+      "tds": {
+        "solids": 0.98,
+        "density": 1.124,
+        "voc": 0.02,
+        "price": 20.0
+      },
+      "tds_note": "不挥发物 98%wt、密度 1.124 g/cc@25℃、有机溶剂挥发物 ≤2%wt (0663 TDS); 价格取热塑性丙烯酸树脂约 19–29 元/kg"
+    },
+    {
+      "code": "ACR50",
+      "name": "热塑性丙烯酸树脂（50% 二甲苯溶液）",
+      "aliases": [
+        "热塑性丙烯酸树脂(50%二甲苯溶液)",
+        "ACR50",
+        "Paraloid B-72 溶液"
+      ],
+      "category": "resin",
+      "tags": [
+        "树脂",
+        "丙烯酸",
+        "溶剂型"
+      ],
+      "tds": {
+        "solids": 0.5,
+        "density": 1.05,
+        "voc": 0.5,
+        "price": 25.0
+      },
+      "tds_note": "50% 固含溶液体系（假设 50% 固含 + 50% 二甲苯）; 密度取溶液 1.05（近似值，需以厂家 TDS 为准）"
+    },
+    {
+      "code": "ACR60",
+      "name": "热塑性丙烯酸树脂（60% 二甲苯溶液）",
+      "aliases": [
+        "热塑性丙烯酸树脂(60%二甲苯溶液)",
+        "ACR60"
+      ],
+      "category": "resin",
+      "tags": [
+        "树脂",
+        "丙烯酸",
+        "溶剂型"
+      ],
+      "tds": {
+        "solids": 0.6,
+        "density": 1.05,
+        "voc": 0.4,
+        "price": 25.0
+      },
+      "tds_note": "60% 固含溶液体系; 密度取 1.05（近似，需以 TDS 为准）"
+    },
+    {
+      "code": "CPP",
+      "name": "氯化聚丙烯树脂",
+      "aliases": [
+        "CPP",
+        "氯化聚丙烯",
+        "Chlorinated polypropylene"
+      ],
+      "category": "resin",
+      "tags": [
+        "树脂",
+        "氯化聚丙烯",
+        "聚烯烃"
+      ],
+      "tds": {
+        "solids": 1.0,
+        "density": 1.1,
+        "voc": 0.0,
+        "price": 26.0
+      },
+      "tds_note": "固体树脂; 密度 1.10 为近似值; 价格 20–30 元/kg (协宇化工 / 涂多多 23000–29000 元/吨)"
+    },
+    {
+      "code": "PA",
+      "name": "聚酰胺树脂（酯溶）",
+      "aliases": [
+        "聚酰胺树脂",
+        "醇溶聚酰胺",
+        "酯溶聚酰胺 HJ-788"
+      ],
+      "category": "resin",
+      "tags": [
+        "树脂",
+        "聚酰胺",
+        "溶剂型"
+      ],
+      "tds": {
+        "solids": 1.0,
+        "density": 1.08,
+        "voc": 0.0,
+        "price": 23.0
+      },
+      "tds_note": "固体树脂; 涂多多 聚酰胺 17100–25500 元/吨"
+    },
+    {
+      "code": "TIO2",
+      "name": "金红石型钛白粉",
+      "aliases": [
+        "钛白粉",
+        "二氧化钛",
+        "Titanium dioxide rutile",
+        "TiO2"
+      ],
+      "category": "pigment",
+      "tags": [
+        "颜料",
+        "白色",
+        "遮盖力"
+      ],
+      "tds": {
+        "solids": 1.0,
+        "density": 4.2,
+        "voc": 0.0,
+        "price": 14.5
+      },
+      "tds_note": "密度 4.2 g/cm³（金红石型典型值）; 价格 12400–15500 元/吨"
+    },
+    {
+      "code": "CAB",
+      "name": "炭黑",
+      "aliases": [
+        "色素炭黑",
+        "Carbon black"
+      ],
+      "category": "pigment",
+      "tags": [
+        "颜料",
+        "黑色",
+        "高着色力"
+      ],
+      "tds": {
+        "solids": 1.0,
+        "density": 1.8,
+        "voc": 0.0,
+        "price": 22.0
+      },
+      "tds_note": "密度 1.8（炭黑典型值）; 价格 16000–35500 元/吨"
+    },
+    {
+      "code": "DISP",
+      "name": "润湿分散剂（40% 有效份）",
+      "aliases": [
+        "润湿分散剂（40%有效份）",
+        "分散剂",
+        "Wetting and dispersing additive"
+      ],
+      "category": "additive",
+      "tags": [
+        "助剂",
+        "分散剂",
+        "润湿"
+      ],
+      "tds": {
+        "solids": 0.4,
+        "density": 1.0,
+        "voc": 0.0,
+        "price": 60.0
+      },
+      "tds_note": "40% 有效份（示例）; 价格 60–148 元/kg (B2B 分散剂报价)"
+    },
+    {
+      "code": "DEFO",
+      "name": "有机硅消泡剂（30% 有效份）",
+      "aliases": [
+        "有机硅消泡剂（30%有效份）",
+        "消泡剂",
+        "Silicone defoamer"
+      ],
+      "category": "additive",
+      "tags": [
+        "助剂",
+        "消泡剂",
+        "有机硅"
+      ],
+      "tds": {
+        "solids": 0.3,
+        "density": 1.0,
+        "voc": 0.0,
+        "price": 30.0
+      },
+      "tds_note": "30% 有效份（示例）; 价格取有机硅消泡剂中位 ~30 元/kg（3–160 区间很大）"
+    },
+    {
+      "code": "WATER",
+      "name": "去离子水",
+      "aliases": [
+        "水",
+        "纯水",
+        "Deionised water"
+      ],
+      "category": "solvent",
+      "tags": [
+        "溶剂",
+        "水",
+        "非VOC"
+      ],
+      "tds": {
+        "solids": 0.0,
+        "density": 1.0,
+        "voc": 0.0,
+        "price": 0.01
+      },
+      "tds_note": "水，非 VOC（voc 记 0）"
+    }
+  ]
+}
