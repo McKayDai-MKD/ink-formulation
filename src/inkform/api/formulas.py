@@ -227,6 +227,11 @@ def sign_formula(state: State, store: FormulaStore, fid: str, *, who: str = "") 
 
 def publish_formula(state: State, store: FormulaStore, fid: str, *, who: str = "api") -> tuple[int, dict]:
     """The gate: only a `pass` moves a formula to `published`."""
+    profile = getattr(state, "profile", None)
+    if profile is not None and not profile.can_publish_directly:
+        state.audit.record(who, "formula.publish-refused", f"{fid}: profile {profile.governance} cannot publish")
+        return 403, {"ok": False, "id": fid, "reason": f"profile {profile.data_maturity}/{profile.governance} "
+                                                      "says nothing may be published"}
     rec = store.get(fid)
     if rec is None:
         return 404, {"error": "formula not found", "id": fid}
@@ -247,6 +252,9 @@ def publish_formula(state: State, store: FormulaStore, fid: str, *, who: str = "
             return 409, {"ok": False, "reason": str(e)}
 
     d = decide_publish(rec.verdict)
+    if rec.verdict == "warn" and rec.signatures and getattr(state, "profile", None) is not None:
+        # a reviewed warn: a named human signed it -> allowed through
+        d = type(d)(True, f"warn approved by {', '.join(rec.signatures)}", "published")
     if not d.allowed:
         state.audit.record(who, "formula.publish-refused", f"{fid}: {d.reason}")
         return 422, {"ok": False, "id": fid, "verdict": rec.verdict, "reason": d.reason,
