@@ -30,6 +30,8 @@ class ImportProposal:
     source_page: str = ""
     # confidence per field: {"solids": 0.93} — an extractor should fill this
     confidence: dict = field(default_factory=dict)
+    evidence: str = ""                 # A-02/L-06: original file name kept (no file, name only)
+    evidence_hash: str = ""            # A-02/L-06: sha256 of the original file if archived
 
 
 @dataclass
@@ -92,7 +94,8 @@ def confirm(staging: ImportStaging, *, who: str, catalog: list[Material]) -> Mat
     if existing is None:
         from inkform.model.material import TdsValue
 
-        tds = {k: TdsValue(float(v), source_page=staging.proposal.source_page)
+        tds = {k: TdsValue(float(v), source_page=staging.proposal.source_page,
+                           audited_by=who, audited_at=_now())
                for k, v in staging.proposal.fields.items()}
         code = (staging.proposal.code or "").strip() or _suggest_code(staging.proposal.name, catalog)
         m = Material(code=code,
@@ -100,7 +103,9 @@ def confirm(staging: ImportStaging, *, who: str, catalog: list[Material]) -> Mat
                      supplier=staging.proposal.supplier,
                      tds=tds,
                      tds_doc=staging.proposal.source_doc,
-                     tds_version=staging.proposal.source_doc or "imported")
+                     tds_version=staging.proposal.source_doc or "imported",
+                     evidence=staging.proposal.evidence or "",
+                     evidence_hash=staging.proposal.evidence_hash or "")
         catalog.append(m)
         staging.status = "confirmed"
         staging.confirmed_by = who
@@ -112,11 +117,19 @@ def confirm(staging: ImportStaging, *, who: str, catalog: list[Material]) -> Mat
     from inkform.model.material import TdsValue
 
     for k, v in staging.proposal.fields.items():
-        existing.tds[k] = TdsValue(float(v), source_page=staging.proposal.source_page)
+        existing.tds[k] = TdsValue(float(v), source_page=staging.proposal.source_page,
+                                   audited_by=who, audited_at=_now())
+        existing.evidence = staging.proposal.evidence or existing.evidence
+        existing.evidence_hash = staging.proposal.evidence_hash or existing.evidence_hash
     existing.tds_version = (existing.tds_version or "imported") + "+" + (staging.proposal.source_doc or "import")
     staging.status = "confirmed"
     staging.confirmed_by = who
     return existing
+
+
+def _now() -> str:
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def _suggest_code(name: str, catalog: list[Material]) -> str:
