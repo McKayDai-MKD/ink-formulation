@@ -129,7 +129,14 @@ def blocking_items(state: State, rec: FormulaRecord, body: dict | None = None) -
         findings=[Finding(**f) for f in val.get("findings", [])],
         snapshot=val.get("snapshot", {}),
     )
-    bom = _bom_from_body(body, formula) or (Bom(**rec.bom) if rec.bom else None)
+    bom = _bom_from_body(body, formula)
+    if bom is None and rec.bom:
+        # rec.bom is a dict of plain dicts (as returned by /bom) — rebuild objects
+        from inkform.model.bom import BomLine
+        bom = Bom(product=rec.bom.get("product", ""),
+                  version=str(rec.bom.get("version", "1")),
+                  lines=[BomLine(**l) if isinstance(l, dict) else l
+                         for l in rec.bom.get("lines", [])])
     has_bom = bom is not None
     diff = []
     if bom is not None and formula.solutions:
