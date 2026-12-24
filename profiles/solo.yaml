@@ -1,0 +1,5 @@
+# 试用档：示例数据 + 一个人 —— 每条判定都盖「不可信」水印
+data_maturity: D0
+governance: G0
+modules:
+  mod-import: false
