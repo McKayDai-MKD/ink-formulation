@@ -14,8 +14,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from inkform.api.dispatcher import State
+from inkform.engine.blockers import checklist as make_checklist
 from inkform.engine.validate import validate
 from inkform.gate.gate import AuditLog, decide_publish, transition
+from inkform.model.bom import Bom, bom_from_solution, diff as bom_diff
 from inkform.model.formula import Formula, FormulaLine, FormulaSolution
 
 
@@ -27,6 +29,9 @@ class FormulaRecord:
     verdict: str = ""
     validation: dict = field(default_factory=dict)
     versions: list = field(default_factory=list)
+    formula: dict = field(default_factory=dict)      # the last submitted body
+    bom: dict = field(default_factory=dict)          # optional BOM (B-04)
+    signatures: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -56,41 +61,98 @@ def _formula_from_body(body: dict) -> Formula:
         solutions=[
             FormulaSolution(
                 title=s.get("title", ""),
-                lines=[FormulaLine(material_code=l["material_code"], parts=l["parts"])
-                       for l in s.get("lines", [])],
+                lines=[FormulaLine(
+                    material_code=l["material_code"], parts=l["parts"],
+                    stage=l.get("stage", ""),
+                    range_min=l.get("range_min"), range_max=l.get("range_max"),
+                ) for l in s.get("lines", [])],
             )
             for s in sols
         ],
     )
 
 
-def create_formula(state: State, store: FormulaStore, body: dict, *, who: str = "api") -> FormulaRecord:
-    """Validate + store a new formula. The verdict is computed here, not taken from the body."""
+def _bom_from_body(body: dict, formula: Formula) -> Bom | None:
+    raw = body.get("bom")
+    if raw:
+        from inkform.model.bom import BomLine
+
+        return Bom(product=raw.get("product", formula.name),
+                   version=str(raw.get("version", "1")),
+                   lines=[BomLine(material_code=l["material_code"],
+                                  qty_per_unit=l.get("qty_per_unit", 0.0),
+                                  unit=l.get("unit", "kg")) for l in raw.get("lines", [])])
+    return None
+
+
+def _validate_body(state: State, body: dict):
     formula = _formula_from_body(body)
+    coll = getattr(state, "corrections", None)
     res = validate(
         formula,
         state.materials,
         ruleset=state.ruleset,
-        specs=body.get("specs"),
+        specs=body.get("specs") if body.get("specs") is not None else state.specs,
         print_type=body.get("print_type", ""),
         substrate=body.get("substrate", ""),
         data_maturity=body.get("maturity", state.maturity),
         coverage_threshold=body.get("coverage_threshold", 60.0),
+        corrections=coll,
     )
+    return formula, res
+
+
+def _result_dict(res) -> dict:
+    return {
+        "verdict": res.verdict,
+        "coverage_pct": res.coverage_pct,
+        "unverified": res.unverified,
+        "findings": [f.__dict__ for f in res.findings],
+        "snapshot": res.snapshot,
+        "properties": res.properties,
+    }
+
+
+def blocking_items(state: State, rec: FormulaRecord, body: dict | None = None) -> list[dict]:
+    """E-02: what still blocks publishing this record."""
+    body = body or rec.formula or {}
+    formula = _formula_from_body(body)
+    val = rec.validation or {}
+    from inkform.model.rule import Finding, ValidationResult
+
+    vr = ValidationResult(
+        verdict=val.get("verdict", rec.verdict),
+        coverage_pct=val.get("coverage_pct", 0.0),
+        unverified=val.get("unverified", []),
+        findings=[Finding(**f) for f in val.get("findings", [])],
+        snapshot=val.get("snapshot", {}),
+    )
+    bom = _bom_from_body(body, formula) or (Bom(**rec.bom) if rec.bom else None)
+    has_bom = bom is not None
+    diff = []
+    if bom is not None and formula.solutions:
+        diff = bom_diff(formula.solutions[0], bom)
+    items = make_checklist(
+        val.get("verdict", rec.verdict), vr,
+        coverage_threshold=body.get("coverage_threshold", 60.0),
+        has_bom=has_bom, bom_diff=diff,
+        signatures=rec.signatures,
+        require_signature=bool(body.get("require_signature", False)),
+    )
+    return [{"code": i.code, "message": i.message, "fix": i.fix} for i in items]
+
+
+def create_formula(state: State, store: FormulaStore, body: dict, *, who: str = "api") -> FormulaRecord:
+    """Validate + store a new formula. The verdict is computed here, not taken from the body."""
+    formula, res = _validate_body(state, body)
     rec = FormulaRecord(
         id=store.next_id(),
         name=formula.name,
         state="validating",
         verdict=res.verdict,
-        validation={
-            "verdict": res.verdict,
-            "coverage_pct": res.coverage_pct,
-            "unverified": res.unverified,
-            "findings": [f.__dict__ for f in res.findings],
-            "snapshot": res.snapshot,
-            "properties": res.properties,
-        },
+        validation=_result_dict(res),
         versions=[{"n": 1, "verdict": res.verdict}],
+        formula=body,
     )
     store.records[rec.id] = rec
     state.audit.record(who, "formula.create", f"{rec.id} verdict={res.verdict}")
@@ -100,34 +162,31 @@ def create_formula(state: State, store: FormulaStore, body: dict, *, who: str = 
 def validate_formula(state: State, store: FormulaStore, body: dict, *, who: str = "api",
                      fid: str = "") -> tuple[int, dict]:
     """Validate a formula; if `fid` is given, re-validate that record in place."""
-    formula = _formula_from_body(body)
-    res = validate(
-        formula,
-        state.materials,
-        ruleset=state.ruleset,
-        specs=body.get("specs"),
-        print_type=body.get("print_type", ""),
-        substrate=body.get("substrate", ""),
-        data_maturity=body.get("maturity", state.maturity),
-        coverage_threshold=body.get("coverage_threshold", 60.0),
-    )
-    out = {
-        "verdict": res.verdict,
-        "coverage_pct": res.coverage_pct,
-        "unverified": res.unverified,
-        "findings": [f.__dict__ for f in res.findings],
-        "snapshot": res.snapshot,
-        "properties": res.properties,
-    }
+    formula, res = _validate_body(state, body)
+    out = _result_dict(res)
     if fid:
         rec = store.get(fid)
         if rec is None:
             return 404, {"error": "formula not found", "id": fid}
         rec.verdict = res.verdict
         rec.validation = out
+        rec.formula = body
         rec.versions.append({"n": len(rec.versions) + 1, "verdict": res.verdict})
         state.audit.record(who, "formula.validate", f"{fid} verdict={res.verdict}")
     return 200, out
+
+
+def sign_formula(state: State, store: FormulaStore, fid: str, *, who: str = "") -> tuple[int, dict]:
+    """Add a human signature (E-02/E-04: review needs a named approver)."""
+    if not who:
+        return 400, {"ok": False, "reason": "signature needs a name"}
+    rec = store.get(fid)
+    if rec is None:
+        return 404, {"error": "formula not found", "id": fid}
+    if who not in rec.signatures:
+        rec.signatures.append(who)
+    state.audit.record(who, "formula.sign", fid)
+    return 200, {"ok": True, "id": fid, "signatures": list(rec.signatures)}
 
 
 def publish_formula(state: State, store: FormulaStore, fid: str, *, who: str = "api") -> tuple[int, dict]:
@@ -139,7 +198,6 @@ def publish_formula(state: State, store: FormulaStore, fid: str, *, who: str = "
         return 200, {"ok": True, "id": fid, "state": "published"}
 
     if rec.state in ("draft",):
-        # a draft goes through the chain; we jump it to reviewing only via transition
         try:
             rec.state = transition(rec.state, "designing", who=who, log=state.audit)
             rec.state = transition(rec.state, "validating", who=who, log=state.audit)
@@ -155,7 +213,8 @@ def publish_formula(state: State, store: FormulaStore, fid: str, *, who: str = "
     d = decide_publish(rec.verdict)
     if not d.allowed:
         state.audit.record(who, "formula.publish-refused", f"{fid}: {d.reason}")
-        return 422, {"ok": False, "id": fid, "verdict": rec.verdict, "reason": d.reason}
+        return 422, {"ok": False, "id": fid, "verdict": rec.verdict, "reason": d.reason,
+                     "blockers": blocking_items(state, rec)}
     rec.state = transition(rec.state, "published", who=who, log=state.audit)
     state.audit.record(who, "formula.publish", fid)
     return 200, {"ok": True, "id": fid, "state": rec.state, "verdict": rec.verdict}
