@@ -283,12 +283,26 @@ def validate(
             )
         )
 
+    # --- deterministic properties (solids / density / voc / cost) ---------
+    props: dict = {}
+    try:
+        from inkform.engine.compute import compute_properties
+
+        by_code = {m.code: m for m in materials}
+        props = compute_properties(formula, by_code)
+        for item in props.get("cannot_compute", []):
+            if item["metric"] != "*" and item["metric"].startswith("line["):
+                unverified.append(item)
+    except Exception:  # never let a property computation break the verdict
+        props = {}
+
     return ValidationResult(
         verdict=verdict,
         coverage_pct=coverage,
         unverified=unverified,
         findings=findings,
         snapshot=_snapshot(formula, rules_version, data_maturity),
+        properties=props,
     )
 
 
