@@ -19,13 +19,14 @@
 
 ## 现在能跑
 
-- **核心包 `src/inkform`（P0+P1+P2，59 个测试）**：
+- **核心包 `src/inkform`（P0+P1+P2，63 个测试）**：
   - `model/`：料号（别名归一：全角半角 / 空格 / 括号全折平）、配方（行强制 `material_code`）、规则（6 类，带来源与版本）
   - `engine/validate.py`：`verdict / coverage_pct / unverified / snapshot` 四件套；六类规则被真读；无来源的规则不投票、只进「未校验」；**D0 必带 `unverified_demo`**；覆盖率 < 阈值 → 降 `advisory`
   - `gate/`：**只有 `pass` 能进正式历史**（`advisory`、`warn`、`reject` 一律拒）；状态机（草稿→设计中→验证中→评审中→已发布→已冻结→已退役）；**只增不改的审计日志**
   - `cli.py`：`inkform validate fixtures/sample.json` / `inkform gate --verdict advisory` —— 一条命令出判定，全程不碰模型
   - `compute.py`：从 TDS 算固含 / 密度 / VOC（g/L 与 **质量分数 %** 两种）/ 成本；缺的报「算不了」不猜；`reduce_solvent` 达不到就报地板值
   - **GB 38507-2020 的 19 条 VOC 限值已接进 `validate()`**（`data/rules-from-gb38507.json`，全部带 source）：有来源的规格会投票——VOC 超限 → `reject`；无来源 / 范围不明 → 只进「未校验」
+  - **GB 38507-2020 附录A 禁用溶剂是硬规则**（`engine/banned.py`）：配方里出现**二甲苯 / 甲苯**等禁用溶剂 → 直接 `reject`（精确匹配，不会因为树脂名字带"二甲苯溶液"误伤）
   - `model/rule_load.py`：**把 Strapi 的 `property-rule` 记录加载成规则集**（六类规则）；无 source 的规则不投票
   - `model/match.py`（别名 + 人工纠偏）、`model/importing.py`（导入暂存，人工确认才入档）、`model/feedback.py`（反馈指向真实料号/规则）、`model/experiment.py`（检测对照规格）
   - `profiles/profile.py`：**D×G 档位**（D0∧G0 → watermark + 不能发布；D1∧G1 → 可发布）
