@@ -1,5 +1,9 @@
 # ink-formulation
 
+> **现在是什么状态、下一步做什么** → [docs/STATUS.md](docs/STATUS.md)
+> **分档与模块（D×G）** → [docs/MODULES.md](docs/MODULES.md)
+> **路线图与逐模块诚实标注** → [docs/ROADMAP.md](docs/ROADMAP.md)
+
 An ink formulation assistant that was built end to end but never put into service:
 a raw-material catalogue in Strapi, a Dify workflow that drafts two formulas from a
 one-line requirement, a calculation service that checks a formula's numbers, and a
