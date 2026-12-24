@@ -85,3 +85,27 @@ def stage_and_confirm(report: ImportReport, *, who: str, catalogue: list[Materia
                     st.reason = "mapped by correction"
         out.append(confirm(st, who=who, catalog=catalogue))
     return out
+
+
+def apply_rule_changes(changes, ruleset, *, by: str = "", reason: str = ""):
+    """B-02: apply human rule edits, bump the version, keep the change history.
+
+    `ruleset` is mutated in place: `ruleset.version` gets a `+by` suffix and
+    each edit is appended to `ruleset.history` (old/new/reason).
+    """
+    if not by:
+        raise ValueError("rule changes need a named person")
+    from inkform.model.rule import RuleChange
+
+    if not hasattr(ruleset, "history") or ruleset.history is None:
+        ruleset.history = []
+    for rule_id, new_rule in changes:
+        old = next((r for r in ruleset.rules if r.rule_id == rule_id), None)
+        if old is None:
+            raise ValueError(f"unknown rule {rule_id}")
+        ruleset.rules[ruleset.rules.index(old)] = new_rule
+        ruleset.history.append(RuleChange(rule_id=rule_id, old=str(old), new=str(new_rule),
+                                          by=by, reason=reason))
+    base = ruleset.version.split("+")[0] or "v1"
+    ruleset.version = f"{base}+{len(ruleset.history)}"
+    return ruleset
