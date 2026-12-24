@@ -6,6 +6,9 @@
 > **架构（四层五铁律）** → [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 > **做不到什么** → [docs/LIMITS.md](docs/LIMITS.md)
 > **什么叫「做完了」** → [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
+> **厂家资料导入** → [docs/IMPORT.md](docs/IMPORT.md)
+> **MCP / REST 调用** → [docs/MCP.md](docs/MCP.md)
+> **从 D0 走到 D1** → [docs/guides/from-d0-to-d1.md](docs/guides/from-d0-to-d1.md)
 
 **这个项目不是 AI 产品，是配方系统的地基。** AI 只提建议，判定来自规则和计算。
 
