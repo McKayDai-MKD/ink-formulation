@@ -19,7 +19,7 @@ import hashlib
 import json
 
 from inkform.model.formula import Formula
-from inkform.model.material import Material, build_index, resolve
+from inkform.model.material import Material, build_index, normalize_name, resolve
 from inkform.model.rule import Finding, RuleSet, Spec, ValidationResult
 
 ENGINE_VERSION = "0.2.0"
@@ -186,6 +186,8 @@ def validate(
     data_maturity: str = "D0",
     coverage_threshold: float = 60.0,
     rules_version: str = "",
+    inputs: dict | None = None,
+    corrections=None,
 ) -> ValidationResult:
     """Validate one formula solution against the material catalogue + ruleset.
 
@@ -200,7 +202,7 @@ def validate(
             verdict=VERDICT_ADVISORY,
             coverage_pct=0.0,
             unverified=[{"metric": "*", "reason": "no formula solution to check"}],
-            snapshot=_snapshot(formula, rules_version, data_maturity),
+            snapshot=_snapshot(formula, rules_version, data_maturity, inputs),
         )
 
     solution = formula.solutions[0]
@@ -212,6 +214,12 @@ def validate(
 
     for line in solution.lines:
         mat = _resolve(line, index)
+        if mat is None and corrections is not None:
+            # an out-of-use code may be a retired material; a correction can
+            # re-map a human/AI spelling to an existing code
+            c = corrections.look(line.material_code)
+            if c is not None:
+                mat = index.get(normalize_name(c.code)) or index.get(c.code)
         if mat is None or not mat.is_active:
             unknown_parts += line.parts
             unknown_names.append(line.material_code)
@@ -375,15 +383,18 @@ def validate(
         coverage_pct=coverage,
         unverified=unverified,
         findings=findings,
-        snapshot=_snapshot(formula, rules_version, data_maturity),
+        snapshot=_snapshot(formula, rules_version, data_maturity, inputs),
         properties=props,
     )
 
 
-def _snapshot(formula: Formula, rules_version: str, data_maturity: str) -> dict:
-    return {
+def _snapshot(formula: Formula, rules_version: str, data_maturity: str, inputs: dict | None = None) -> dict:
+    snap = {
         "input_hash": _input_hash(formula),
         "rules_version": rules_version,
         "engine_version": ENGINE_VERSION,
         "unverified_demo": data_maturity == "D0",
     }
+    if inputs is not None:
+        snap["inputs"] = inputs
+    return snap
