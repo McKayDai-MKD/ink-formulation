@@ -107,6 +107,31 @@ def _specs_for(specs: list, ink_type: str) -> list:
     return out
 
 
+
+
+def _serve_mcp(args) -> int:
+    """`inkform mcp-serve` — run the MCP HTTP endpoint on 127.0.0.1."""
+    from inkform.api.dispatcher import State
+    from inkform.mcp.http import serve
+
+    state = State()
+    if args.catalogue:
+        state.materials = _load_catalogue(args.catalogue)
+    elif args.research:
+        from inkform.modules.import_flow import load_materials_from_research
+        state.materials = load_materials_from_research(args.research)
+
+    srv = serve(state, args.host, args.port, allow_write=args.allow_write, token=args.token)
+    print(f"MCP server: http://{args.host}:{args.port}/mcp  (POST json; allow_write={args.allow_write})")
+    try:
+        import time
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        srv.shutdown()
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="inkform")
     sub = ap.add_subparsers(dest="cmd")
@@ -122,6 +147,14 @@ def main(argv=None) -> int:
     g = sub.add_parser("gate", help="would this verdict be publishable?")
     g.add_argument("--verdict", required=True)
 
+    ms = sub.add_parser("mcp-serve", help="serve the MCP HTTP endpoint (POST /mcp)")
+    ms.add_argument("--host", default="127.0.0.1")
+    ms.add_argument("--port", type=int, default=8799)
+    ms.add_argument("--allow-write", action="store_true")
+    ms.add_argument("--token", default="")
+    ms.add_argument("--catalogue", default="", help="catalogue json to serve")
+    ms.add_argument("--research", default="", help="materials-researched.json to serve")
+
     imp = sub.add_parser("import", help="stage datasheets (json/csv) and classify")
     imp.add_argument("path", help="datasheets json or csv")
     imp.add_argument("--catalogue", metavar="JSON", default="", help="catalogue file to classify against / write to")
@@ -130,6 +163,9 @@ def main(argv=None) -> int:
                      help="which decisions to confirm (default new)")
 
     args = ap.parse_args(argv)
+
+    if args.cmd == "mcp-serve":
+        return _serve_mcp(args)
 
     if args.cmd == "import":
         from inkform.modules.import_flow import confirm_decision, stage_all
