@@ -188,6 +188,7 @@ def validate(
     rules_version: str = "",
     inputs: dict | None = None,
     corrections=None,
+    dictionary=None,
 ) -> ValidationResult:
     """Validate one formula solution against the material catalogue + ruleset.
 
@@ -293,6 +294,18 @@ def validate(
                 limit=coverage_threshold,
             )
         )
+
+    # --- dictionaries (A-05): a tag outside the vocabulary is a warning -----
+    if dictionary is not None:
+        for m in materials:
+            for t in (m.tags or []):
+                if not dictionary.has(t):
+                    findings.append(Finding(
+                        rule_id=f"dict.tag:{t}", severity="warning",
+                        message=f"标签 {t!r} 不在标签字典里（{m.code}）",
+                        source="dictionary:tags"))
+                    if verdict == VERDICT_PASS:
+                        verdict = VERDICT_WARN
 
     # --- deterministic properties (solids / density / voc / cost) ---------
     props: dict = {}
