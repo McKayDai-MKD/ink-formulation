@@ -1,3 +1,3 @@
-name,supplier,solids,density,voc,price,source_doc,source_page
-热塑性丙烯酸树脂（60% 乙酸丁酯溶液）,某树脂厂,0.60,1.02,0.40,25,CSV-TDS-2026.pdf,p1
-水性丙烯酸乳液（固含 45%）,某乳液厂,0.45,1.05,0.01,18,CSV-TDS-2026.pdf,p2
+code,name,supplier,solids,density,voc,price,source_doc,source_page
+ACR60BAC,热塑性丙烯酸树脂（60% 乙酸丁酯溶液）,某树脂厂,0.60,1.02,0.40,25,CSV-TDS-2026.pdf,p1
+WAE45,水性丙烯酸乳液（固含 45%）,某乳液厂,0.45,1.05,0.01,18,CSV-TDS-2026.pdf,p2
