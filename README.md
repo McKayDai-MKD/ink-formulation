@@ -4,6 +4,7 @@
 > **分档与模块（D×G）** → [docs/MODULES.md](docs/MODULES.md)
 > **路线图与逐模块诚实标注** → [docs/ROADMAP.md](docs/ROADMAP.md)
 > **架构（四层五铁律）** → [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+> **架构细图（每层完成项/缺失项）** → [docs/ARCHITECTURE-DETAIL.md](docs/ARCHITECTURE-DETAIL.md)
 > **做不到什么** → [docs/LIMITS.md](docs/LIMITS.md)
 > **什么叫「做完了」** → [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
 > **厂家资料导入** → [docs/IMPORT.md](docs/IMPORT.md)
