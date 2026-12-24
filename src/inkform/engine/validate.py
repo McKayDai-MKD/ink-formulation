@@ -328,10 +328,23 @@ def validate(
             # scope: only limits that apply to this formula's print type / substrate
             if sp.scope_print_type and print_type and sp.scope_print_type not in print_type:
                 continue
+            # a 水性 spec must not apply to a 溶剂 ink (and vice versa)
+            if "水性" in sp.source and "溶剂" in print_type:
+                continue
+            if "溶剂油墨" in sp.source and "水性" in print_type:
+                continue
             if sp.scope_print_type and not print_type:
                 unverified.append({"metric": "spec_scope_unclear",
                                    "reason": f"spec {sp.metric} needs print_type to apply (got none)"})
                 continue
+            # substrate scope: only apply if the caller declared the substrate
+            if sp.scope_substrate:
+                if substrate and sp.scope_substrate not in substrate:
+                    continue
+                if not substrate:
+                    unverified.append({"metric": "spec_scope_unclear",
+                                       "reason": f"spec {sp.metric} needs substrate to apply (got none)"})
+                    continue
             val = props.get(sp.metric)
             if val is None:
                 unverified.append({"metric": sp.metric,
