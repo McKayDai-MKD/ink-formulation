@@ -29,7 +29,7 @@
     <p class="kicker">开源的油墨配方系统 · 地基阶段</p>
     <h1>不是 AI 产品，<br>是配方系统的地基。</h1>
     <p class="lead">料号档案 → 配方对象 → 规则与计算 → 实验反馈。AI 只提建议，判定来自规则和计算——<b>关掉 AI，判决照样能跑。</b></p>
-    <p class="wip">⚠️ 当前档位 <b>D0 × G0（试用档）</b> · <b>进行中</b>：核心包 108 个测试 / 50 个文件 + 冒烟命令已起（料号模型、规则引擎、判定门禁、审计、API、MCP、分档），
+    <p class="wip">⚠️ 当前档位 <b>D0 × G0（试用档）</b> · <b>进行中</b>：核心包 116 个测试 / 52 个文件 + 冒烟命令已起（料号模型、规则引擎、判定门禁、审计、API、MCP、分档），
        但真实数据没接、D1×G1 还没达成。<b>不可用于生产。</b></p>
   </section>
 
@@ -47,7 +47,7 @@
           <li>导入：CSV 模板 / JSON / TDS 文本 → 暂存 → 人工确认（<code>--confirm 人名</code>）</li>
           <li>REST 调度器 + <b>11 个 MCP 工具</b>（HTTP <code>POST /mcp</code>，读写分离、写要授权、调用进审计）</li>
           <li>D×G 分档机制（profile 装载器）</li>
-          <li>108 个测试（单元 + 契约 + 不变量）+ 可复现命令</li>
+          <li>116 个测试（单元 + 契约 + 不变量）+ 可复现命令</li>
         </ul>
       </div>
       <div class="col no">
@@ -113,7 +113,7 @@ AI 层（可拔掉）：只提建议、给解释；它给的原料名必须回�
   <section id="verify">
     <h2>5 分钟验证</h2>
 <pre class="code"># ① 测试（不需要模型、不需要服务器）
-pip install -e . pytest &amp;&amp; python -m pytest tests -q    # 期望：108 passed
+pip install -e . pytest &amp;&amp; python -m pytest tests -q    # 期望：116 passed
 
 # ② 冒烟：示例数据 → 不可信（D0 水印）
 python -m inkform.cli validate fixtures/sample.json
