@@ -1,0 +1,36 @@
+{
+  "_note": "示例：把你们的内控标准照这个形状填进来，rules 就带 source、能投票。删掉 _note / _example 字段即可用。",
+  "rules_version": "Q/EXAMPLE-2026",
+  "rules": [
+    {
+      "rule_id": "ENT-VOC-01",
+      "kind": "quantity",
+      "when": "树脂",
+      "then": "",
+      "limit": 40.0,
+      "severity": "warning",
+      "message": "树脂用量占比超过 40%（企标内控）",
+      "source": "企标 Q/EXAMPLE-2026 §4.2"
+    },
+    {
+      "rule_id": "ENT-DEP-01",
+      "kind": "dependency",
+      "when": "颜料",
+      "then": "助剂",
+      "severity": "warning",
+      "message": "用了颜料就必须配助剂（企标内控）",
+      "source": "企标 Q/EXAMPLE-2026 §4.3"
+    }
+  ],
+  "specs": [
+    {
+      "metric": "voc_pct",
+      "max": 45.0,
+      "unit": "%",
+      "scope_print_type": "凹印油墨",
+      "scope_substrate": "非吸收性",
+      "source": "企标 Q/EXAMPLE-2026 §5.1（比国标 75 更严的内控）",
+      "rule_version": "Q/EXAMPLE-2026"
+    }
+  ]
+}
