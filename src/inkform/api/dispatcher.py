@@ -22,6 +22,15 @@ class State:
     ruleset: RuleSet = field(default_factory=RuleSet)
     audit: AuditLog = field(default_factory=AuditLog)
     maturity: str = "D0"
+    specs: list = field(default_factory=list)          # sourced Spec objects (GB 38507 …)
+    _formulas: object = None                           # FormulaStore, set lazily
+
+    @property
+    def formulas(self):
+        if self._formulas is None:
+            from inkform.api.formulas import FormulaStore
+            self._formulas = FormulaStore()
+        return self._formulas
 
 
 def _mat_json(m: Material) -> dict:
@@ -80,6 +89,36 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
 
     if method == "GET" and path == "/api/audit":
         return 200, {"data": [e.__dict__ for e in state.audit.events()]}
+
+    # --- formulas: the gate lives on THIS path ----------------------------
+    if method == "POST" and path == "/api/formulas":
+        from inkform.api.formulas import create_formula
+        rec = create_formula(state, state.formulas, body, who=str(body.get("who", "api")))
+        return 200, {"id": rec.id, "state": rec.state, "verdict": rec.verdict,
+                     "validation": rec.validation}
+
+    if method == "GET" and path == "/api/formulas":
+        return 200, {"data": [{"id": r.id, "name": r.name, "state": r.state,
+                               "verdict": r.verdict} for r in state.formulas.list()]}
+
+    if method == "GET" and path.startswith("/api/formulas/"):
+        fid = path.split("/api/formulas/", 1)[1].strip("/")
+        rec = state.formulas.get(fid)
+        if rec is None:
+            return 404, {"error": "formula not found", "id": fid}
+        return 200, {"id": rec.id, "name": rec.name, "state": rec.state,
+                     "verdict": rec.verdict, "validation": rec.validation,
+                     "versions": rec.versions}
+
+    if method == "POST" and path.startswith("/api/formulas/") and path.endswith("/publish"):
+        from inkform.api.formulas import publish_formula
+        fid = path.split("/api/formulas/", 1)[1].rsplit("/publish", 1)[0].strip("/")
+        return publish_formula(state, state.formulas, fid, who=str(body.get("who", "api")))
+
+    if method == "POST" and path.startswith("/api/formulas/") and path.endswith("/validate"):
+        from inkform.api.formulas import validate_formula
+        fid = path.split("/api/formulas/", 1)[1].rsplit("/validate", 1)[0].strip("/")
+        return validate_formula(state, state.formulas, body, who=str(body.get("who", "api")), fid=fid)
 
     if method == "POST" and path == "/api/validate":
         fdata = body.get("formula") or {}
