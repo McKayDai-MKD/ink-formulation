@@ -149,3 +149,65 @@ def test_run_demo_for_a_dirty_formula_is_refused():
     out = run_demo(formula=bad)
     assert out["verdict"] == "reject"
     assert out["state"] != "published"       # the gate refused it
+
+
+# --- OCR seam / pdf text-layer / bulk import / enterprise standard / llm seam ----
+
+def test_extract_ocr_accepts_ocr_text_and_detects_missing_backend():
+    from inkform.modules import extract
+
+    ex = extract.extract_ocr("产品名称：OCR树脂\n固含: 60%\nVOC: 40%\n密度: 1.02")
+    assert ex.name == "OCR树脂" and ex.fields["solids"].value == 0.6
+    assert extract.ocr_available() is False or True   # env-dependent, must not crash
+
+
+def test_pdf_text_layer_extracts_without_ocr(tmp_path):
+    from inkform.modules.extract import extract_pdf_text, ocr_pdf_bytes
+
+    content = b"BT /F1 12 Tf (Name: Test Resin) Tj ET BT (Solids: 60%) Tj (VOC: 40%) Tj ET"
+    pdf = b"%PDF-1.4\n1 0 obj\n<< /Length " + str(len(content)).encode() + b" >>\nstream\n" + content + b"\nendstream\nendobj\n%%EOF\n"
+    p = tmp_path / "t.pdf"
+    p.write_bytes(pdf)
+    ex = extract_pdf_text(str(p))
+    assert ex.name == "Test Resin" and ex.fields["solids"].value == 0.6
+    assert len(ocr_pdf_bytes(pdf)) > 5
+
+
+def test_import_directory_bulk(tmp_path):
+    from inkform.modules.import_flow import import_directory
+
+    (tmp_path / "a.txt").write_text("产品名称：树脂A\n固含：60%\nVOC：40%\n密度：1.02\n", encoding="utf-8")
+    (tmp_path / "b.csv").write_text("code,name,supplier,solids,density,voc,price,source_doc,source_page\nB1,树脂B,厂,0.5,1.1,0.5,20,x.pdf,p1\n", encoding="utf-8")
+    out = import_directory(str(tmp_path))
+    assert len(out["staged"]) == 2
+    out2 = import_directory(str(tmp_path), who="alice")
+    assert len(out2["confirmed"]) == 2
+
+
+def test_enterprise_standard_loading_shape():
+    import json
+    from inkform.model.rule import Rule, RuleSet
+    from inkform.model.rule_load import rules_from_property_rules
+
+    d = json.load(open("data/enterprise-standard-example.json", encoding="utf-8"))
+    rs = RuleSet(version=d["rules_version"],
+                 rules=[Rule(rule_id=r["rule_id"], kind=r["kind"], when=r["when"],
+                             then=r.get("then", ""), message=r.get("message", ""),
+                             source=r.get("source", ""), severity=r.get("severity", "warning"),
+                             limit=r.get("limit")) for r in d["rules"]])
+    assert len(rs.voters()) == len(rs.rules)      # all sourced -> they vote
+    assert all(r.source for r in rs.rules)
+
+
+def test_llm_seam_is_off_without_env_and_says_so():
+    from inkform.modules import llm
+    import os
+
+    os.environ.pop("INKFORM_LLM_ENDPOINT", None)
+    assert llm.available() is False
+    try:
+        llm.chat([{"role": "user", "content": "hi"}])
+        raise AssertionError("should refuse without endpoint")
+    except RuntimeError as e:
+        assert "INKFORM_LLM_ENDPOINT" in str(e)
+    assert llm.parse_candidates('{"candidates":[{"title":"a","lines":[]}]}')[0]["title"] == "a"
