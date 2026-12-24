@@ -4,14 +4,14 @@
 > **分档与模块（D×G）** → [docs/MODULES.md](docs/MODULES.md)
 > **路线图与逐模块诚实标注** → [docs/ROADMAP.md](docs/ROADMAP.md)
 
-An ink formulation assistant that was built end to end but never put into service:
-a raw-material catalogue in Strapi, a Dify workflow that drafts two formulas from a
-one-line requirement, a calculation service that checks a formula's numbers, and a
-Dify plugin that connects them.
+**不是一个 AI 产品，是一个配方系统的地基。** AI 只提建议，判定来自规则和计算。
 
-It is published as a reference for how the pieces of a domain-specific AI tool fit
-together, not as a product. No real formula ever went through it, and the materials in
-it are invented.
+一个油墨配方系统该有的四件东西：**料号档案**（原料从哪来、数据从哪来）、**配方对象**（组成 + 工艺 + 版本）、**规则与计算**（判定只能来自这里）、**实验反馈**（越用越准）。模型只是其中一层——它提议，软件核对，人拍板。**关掉 AI，判决照样能跑。**
+
+现在这个仓库是这四件东西的**骨架**：材料库（Strapi）、一句话需求 → 两套配方的草稿流程（Dify 工作流，AI 层）、一个把配方数字算出来的计算服务（`calc-service`）、以及把它们连起来的插件。**它不是成品，也不该被当成 AI 驱动的系统来读**——AI 那一层是可拔掉的；真正要长起来的是另外三件。
+
+It is published as a reference for how a formulation system is put together, not as a
+product. No real formula ever went through it, and the materials in it are invented.
 
 ```
 calc-service/   calculation engine + HTTP API       Python, 16 tests
