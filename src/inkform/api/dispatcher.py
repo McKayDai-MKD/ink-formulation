@@ -23,7 +23,31 @@ class State:
     audit: AuditLog = field(default_factory=AuditLog)
     maturity: str = "D0"
     specs: list = field(default_factory=list)          # sourced Spec objects (GB 38507 …)
+    corrections: object = None                         # Corrections (F-06), set lazily
+    feedbacks: object = None                           # FeedbackLog (G-03), set lazily
+    dicts: object = None                               # controlled vocabularies (A-05)
     _formulas: object = None                           # FormulaStore, set lazily
+
+    @property
+    def corr(self):
+        if self.corrections is None:
+            from inkform.model.match import Corrections
+            self.corrections = Corrections()
+        return self.corrections
+
+    @property
+    def fb(self):
+        if self.feedbacks is None:
+            from inkform.model.feedback import FeedbackLog
+            self.feedbacks = FeedbackLog()
+        return self.feedbacks
+
+    @property
+    def vocab(self):
+        if self.dicts is None:
+            from inkform.model.dicts import default_dictionaries
+            self.dicts = default_dictionaries()
+        return self.dicts
 
     @property
     def formulas(self):
@@ -101,15 +125,6 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
         return 200, {"data": [{"id": r.id, "name": r.name, "state": r.state,
                                "verdict": r.verdict} for r in state.formulas.list()]}
 
-    if method == "GET" and path.startswith("/api/formulas/"):
-        fid = path.split("/api/formulas/", 1)[1].strip("/")
-        rec = state.formulas.get(fid)
-        if rec is None:
-            return 404, {"error": "formula not found", "id": fid}
-        return 200, {"id": rec.id, "name": rec.name, "state": rec.state,
-                     "verdict": rec.verdict, "validation": rec.validation,
-                     "versions": rec.versions}
-
     if method == "POST" and path.startswith("/api/formulas/") and path.endswith("/publish"):
         from inkform.api.formulas import publish_formula
         fid = path.split("/api/formulas/", 1)[1].rsplit("/publish", 1)[0].strip("/")
@@ -119,6 +134,145 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
         from inkform.api.formulas import validate_formula
         fid = path.split("/api/formulas/", 1)[1].rsplit("/validate", 1)[0].strip("/")
         return validate_formula(state, state.formulas, body, who=str(body.get("who", "api")), fid=fid)
+
+    # --- E-02 blockers / E-05 explain / E-04 signature --------------------
+    if method == "GET" and path.startswith("/api/formulas/") and path.endswith("/blockers"):
+        from inkform.api.formulas import blocking_items
+        fid = path.split("/api/formulas/", 1)[1].rsplit("/blockers", 1)[0].strip("/")
+        rec = state.formulas.get(fid)
+        if rec is None:
+            return 404, {"error": "formula not found", "id": fid}
+        return 200, {"id": fid, "blockers": blocking_items(state, rec)}
+
+    if method == "GET" and path.startswith("/api/formulas/") and path.endswith("/explain"):
+        from inkform.engine.explain import explain, replay
+        fid = path.split("/api/formulas/", 1)[1].rsplit("/explain", 1)[0].strip("/")
+        rec = state.formulas.get(fid)
+        if rec is None:
+            return 404, {"error": "formula not found", "id": fid}
+        from inkform.model.rule import Finding, ValidationResult
+        val = rec.validation or {}
+        vr = ValidationResult(verdict=val.get("verdict", rec.verdict),
+                              coverage_pct=val.get("coverage_pct", 0.0),
+                              unverified=val.get("unverified", []),
+                              findings=[Finding(**f) for f in val.get("findings", [])],
+                              snapshot=val.get("snapshot", {}))
+        out = {"id": fid, "lines": explain(vr)}
+        snap = val.get("snapshot", {})
+        if snap.get("inputs"):
+            out["replay"] = replay(snap)
+        return 200, out
+
+    if method == "POST" and path.startswith("/api/formulas/") and path.endswith("/sign"):
+        from inkform.api.formulas import sign_formula
+        fid = path.split("/api/formulas/", 1)[1].rsplit("/sign", 1)[0].strip("/")
+        return sign_formula(state, state.formulas, fid, who=str(body.get("who", "")))
+
+    # --- B-03 production view / B-04 BOM ----------------------------------
+    if method == "GET" and path.startswith("/api/formulas/") and path.endswith("/production"):
+        from inkform.api.formulas import _formula_from_body
+        from inkform.model.formula import to_production
+        fid = path.split("/api/formulas/", 1)[1].rsplit("/production", 1)[0].strip("/")
+        rec = state.formulas.get(fid)
+        if rec is None:
+            return 404, {"error": "formula not found", "id": fid}
+        f = _formula_from_body(rec.formula or {})
+        if not f.solutions:
+            return 400, {"error": "no formula lines"}
+        batch = float(body.get("batch_kg", 1000.0))
+        loss = float(body.get("loss_pct", 0.0))
+        sheet = to_production(f.solutions[0], batch, loss)
+        return 200, {"id": fid, "batch_kg": sheet.batch_kg, "loss_pct": sheet.loss_pct,
+                     "lines": [l.__dict__ for l in sheet.lines]}
+
+    if method == "POST" and path.startswith("/api/formulas/") and path.endswith("/bom"):
+        from inkform.api.formulas import _formula_from_body
+        from inkform.model.bom import bom_from_solution, diff as _bdiff
+        fid = path.split("/api/formulas/", 1)[1].rsplit("/bom", 1)[0].strip("/")
+        rec = state.formulas.get(fid)
+        if rec is None:
+            return 404, {"error": "formula not found", "id": fid}
+        f = _formula_from_body(rec.formula or {})
+        bom = bom_from_solution(f.solutions[0], product=f.name) if f.solutions else None
+        if bom is None:
+            return 400, {"error": "no formula lines"}
+        rec.bom = {"product": bom.product, "version": bom.version,
+                   "lines": [l.__dict__ for l in bom.lines]}
+        state.audit.record(str(body.get("who", "api")), "formula.bom", fid)
+        return 200, {"id": fid, "bom": rec.bom, "diff": _bdiff(f.solutions[0], bom)}
+
+    if method == "GET" and path.startswith("/api/formulas/"):
+        fid = path.split("/api/formulas/", 1)[1].strip("/")
+        rec = state.formulas.get(fid)
+        if rec is None:
+            return 404, {"error": "formula not found", "id": fid}
+        return 200, {"id": rec.id, "name": rec.name, "state": rec.state,
+                     "verdict": rec.verdict, "validation": rec.validation,
+                     "versions": rec.versions}
+
+    # --- F-06 corrections --------------------------------------------------
+    if method == "GET" and path == "/api/corrections":
+        return 200, {"data": [c.__dict__ for c in state.corr.items]}
+
+    if method == "POST" and path == "/api/corrections":
+        from inkform.model.match import resolve_name
+        name, code = body.get("name", ""), body.get("code", "")
+        if not name or not code:
+            return 400, {"error": "correction needs name and code"}
+        state.corr.add(name, code, note=body.get("note", ""),
+                       by=body.get("who", "api"), at=body.get("at", ""))
+        state.audit.record(body.get("who", "api"), "correction.add", f"{name} -> {code}")
+        return 200, {"ok": True, "data": [c.__dict__ for c in state.corr.items]}
+
+    # --- G-01 experiment, G-03 feedback, G-04 apply ------------------------
+    if method == "POST" and path == "/api/experiments":
+        from inkform.model.experiment import Experiment, TestResult
+        ex = Experiment(id=str(body.get("id", f"E-{len(state.fb.items) + 1}")),
+                        formula_version=body.get("formula_version", ""),
+                        params=body.get("params", {}), by=body.get("who", ""))
+        for r in body.get("results", []):
+            ex.add(r["metric"], float(r["value"]), r.get("unit", ""))
+        if not hasattr(state, "experiments") or state.experiments is None:
+            state.experiments = []
+        state.experiments.append(ex)
+        state.audit.record(body.get("who", "api"), "experiment.create", ex.id)
+        return 200, {"id": ex.id, "results": [r.__dict__ for r in ex.results]}
+
+    if method == "GET" and path == "/api/experiments":
+        exps = getattr(state, "experiments", None) or []
+        return 200, {"data": [{"id": e.id, "formula_version": e.formula_version,
+                               "params": e.params,
+                               "results": [r.__dict__ for r in e.results]} for e in exps]}
+
+    if method == "POST" and path == "/api/feedback":
+        from inkform.model.feedback import Feedback
+        fb = Feedback(experiment_id=body.get("experiment_id", ""),
+                      outcome=body.get("outcome", "adjust"),
+                      target_kind=body.get("target_kind", ""),
+                      target_id=body.get("target_id", ""),
+                      change=body.get("change", ""), detail=body.get("detail", ""),
+                      by=body.get("who", ""), at="")
+        # must point at a real target
+        if fb.target_kind == "material" and not any(m.code == fb.target_id for m in state.materials):
+            return 404, {"error": f"unknown material {fb.target_id}"}
+        if fb.target_kind == "rule" and not any(r.rule_id == fb.target_id for r in state.ruleset.rules):
+            return 404, {"error": f"unknown rule {fb.target_id}"}
+        state.fb.add(fb)
+        state.audit.record(body.get("who", "api"), "feedback.add",
+                           f"{fb.target_kind}:{fb.target_id} {fb.outcome}")
+        out = {"ok": True, "n": len(state.fb.items)}
+        if body.get("apply"):
+            from inkform.model.feedback import apply_feedback
+            try:
+                out["applied"] = apply_feedback(
+                    fb, state.materials, state.ruleset,
+                    field_name=body.get("field_name"), value=body.get("value"))
+            except ValueError as e:
+                return 422, {"ok": False, "reason": str(e)}
+        return 200, out
+
+    if method == "GET" and path == "/api/feedback":
+        return 200, {"data": [f.__dict__ for f in state.fb.items]}
 
     if method == "POST" and path == "/api/validate":
         fdata = body.get("formula") or {}
@@ -137,8 +291,12 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
         res = run_validate(
             formula, state.materials,
             ruleset=state.ruleset,
+            specs=body.get("specs") if body.get("specs") is not None else state.specs,
+            print_type=body.get("print_type", ""),
+            substrate=body.get("substrate", ""),
             data_maturity=body.get("maturity", state.maturity),
             coverage_threshold=body.get("coverage_threshold", 60.0),
+            corrections=getattr(state, "corrections", None),
         )
         return 200, {
             "verdict": res.verdict,
