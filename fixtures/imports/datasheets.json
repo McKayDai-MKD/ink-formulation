@@ -1,0 +1,17 @@
+{
+  "datasheets": [
+    {
+      "name": "热塑性丙烯酸树脂（60% 二甲苯溶液）",
+      "supplier": "某树脂厂",
+      "fields": {"solids": 0.60, "density": 1.05, "voc": 0.40},
+      "source_doc": "TDS-2026-11.pdf",
+      "source_page": "p.2"
+    },
+    {
+      "name": "醋丁纤维素（新料）",
+      "supplier": "某化工厂",
+      "fields": {"solids": 0.50, "density": 1.20, "voc": 0.0},
+      "source_doc": "TDS-2026-12.pdf"
+    }
+  ]
+}
