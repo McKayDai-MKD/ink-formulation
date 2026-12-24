@@ -61,8 +61,12 @@ def decide(proposal: ImportProposal, existing: list[Material]) -> ImportStaging:
     changed = []
     for k, v in proposal.fields.items():
         tds = mat.tds.get(k)
-        cur = tds.value if tds is not None else None
-        if cur is None or abs(float(cur) - float(v)) > 1e-9:
+        if tds is None:
+            # the catalogue does not have this field yet -> it is an addition,
+            # not a conflict (first import of a new property)
+            continue
+        cur = tds.value
+        if abs(float(cur) - float(v)) > 1e-9:
             changed.append(k)
     if changed:
         return ImportStaging(proposal, decision="conflict",
@@ -87,23 +91,27 @@ def confirm(staging: ImportStaging, *, who: str, catalog: list[Material]) -> Mat
     if existing is None:
         from inkform.model.material import TdsValue
 
-        tds = {k: TdsValue(float(v)) for k, v in staging.proposal.fields.items()}
+        tds = {k: TdsValue(float(v), source_page=staging.proposal.source_page)
+               for k, v in staging.proposal.fields.items()}
         m = Material(code=_suggest_code(staging.proposal.name, catalog),
                      name=staging.proposal.name,
                      supplier=staging.proposal.supplier,
                      tds=tds,
-                     tds_doc=staging.proposal.source_doc)
+                     tds_doc=staging.proposal.source_doc,
+                     tds_version=staging.proposal.source_doc or "imported")
         catalog.append(m)
         staging.status = "confirmed"
         staging.confirmed_by = who
         return m
 
-    # an existing material: only after a human confirmed the conflict
+    # an existing material: only after a human confirmed the conflict.
+    # A field the catalogue already has is updated; a field it never had is added
+    # (an addition is not a conflict — see decide()).
     from inkform.model.material import TdsValue
 
     for k, v in staging.proposal.fields.items():
-        existing.tds[k] = TdsValue(float(v))
-    existing.tds_version = existing.tds_version or "imported"
+        existing.tds[k] = TdsValue(float(v), source_page=staging.proposal.source_page)
+    existing.tds_version = (existing.tds_version or "imported") + "+" + (staging.proposal.source_doc or "import")
     staging.status = "confirmed"
     staging.confirmed_by = who
     return existing
