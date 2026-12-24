@@ -50,6 +50,18 @@ class Rule:
 
 
 @dataclass
+class RuleChange:
+    """One rule edit: what changed and why (B-02 / C-03 style history)."""
+
+    rule_id: str
+    old: str = ""
+    new: str = ""
+    by: str = ""
+    reason: str = ""
+    at: str = ""
+
+
+@dataclass
 class RuleSet:
     """A versioned bundle of rules. Changing any rule produces a new version."""
 
