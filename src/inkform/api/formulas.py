@@ -32,6 +32,7 @@ class FormulaRecord:
     formula: dict = field(default_factory=dict)      # the last submitted body
     bom: dict = field(default_factory=dict)          # optional BOM (B-04)
     signatures: list[str] = field(default_factory=list)
+    history: list = field(default_factory=list)      # [(n, body, verdict)] for version diff
 
 
 @dataclass
@@ -154,6 +155,7 @@ def create_formula(state: State, store: FormulaStore, body: dict, *, who: str = 
         validation=_result_dict(res),
         versions=[{"n": 1, "verdict": res.verdict}],
         formula=body,
+        history=[(1, body, res.verdict)],
     )
     store.records[rec.id] = rec
     state.audit.record(who, "formula.create", f"{rec.id} verdict={res.verdict}")
@@ -173,8 +175,34 @@ def validate_formula(state: State, store: FormulaStore, body: dict, *, who: str 
         rec.validation = out
         rec.formula = body
         rec.versions.append({"n": len(rec.versions) + 1, "verdict": res.verdict})
+        rec.history.append((len(rec.versions), body, res.verdict))
         state.audit.record(who, "formula.validate", f"{fid} verdict={res.verdict}")
     return 200, out
+
+
+def compare_versions(store: FormulaStore, fid: str) -> tuple[int, dict]:
+    """B-02: line-level diff between two consecutive versions of a formula."""
+    rec = store.get(fid)
+    if rec is None:
+        return 404, {"error": "formula not found", "id": fid}
+    hist = rec.history if hasattr(rec, "history") else []
+    if len(hist) < 2:
+        return 200, {"id": fid, "note": "less than two versions", "diff": []}
+    a, b = hist[-2][1], hist[-1][1]
+    fa, fb = _formula_from_body(a), _formula_from_body(b)
+    la = {l.material_code: l.parts for l in fa.solutions[0].lines} if fa.solutions else {}
+    lb = {l.material_code: l.parts for l in fb.solutions[0].lines} if fb.solutions else {}
+    out = []
+    for code in sorted(set(la) | set(lb)):
+        x, y = la.get(code), lb.get(code)
+        if x is None:
+            out.append({"code": code, "change": "added", "from": None, "to": y})
+        elif y is None:
+            out.append({"code": code, "change": "removed", "from": x, "to": None})
+        elif abs(x - y) > 1e-9:
+            out.append({"code": code, "change": "changed", "from": x, "to": y})
+    return 200, {"id": fid, "from_version": len(hist) - 1, "to_version": len(hist),
+                 "diff": out, "verdict_from": hist[-2][2], "verdict_to": hist[-1][2]}
 
 
 def sign_formula(state: State, store: FormulaStore, fid: str, *, who: str = "") -> tuple[int, dict]:
