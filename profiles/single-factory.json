@@ -1,0 +1,13 @@
+{
+  "data_maturity": "D1",
+  "governance": "G1",
+  "modules": {
+    "mod-import": true,
+    "mod-eln": false,
+    "mod-feedback": false,
+    "mod-ai": false,
+    "mod-mcp": false,
+    "mod-bom": false,
+    "mod-compliance": false
+  }
+}
