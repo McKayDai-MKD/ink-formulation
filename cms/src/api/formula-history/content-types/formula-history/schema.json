@@ -11,6 +11,22 @@
   },
   "pluginOptions": {},
   "attributes": {
+    "Verdict": {
+      "type": "string"
+    },
+    "State": {
+      "type": "enumeration",
+      "enum": [
+        "draft",
+        "designing",
+        "validating",
+        "reviewing",
+        "published",
+        "frozen",
+        "retired"
+      ],
+      "default": "draft"
+    },
     "Production_Feedback": {
       "type": "text"
     },
