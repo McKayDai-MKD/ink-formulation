@@ -95,6 +95,10 @@ class State:
 _REDACT = ("price",)          # E-04: fields non-owner roles cannot see
 
 
+def m_code(state, proposal):
+    return {}
+
+
 def _mat_json(m: Material, *, role: str = "owner") -> dict:
     tds = {}
     for k, v in m.tds.items():
@@ -109,6 +113,7 @@ def _mat_json(m: Material, *, role: str = "owner") -> dict:
         "tds": tds,
         "tds_version": m.tds_version,
         "evidence": m.evidence, "evidence_hash": m.evidence_hash,
+        "history": list(getattr(m, "history", []) or []),
     }
 
 
@@ -149,6 +154,12 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
             return 404, {"error": "material not found", "code": code}
         return 200, {"data": _mat_json(m, role=body.get("role") or getattr(state, "role", "owner"))}
 
+    if method == "GET" and path == "/api/rules/lint":
+        from inkform.engine.blockers import lint_ruleset
+        items = lint_ruleset(state.materials, state.ruleset, state.specs,
+                             dictionary=(state.vocab or {}).get("tags") if state.dicts else None)
+        return 200, {"ok": not items, "items": [i.__dict__ for i in items]}
+
     if method == "GET" and path == "/api/rules":
         return 200, {"data": [_rule_json(r) for r in state.ruleset.rules],
                      "version": state.ruleset.version}
@@ -177,6 +188,12 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
                            f"{len(changes)} rules -> {state.ruleset.version}")
         return 200, {"ok": True, "version": state.ruleset.version,
                      "history": [getattr(h, "__dict__", h) for h in state.ruleset.history]}
+
+    if method == "GET" and path.startswith("/api/audit/"):
+        # field-level audit ledger: audit events stay append-only; this is a filter
+        name = path.split("/api/audit/", 1)[1].strip("/")
+        evs = [e.__dict__ for e in state.audit.events() if name in (e.action + " " + e.detail)]
+        return 200, {"subject": name, "data": evs}
 
     if method == "GET" and path == "/api/audit":
         return 200, {"data": [e.__dict__ for e in state.audit.events()]}
@@ -503,6 +520,14 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
                                     role=body.get("role", ""))
         return code, out
 
+    if method == "GET" and path == "/api/profiles":
+        from inkform.profiles.profile import default_profiles
+        return 200, {"profiles": {k: {"data_maturity": v.data_maturity,
+                                      "governance": v.governance,
+                                      "watermark": v.watermark,
+                                      "modules": {m: v.module_enabled(m)
+                                                  for m in v.modules}} for k, v in default_profiles().items()}}
+
     if method == "GET" and path == "/api/roles/permissions":
         from inkform.api.roles import PERMISSIONS
         return 200, {"roles": PERMISSIONS, "current": getattr(state, "role", "viewer")}
@@ -546,9 +571,12 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
         from inkform.model.importing import ImportStaging, confirm as _confirm
         st = ImportStaging(imports[idx]["proposal"], decision=imports[idx]["decision"],
                            reason=imports[idx]["reason"])
+        before = {k: (v.value if hasattr(v, "value") else v) for k, v in m_code(st, imports[idx]["proposal"]).items()} if False else None
         m = _confirm(st, who=who, catalog=state.materials)
         imports[idx]["confirmed_by"] = who
         state.audit.record(who, "import.confirm", m.code)
+        for k, v in (imports[idx]["proposal"].fields or {}).items():
+            state.audit.record(who, f"material.field.{k}", f"{m.code}: {v}")
         return 200, {"ok": True, "code": m.code, "name": m.name}
 
     if method == "POST" and path == "/api/validate":
