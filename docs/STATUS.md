@@ -19,7 +19,7 @@
 
 ## 现在能跑
 
-- **核心包 `src/inkform`（P0+P1，44 个测试）**：
+- **核心包 `src/inkform`（P0+P1+P2，48 个测试）**：
   - `model/`：料号（别名归一：全角半角 / 空格 / 括号全折平）、配方（行强制 `material_code`）、规则（6 类，带来源与版本）
   - `engine/validate.py`：`verdict / coverage_pct / unverified / snapshot` 四件套；六类规则被真读；无来源的规则不投票、只进「未校验」；**D0 必带 `unverified_demo`**；覆盖率 < 阈值 → 降 `advisory`
   - `gate/`：**只有 `pass` 能进正式历史**（`advisory`、`warn`、`reject` 一律拒）；状态机（草稿→设计中→验证中→评审中→已发布→已冻结→已退役）；**只增不改的审计日志**
@@ -30,6 +30,8 @@
   - `profiles/profile.py`：**D×G 档位**（D0∧G0 → watermark + 不能发布；D1∧G1 → 可发布）
   - `api/dispatcher.py`：REST（materials / validate / publish / rules / audit）
   - `mcp/server.py`：**11 个 MCP 工具**，读写分离、写要授权、每次调用进审计
+  - `modules/`：**profile 装载器**（json / yaml 两种）、厂家资料 JSON 装载、标准 MCP 服务器装配；`profiles/` 下有两个现成 profile（`solo.yaml` = D0×G0、`single-factory.json` = D1×G1）
+  - `fixtures/imports/datasheets.json`：两家厂家的资料样例（供 staging 测试）
 - `calc-service`：固含 / 密度 / VOC / 成本 + 5 条硬限值 + 求解器（16 测试）
 - 插件 4 工具：3 个保存 + 1 个调计算器（25 测试）
 - `GET /api/formula-histories/:documentId/full`：能读出配方两层明细
