@@ -78,3 +78,19 @@ def test_all_19_gb38507_rows_are_loadable_as_specs():
     specs = [_spec_obj(d) for d in raw]
     assert len(specs) == 19
     assert all(s.source.startswith("GB 38507-2020") for s in specs)
+
+
+def test_substrate_scope_needs_the_substrate_declared():
+    """GB 38507 的水性油墨限值按承印物分档（吸收性/非吸收性）——没声明就只能是未校验。"""
+    from inkform.engine.validate import validate as V
+
+    mat = Material(code="M", name="M", tds={"solids": TdsValue(1.0), "voc": TdsValue(0.5)})
+    f = Formula(solutions=[FormulaSolution("s", [FormulaLine("M", 100)])])
+    spec = Spec(metric="voc_pct", max=15, unit="%", scope_print_type="凹印油墨",
+                scope_substrate="吸收性", source="GB 38507-2020 表1 水性油墨·凹印·吸收性承印物")
+    # no substrate declared -> unverified, not passed
+    r1 = V(f, [mat], specs=[spec], print_type="水性凹印油墨", data_maturity="D2")
+    assert any(u["metric"] == "spec_scope_unclear" for u in r1.unverified)
+    # substrate declared and matching -> the limit applies (50% > 15 -> reject)
+    r2 = V(f, [mat], specs=[spec], print_type="水性凹印油墨", substrate="吸收性", data_maturity="D2")
+    assert r2.verdict == "reject"
