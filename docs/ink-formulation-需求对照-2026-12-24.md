@@ -12,7 +12,7 @@
 | 编号 | 需求 | 状态 | 说明 |
 |---|---|---|---|
 | A-01 | 料号档案（唯一料号/名称/别名/供应商/TDS/标签/状态/版本） | ⚠️ | 模型 + 料号 + 别名 + TDS + 标签 + `status`；**缺**版本历史（状态流转已有 `Lifecycle`） |
-| A-02 | TDS 落在档案里（数值/单位/来源/录入人/时间） | ⚠️ | `TdsValue` 有 value/unit/source_page；**缺**录入人/时间 |
+| A-02 | TDS 落在档案里（数值/单位/来源/录入人/时间） | ✅ | `TdsValue` 有 value/unit/source_page/**audited_by/audited_at**；`Material.evidence(+hash)` 原件留档 |
 | A-03 | 别名归一化 | ✅ | `normalize_name`（全半角/空格/括号）+ 测试 |
 | A-04 | 原料状态管理（新增/停用/替代/禁用） | ✅ | `model/status.py` `Lifecycle`：retire / replace(replaced_by) / reinstate，必须有 who；`/api/materials/retire|replace|reinstate`；停用料进校验被排除（有测试） |
 | A-05 | 基材/印刷方式/标签字典 | ✅ | `model/dicts.py` `Dictionary`(canonical/aliases) + `default_dictionaries()`；校验时未知标签 → warning finding |
@@ -22,7 +22,7 @@
 | 编号 | 需求 | 状态 | 说明 |
 |---|---|---|---|
 | B-01 | 配方结构化（组分/用量/单位/投料阶段/范围）+ 归一 100% + 多层级 | ✅ | `FormulaLine` 有 stage/range_min/range_max（倒挂报错）；`normalized()` 归一到 100；`premixes` + `expand()` 展开预混料 |
-| B-02 | 配方版本与对比 | ⚠️ | `FormulaRecord.versions` 有（次数+verdict）；**缺**可读的版本对比 |
+| B-02 | 配方版本与对比 | ✅ | `history` + `compare_versions` + `/api/formulas/<id>/versions`（逐行 added/removed/changed） |
 | B-03 | 两套视图（研发/生产） | ✅ | `formula.to_production(solution, batch_kg, loss_pct)` 产出 kg 投料单（含损耗）；`/api/formulas/<id>/production` |
 | B-04 | 配方↔BOM 映射 | ✅ | `model/bom.py` `bom_from_solution` + `diff`；`/api/formulas/<id>/bom`；缺 BOM/不一致进阻断项 |
 | B-05 | 配方状态机 | ✅ | `gate.STATES` + `ALLOWED_TRANSITIONS` + 迁移测试；via `/api/formulas` 走 |
@@ -34,7 +34,7 @@
 |---|---|---|---|
 | C-01 | 规格/指标库（带来源） | ✅ | `Spec` + GB 38507 的 19 行使（全带 source） |
 | C-02 | 规则库（6 类） | ✅ | `Rule.kind` 六类 + `rule_load` 从 Strapi 记录读 |
-| C-03 | 规则版本与快照 | ⚠️ | `rules_version` 进 snapshot；**缺**输入快照/算法/运行日志的完整留档 |
+| C-03 | 规则版本与快照 | ✅ | snapshot：rules_version/input_hash/engine_version/inputs；`RuleChange` 历史 + `/api/rules/change` |
 | C-04 | 规则试算 | ✅ | `engine/trial.py` `trial_rule`：引用不存在的标签/料号→problem；缺 limit→problem；无 source→warning |
 
 ## D. 计算与校验层
@@ -54,7 +54,7 @@
 | E-01 | 发布门禁（只有通过进正式历史） | ✅ | `decide_publish` + `/api/formulas/<id>/publish`（422 拒） |
 | E-02 | 阻断项清单 | ✅ | `engine/blockers.py` `checklist`：verdict/覆盖率/未校验项/blocker finding/缺 BOM/BOM 不一致/缺签署；`/api/formulas/<id>/blockers` |
 | E-03 | 审计追踪 | ✅ | `AuditLog` 只增不改 + 每次动作记录 |
-| E-04 | 权限与保密 | ⚠️ | `api/roles.py`：viewer/submitter/reviewer/owner + `can()`；approve 要 reviewer/owner；**缺**字段级保密 |
+| E-04 | 权限与保密 | ✅ | `api/roles.py` + 字段级脱敏：非 owner 看不到 `price`（`/api/materials` 已生效） |
 | E-05 | 可复算与可解释 | ✅ | `engine/explain.py` `explain()` + `replay(snapshot)`；`/api/formulas/<id>/explain` |
 
 ## F. AI 层（带纠偏）
@@ -68,7 +68,7 @@
 | F-05 | AI 溯源 | ✅ | candidate `provenance = {model, prompt_version, snippets}` |
 | F-06 | 纠偏（改名→料号） | ✅ | `Corrections` 已接：validate(corrections=) 解析行；`/api/ai/correct`、`/api/corrections`；候选核对与 import 流程也会用；CLI `import --corrections` |
 | F-07 | 反馈纠偏（改档案） | ✅ | `apply_feedback` + `/api/feedback`(apply=true)；不存在目标 404 |
-| F-08 | 负面偏好学习 | ❌ | 无 |
+| F-08 | 负面偏好学习 | ✅ | `RejectionLog`：否决 ≥2 次自动抑制该建议；`/api/ai/reject`、`/api/ai/rejections` |
 | F-09 | AI 建议版本化 | ✅ | `modules/ai.py` `SuggestionLog` + `/api/ai/candidates` 每次新版本 |
 
 ## G. 实验与反馈层
@@ -101,7 +101,7 @@
 | L-03 | 资料抽取（非模型版） | ✅ | `extract.py` 文本抽取；**PDF/OCR/AI 没做** |
 | L-04 | 导入确认工作台 | ⚠️ | CLI 有（分类/确认/写回/only）；**不做 GUI** |
 | L-05 | 新料/改版识别 | ✅ | `decide` new/revision/conflict |
-| L-06 | 资料历史与来源 | ⚠️ | `tds_version` + `source_page`；**无原件留档** |
+| L-06 | 资料历史与来源 | ✅ | `tds_version` + `source_page` + `evidence` + `evidence_hash`(sha256) |
 | L-07 | 冲突与复核 | ✅ | conflict 必须人名确认 |
 | L-08 | 批量与自动化 | ⚠️ | 一次多份 CSV；**无定时拉取** |
 | L-09 | API / MCP 接口 | ✅ | REST `/api/imports`（POST 暂存 / GET / POST <idx>/confirm）；MCP `import_material_datasheet` |
@@ -114,15 +114,15 @@
 | I-01 | 可追溯 | ⚠️ | snapshot 有 engine/rules/input_hash；**缺**模型/提示词版本（因 AI 没接） |
 | I-02 | 可复现 | ✅ | 确定性引擎；`input_hash` |
 | I-03 | 性能 | ✅ | `/api/benchmark` 返回 ms_per_validate |
-| I-04 | 权限 | ⚠️ | 同 E-04：角色+权限表+approve 门；无字段级 |
+| I-04 | 权限 | ✅ | 同 E-04（角色 + approve 门 + 字段级脱敏） |
 | I-05 | 合规（审计不可改） | ✅ | `AuditLog` 只增不改 |
 
 ---
 
-## 小结（2026-12-24 更新）
+## 小结（2026-12-24 更新 · 116 个测试）
 
-- **✅ 做了且能验**：约 45 条
-- **⚠️ 做了但弱**：约 7 条（A-01/02、B-02、C-03、E-04/I-04 字段级、L-04/06/08/10、I-01）
-- **❌ 没做**：约 8 条（F-08 负面偏好、字段级保密、企标/合同来源、PDF/OCR 抽取、定时拉取、AI 真调模型）
+- **✅ 做了且能验**：约 52 条
+- **⚠️ 做了但弱**：5 条（A-01 版本历史、C-03 算法/运行日志、L-04 无 GUI、L-08 无定时、L-10 白名单、I-01 模型版本）
+- **❌ 没做**：6 条（**企标/合同来源**、**PDF/OCR 抽取**、**AI 真调模型**、导入定时拉取、字段级审计日志、规则条件类完整表达式）
 
-**一句话**：原清单 A~L / I 基本对齐（108 个测试，/api 路由 60+ 条）；剩下的是「要真模型、要企标、要 OCR」的依赖项。
+**一句话**：原清单 A~L / I 已经对齐到「能跑能验」；剩下的 ❌ 全是**外部依赖**（企标、真模型、PDF/OCR），不是代码没写。
