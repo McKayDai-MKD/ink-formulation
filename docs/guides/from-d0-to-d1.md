@@ -1,7 +1,19 @@
-# 从 D0 走到 D1：把示例数据换成自己的料号
+# 从 D0 走到 D1
 
-> 写给要上手的人。做完这一页，你的校验结果会从「不可信 · 演示」变成「可信」。
+> 写给要上手的人。做完这一页，校验结果会从「不可信 · 演示」变成「可信」。
 > 默认你已经能跑：`pip install -e . pytest && python -m pytest tests -q`
+
+---
+
+## 先说一句：这个项目没有「厂」
+
+这个仓库是**开源参考实现**——没有哪家工厂的数据可等。
+所以 D1 = **用公开来源的典型数据**（`data/materials-researched.json`，每条带来源）作为起点；
+如果以后有真实工厂，再把自己的 TDS 换进来即可（流程一样，见下）。
+
+**两种走法**
+- **A. 没有厂**（现在）：直接用研究数据当 D1 起点 → 见下面的「三步走」
+- **B. 有厂**：把自己的 TDS 填进模板，走下面「四步走」
 
 ---
 
@@ -14,9 +26,30 @@
 
 ---
 
-## 四步走完
+## 三步走（没有厂，用研究数据）
 
-### 1. 把厂里的 TDS 抄进模板
+```bash
+# 一条命令：研究数据当目录 → 校验 D1 → 带上 GB 38507 的限值
+python -m inkform.cli validate fixtures/validate-d1.json --maturity D1 \
+  --catalogue data/materials-researched.json \
+  --specs data/rules-from-gb38507.json
+```
+
+看输出：
+- `verdict` = `pass`（或 warn / reject，但你可以读）
+- `coverage_pct` = 100
+- `snapshot.unverified_demo` = **false** ← 水印摘掉了
+- `properties` = 固含 / 密度 / VOC / 成本（都有依据）
+- `unverified` = 只有「算不了」的指标（粘度 / 表面张力 / 附着力 / 干燥时间）
+
+> 想自己改配方：改 `fixtures/validate-d1.json` 里的 `lines`（`material_code` 必须是研究目录里的料号），
+> 或自己写一个 fixture。`print_type` 要写对（如 `凹印油墨`）——GB 38507 的限值按油墨类型不同。
+
+---
+
+## 四步走完（有厂，用你们自己的 TDS）
+
+### 1. 把厂里的 TDS 抄进模板（也适用于研究数据）
 
 用 `fixtures/imports/datasheets.csv` 这个表头，一行一个原料：
 
@@ -93,3 +126,7 @@ mats = [Material(code=m["code"], name=m["name"], tds={k: TdsValue(v) for k, v in
 - **`conflict` 太多** → 先查是不是同一个料用了两种写法（比如带不带空格）。别名在导入时会自动归一，但**料号本身必须是一个**。
 - **`unverified_demo` 还是 true** → 你传的 `--maturity` 还是 `D0`，改成 `D1`。
 - **想改某个料的值** → 走 `conflict` 流程（新人名确认），别手工改 JSON（会丢来源页）。
+- **GB 38507 判得不对（比如水性限值套到溶剂配方上）** → 看 `--print-type` / fixture 里的 `ink_type` 写对了没：
+  溶剂油墨写 `溶剂油墨` + `凹印油墨`；水性写 `水性油墨` + `凹印油墨`，还要给 `substrate`（吸收性/非吸收性）。
+- **研究数据能不能当真？** → 不能。它是公开来源的典型值（每条有 `tds_note` 写来源），
+  不是任何一家厂的 TDS。真要用，把你们厂的 TDS 按模板填进来替掉它（走四步走）。
