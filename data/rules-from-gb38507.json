@@ -1,0 +1,41 @@
+{
+  "_about": "Specs derived from GB 38507-2020 (2021-04-01 生效) — the only sourced limits in the repo. Every record carries its source, so it is allowed to vote in D2+.",
+  "version": "GB38507-2020",
+  "specs": [
+    {"metric": "voc_pct", "max": 75, "unit": "%", "scope_print_type": "凹印油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 溶剂油墨·凹印油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 75, "unit": "%", "scope_print_type": "柔印油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 溶剂油墨·柔印油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 75, "unit": "%", "scope_print_type": "网印油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 溶剂油墨·网印油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 95, "unit": "%", "scope_print_type": "喷墨印刷油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 溶剂油墨·喷墨印刷油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 15, "unit": "%", "scope_print_type": "凹印油墨", "scope_substrate": "吸收性", "source": "GB 38507-2020 表1 水性油墨·凹印·吸收性承印物", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 30, "unit": "%", "scope_print_type": "凹印油墨", "scope_substrate": "非吸收性", "source": "GB 38507-2020 表1 水性油墨·凹印·非吸收性承印物", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 5, "unit": "%", "scope_print_type": "柔印油墨", "scope_substrate": "吸收性", "source": "GB 38507-2020 表1 水性油墨·柔印·吸收性承印物", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 25, "unit": "%", "scope_print_type": "柔印油墨", "scope_substrate": "非吸收性", "source": "GB 38507-2020 表1 水性油墨·柔印·非吸收性承印物", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 30, "unit": "%", "scope_print_type": "喷墨印刷油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 水性油墨·喷墨印刷油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 30, "unit": "%", "scope_print_type": "网印油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 水性油墨·网印油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 3, "unit": "%", "scope_print_type": "单张胶印油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 胶印油墨·单张胶印油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 3, "unit": "%", "scope_print_type": "冷固轮转油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 胶印油墨·冷固轮转油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 10, "unit": "%", "scope_print_type": "热固轮转油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 胶印油墨·热固轮转油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 2, "unit": "%", "scope_print_type": "能量固化胶印油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 能量固化油墨·胶印油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 5, "unit": "%", "scope_print_type": "能量固化柔印油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 能量固化油墨·柔印油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 5, "unit": "%", "scope_print_type": "能量固网印油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 能量固化油墨·网印油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 10, "unit": "%", "scope_print_type": "能量固化喷墨印刷油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 能量固化油墨·喷墨印刷油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 10, "unit": "%", "scope_print_type": "能量固化凹印油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 能量固化油墨·凹印油墨", "rule_version": "GB38507-2020"},
+    {"metric": "voc_pct", "max": 20, "unit": "%", "scope_print_type": "雕刻凹印油墨", "scope_substrate": "", "source": "GB 38507-2020 表1 雕刻凹印油墨", "rule_version": "GB38507-2020"}
+  ],
+  "banned_solvents": [
+    {"name": "苯", "source": "GB 38507-2020 附录A"},
+    {"name": "甲苯", "source": "GB 38507-2020 附录A"},
+    {"name": "乙苯", "source": "GB 38507-2020 附录A"},
+    {"name": "二甲苯", "source": "GB 38507-2020 附录A"},
+    {"name": "苯乙烯", "source": "GB 38507-2020 附录A"},
+    {"name": "N-甲基-2-吡咯烷酮", "source": "GB 38507-2020 附录A"},
+    {"name": "乙二醇单乙醚", "source": "GB 38507-2020 附录A"},
+    {"name": "乙二醇甲醚", "source": "GB 38507-2020 附录A"},
+    {"name": "亚硝酸异丙酯", "source": "GB 38507-2020 附录A"},
+    {"name": "亚硝酸丁酯", "source": "GB 38507-2020 附录A"},
+    {"name": "2-硝基丙烷", "source": "GB 38507-2020 附录A"},
+    {"name": "三甘醇二甲醚", "source": "GB 38507-2020 附录A"},
+    {"name": "乙二醇二甲醚", "source": "GB 38507-2020 附录A"},
+    {"name": "乙二醇二乙醚", "source": "GB 38507-2020 附录A"}
+  ]
+}
