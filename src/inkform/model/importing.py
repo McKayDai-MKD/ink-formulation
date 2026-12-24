@@ -1,0 +1,121 @@
+"""Factory datasheet import: stage -> confirm (never straight into the catalogue).
+
+L-03/L-04/L-05 in the requirement list. Two rules:
+
+1. **导入不直连档案** — an imported datasheet lands in a staging record; only an
+   explicit human confirm writes it to the catalogue.
+2. **新料 / 改版 / 冲突要能分清** — before writing decide whether it is a new
+   material, a revision of an existing one, or a conflict that needs a human.
+
+This module has no LLM in it: extraction is a separate concern (the AI layer); a
+`proposed` field dict is what the extractor is expected to produce.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from inkform.model.material import Material, normalize_name
+
+
+@dataclass
+class ImportProposal:
+    """What an extractor (human or AI) proposes for one datasheet."""
+
+    name: str
+    fields: dict = field(default_factory=dict)   # {"solids": 0.45, "voc": 0.4, ...}
+    supplier: str = ""
+    source_doc: str = ""
+    source_page: str = ""
+    # confidence per field: {"solids": 0.93} — an extractor should fill this
+    confidence: dict = field(default_factory=dict)
+
+
+@dataclass
+class ImportStaging:
+    """One datasheet waiting for a human decision. Nothing is written yet."""
+
+    proposal: ImportProposal
+    status: str = "pending"        # pending | confirmed | rejected
+    decision: str = ""             # new | revision | conflict | rejected
+    reason: str = ""
+    confirmed_by: str = ""
+
+
+def decide(proposal: ImportProposal, existing: list[Material]) -> ImportStaging:
+    """Classify an import against the catalogue.
+
+    - material name not in catalogue  -> new
+    - material exists, values equal   -> no-op (still needs confirm? -> revision with no change)
+    - material exists, values differ  -> conflict
+    """
+    index = {normalize_name(m.name): m for m in existing}
+    for m in existing:
+        for a in m.aliases:
+            index.setdefault(normalize_name(a), m)
+
+    mat = index.get(normalize_name(proposal.name))
+    if mat is None:
+        return ImportStaging(proposal, decision="new")
+
+    changed = []
+    for k, v in proposal.fields.items():
+        tds = mat.tds.get(k)
+        cur = tds.value if tds is not None else None
+        if cur is None or abs(float(cur) - float(v)) > 1e-9:
+            changed.append(k)
+    if changed:
+        return ImportStaging(proposal, decision="conflict",
+                             reason="differs from the catalogue on: " + ", ".join(sorted(changed)))
+    return ImportStaging(proposal, decision="revision", reason="no change")
+
+
+def confirm(staging: ImportStaging, *, who: str, catalog: list[Material]) -> Material:
+    """Human confirmed -> write a new material or update the existing one.
+
+    Only call this for a staging record a human has looked at. It returns the
+    material, and it records who confirmed it.
+    """
+    if not who:
+        raise ValueError("confirm() needs a human: `who` is required")
+    if staging.status == "confirmed":
+        raise ValueError("already confirmed")
+
+    index = {normalize_name(m.name): m for m in catalog}
+    existing = index.get(normalize_name(staging.proposal.name))
+
+    if existing is None:
+        from inkform.model.material import TdsValue
+
+        tds = {k: TdsValue(float(v)) for k, v in staging.proposal.fields.items()}
+        m = Material(code=_suggest_code(staging.proposal.name, catalog),
+                     name=staging.proposal.name,
+                     supplier=staging.proposal.supplier,
+                     tds=tds,
+                     tds_doc=staging.proposal.source_doc)
+        catalog.append(m)
+        staging.status = "confirmed"
+        staging.confirmed_by = who
+        return m
+
+    # an existing material: only after a human confirmed the conflict
+    from inkform.model.material import TdsValue
+
+    for k, v in staging.proposal.fields.items():
+        existing.tds[k] = TdsValue(float(v))
+    existing.tds_version = existing.tds_version or "imported"
+    staging.status = "confirmed"
+    staging.confirmed_by = who
+    return existing
+
+
+def _suggest_code(name: str, catalog: list[Material]) -> str:
+    """A deterministic placeholder code; the real code comes from the factory."""
+    used = {m.code for m in catalog}
+    base = "MAT-" + normalize_name(name)[:12].upper()
+    code = base
+    n = 1
+    while code in used:
+        n += 1
+        code = f"{base}-{n}"
+    return code
