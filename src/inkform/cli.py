@@ -155,6 +155,14 @@ def main(argv=None) -> int:
     ms.add_argument("--catalogue", default="", help="catalogue json to serve")
     ms.add_argument("--research", default="", help="materials-researched.json to serve")
 
+
+    dm = sub.add_parser("demo", help="one end-to-end pass (create -> blockers -> bom -> sign -> publish -> explain)")
+    dm.add_argument("--catalogue", default="data/materials-researched.json")
+    dm.add_argument("--specs", default="data/rules-from-gb38507.json")
+    dm.add_argument("--maturity", default="D1")
+    dm.add_argument("--print-type", default="溶剂油墨凹印油墨")
+    dm.add_argument("--substrate", default="非吸收性")
+
     imp = sub.add_parser("import", help="stage datasheets (json/csv) and classify")
     imp.add_argument("path", help="datasheets json or csv")
     imp.add_argument("--catalogue", metavar="JSON", default="", help="catalogue file to classify against / write to")
@@ -168,6 +176,13 @@ def main(argv=None) -> int:
 
     if args.cmd == "mcp-serve":
         return _serve_mcp(args)
+
+    if args.cmd == "demo":
+        from inkform.modules.import_flow import run_demo
+        out = run_demo(args.catalogue, args.specs, maturity=args.maturity,
+                       print_type=args.print_type, substrate=args.substrate)
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0
 
     if args.cmd == "import":
         from inkform.modules.import_flow import confirm_decision, stage_all
