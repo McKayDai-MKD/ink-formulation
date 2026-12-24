@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>inkformulation — 开源的油墨配方系统（地基）</title>
+<meta name="description" content="不是 AI 产品，是配方系统的地基：料号、配方、规则与计算、实验反馈。AI 只提建议，判定来自规则和计算。当前档位 D0×G0，进行中。">
+<meta name="theme-color" content="#0b0f14">
+<link rel="canonical" href="https://inkformulation.dev/">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">inkformulation</a>
+    <nav>
+      <a href="#status">状态</a>
+      <a href="#tiers">分档</a>
+      <a href="#arch">架构</a>
+      <a href="#limits">做不到</a>
+      <a href="#verify">怎么验证</a>
+      <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="kicker">开源的油墨配方系统 · 地基阶段</p>
+    <h1>不是 AI 产品，<br>是配方系统的地基。</h1>
+    <p class="lead">料号档案 → 配方对象 → 规则与计算 → 实验反馈。AI 只提建议，判定来自规则和计算——<b>关掉 AI，判决照样能跑。</b></p>
+    <p class="wip">⚠️ 当前档位 <b>D0 × G0（试用档）</b> · <b>进行中</b>：骨架已起（core 包 + 9 个测试 + 1 条冒烟命令），
+       没有料号档案、没有门禁、没有反馈。<b>不可用于生产。</b></p>
+  </section>
+
+  <section id="status">
+    <h2>当前状态</h2>
+    <div class="cols">
+      <div class="col ok">
+        <h3>现在有的</h3>
+        <ul>
+          <li><code>src/inkform</code> 核心包（P0 骨架）：料号 / 配方 / 规则 的模型</li>
+          <li>验证引擎：verdict / coverage / <b>unverified 未校验项</b> / snapshot 四件套</li>
+          <li>D0 水印：示例数据算出的判定带 <code>unverified_demo: true</code>，不是「通过」</li>
+          <li>9 个测试（单元 + 契约 + 不变量）+ 1 条冒烟命令</li>
+          <li>旧件保留：<code>calc-service</code>（16 测试）、<code>cms</code> 示例库、<code>dify</code> 流程</li>
+        </ul>
+      </div>
+      <div class="col no">
+        <h3>现在没有的</h3>
+        <ul>
+          <li>真实料号（TDS / 标签 / 版本）——目前只有示例材料</li>
+          <li>规则库被执行（<code>property-rule</code> 6 类规则有 schema，没人读）</li>
+          <li>发布门禁（算出来什么都能写进库）</li>
+          <li>实验反馈（<code>Production_Feedback</code> 全空）</li>
+          <li>资料导入 · API / MCP · D×G 分档机制</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">同步源：仓库 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/STATUS.md">docs/STATUS.md</a>（本站不改写，只引用）。</p>
+  </section>
+
+  <section id="tiers">
+    <h2>分档：数据成熟度 × 治理强度</h2>
+    <p class="note">按「装几台机器」分档是错的——配方系统的硬约束是数据与治理。两个轴各自独立，不能互相顶替。</p>
+    <table>
+      <thead><tr><th>形态</th><th>D×G</th><th>谁用</th><th>能做什么</th></tr></thead>
+      <tbody>
+        <tr><td><b>试用档</b></td><td>D0 × G0</td><td>一个人一台电脑，只看流程</td><td>全流程跑通，<b>每条判定盖「不可信」水印</b></td></tr>
+        <tr><td>单厂档</td><td>D1 × G1</td><td>小厂 / 一个研发室</td><td>有真料号、有拍板；确定性计算可信</td></tr>
+        <tr><td>规范档</td><td>D2 × G2</td><td>有合规要求的厂</td><td>有出处、有审计；拒绝 / 告警能留证</td></tr>
+        <tr><td>开放档</td><td>D3 × G3</td><td>要接 ERP / LLM 的厂</td><td>AI 协同 + 可编程，调用进审计</td></tr>
+      </tbody>
+    </table>
+    <p class="note">升级不是换版本，是「补数据 / 加治理」。</p>
+  </section>
+
+  <section id="arch">
+    <h2>架构：四层，AI 在计算层外</h2>
+    <pre class="diagram">数据层（料号 / TDS / 规则，带来源与版本）
+        │
+        ▼
+计算层（确定性：固含 / 密度 / VOC / 成本 + 覆盖率 + 未校验项）
+        │
+        ▼
+判定层（通过 → 能进正式历史；警告 → 待审；拒绝 → 退回）
+        │
+        ▼
+反馈层（试产结果 → 改料号 / 改规则）   ← 闭环回数据层
+
+AI 层（可拔掉）：只提建议、给解释；它给的原料名必须回料号档案核对。</pre>
+    <p class="note">五条铁律见 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a>。</p>
+  </section>
+
+  <section id="limits">
+    <h2>做不到什么</h2>
+    <ul class="limits">
+      <li>没有真实原料——示例数据算出的「通过」不能当结论</li>
+      <li>没有料号体系——原料靠名字匹配，空格差一点就失配（覆盖率 <b>43–45%</b>）</li>
+      <li>粘度 / 表面张力 / 附着力 / 干燥时间<b>算不了</b>，只能标「未校验」</li>
+      <li>没有门禁、没有状态机、没有审计、没有实验反馈</li>
+      <li>没有导入、没有 API / MCP；没有性能预测、没有遗传算法</li>
+      <li>不是多租户；不替代 ERP/MES；<b>不承诺「自动出可生产配方」</b></li>
+    </ul>
+    <p class="note">完整清单（同源 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/LIMITS.md">docs/LIMITS.md</a>）。</p>
+  </section>
+
+  <section id="verify">
+    <h2>5 分钟验证</h2>
+<pre class="code"># ① 测试（不需要模型、不需要服务器）
+pip install -e . pytest &amp;&amp; python -m pytest tests -q    # 期望：9 passed
+
+# ② 冒烟：一条命令出判定，全程不碰模型
+python -m inkform.cli validate fixtures/sample.json
+# 期望：verdict = advisory，coverage &lt; 100%，unverified 列表非空，
+#       snapshot.unverified_demo = true</pre>
+    <p class="note">跑不通就别信这一页。</p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>MIT · <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a> · 本页随工程进度更新（当前：P0 骨架已起，进行中）</p>
+</footer>
+</body>
+</html>
