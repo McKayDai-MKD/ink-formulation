@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from inkform.engine.validate import validate
 from inkform.gate.gate import decide_publish
@@ -53,6 +54,41 @@ def _ruleset_from(data: dict) -> RuleSet | None:
     return RuleSet(version=str(data.get("rules_version", "")), rules=rules)
 
 
+CATALOGUE = None   # set by main() when --catalogue is given
+
+
+def _load_catalogue(path: str) -> list[Material]:
+    """Load a small JSON catalogue file: [{"code","name","aliases","tags","tds"}].
+
+    A missing file means an empty catalogue (the first import creates it).
+    """
+    p = Path(path)
+    if not p.exists():
+        return []
+    raw = json.loads(p.read_text(encoding="utf-8"))
+    if isinstance(raw, dict):
+        raw = raw.get("materials", [])
+    out: list[Material] = []
+    for m in raw:
+        tds = {k: TdsValue(float(v.get("value") if isinstance(v, dict) else v))
+               for k, v in (m.get("tds") or {}).items()}
+        out.append(Material(code=m["code"], name=m["name"], aliases=m.get("aliases", []),
+                            tags=m.get("tags", []), category=m.get("category", ""),
+                            tds=tds, supplier=m.get("supplier", "")))
+    return out
+
+
+def _save_catalogue(path: str, mats: list[Material]) -> None:
+    payload = [
+        {"code": m.code, "name": m.name, "aliases": m.aliases, "tags": m.tags,
+         "category": m.category, "supplier": m.supplier,
+         "tds": {k: v.value for k, v in m.tds.items()}}
+        for m in mats
+    ]
+    Path(path).write_text(json.dumps({"materials": payload}, ensure_ascii=False, indent=2) + "\n",
+                          encoding="utf-8")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="inkform")
     sub = ap.add_subparsers(dest="cmd")
@@ -65,19 +101,41 @@ def main(argv=None) -> int:
 
     imp = sub.add_parser("import", help="stage datasheets (json/csv) and classify")
     imp.add_argument("path", help="datasheets json or csv")
-    imp.add_argument("--confirm", metavar="WHO", default="", help="confirm new materials as this person")
+    imp.add_argument("--catalogue", metavar="JSON", default="", help="catalogue file to classify against / write to")
+    imp.add_argument("--confirm", metavar="WHO", default="", help="confirm the staged records as this person")
+    imp.add_argument("--only", default="new", choices=["new", "revision", "conflict", "all"],
+                     help="which decisions to confirm (default new)")
 
     args = ap.parse_args(argv)
 
     if args.cmd == "import":
-        from inkform.modules.import_flow import stage_all
+        from inkform.modules.import_flow import confirm_decision, stage_all
         from inkform.modules.import_loader import load_material_imports
 
         ds = load_material_imports(args.path)
-        rep = stage_all(ds, [])
+        catalogue = _load_catalogue(args.catalogue) if args.catalogue else []
+        rep = stage_all(ds, catalogue)
         out = [{"name": s.proposal.name, "decision": s.decision, "reason": s.reason,
                 "fields": s.proposal.fields} for s in rep.staged]
-        print(json.dumps({"staged": out, "count": len(out)}, ensure_ascii=False, indent=2))
+        summary = {"staged": out, "count": len(out)}
+
+        if args.confirm:
+            which = args.only
+            targets = list(rep.staged) if which == "all" else rep.by_decision(which)
+            if not targets:
+                summary["confirmed"] = []
+            else:
+                done = []
+                for s in targets:
+                    from inkform.model.importing import confirm as _confirm
+                    m = _confirm(s, who=args.confirm, catalog=catalogue)
+                    done.append({"code": m.code, "name": m.name, "decision": s.decision})
+                summary["confirmed"] = done
+                if args.catalogue:
+                    _save_catalogue(args.catalogue, catalogue)
+                    summary["catalogue"] = args.catalogue
+
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
         return 0
 
     if args.cmd == "gate":
