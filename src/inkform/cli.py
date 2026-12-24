@@ -163,6 +163,12 @@ def main(argv=None) -> int:
     dm.add_argument("--print-type", default="溶剂油墨凹印油墨")
     dm.add_argument("--substrate", default="非吸收性")
 
+
+    impd = sub.add_parser("import-dir", help="extract+stage every file in a directory (txt/md/csv/pdf)")
+    impd.add_argument("directory")
+    impd.add_argument("--confirm", metavar="WHO", default="")
+    impd.add_argument("--catalogue", default="")
+
     imp = sub.add_parser("import", help="stage datasheets (json/csv) and classify")
     imp.add_argument("path", help="datasheets json or csv")
     imp.add_argument("--catalogue", metavar="JSON", default="", help="catalogue file to classify against / write to")
@@ -176,6 +182,12 @@ def main(argv=None) -> int:
 
     if args.cmd == "mcp-serve":
         return _serve_mcp(args)
+
+    if args.cmd == "import-dir":
+        from inkform.modules.import_flow import import_directory
+        print(json.dumps(import_directory(args.directory, who=args.confirm,
+                                          catalogue_path=args.catalogue), ensure_ascii=False, indent=2))
+        return 0
 
     if args.cmd == "demo":
         from inkform.modules.import_flow import run_demo
@@ -191,7 +203,11 @@ def main(argv=None) -> int:
         from inkform.modules.extract import extract_file
 
         p = _P(args.path)
-        if p.suffix.lower() in (".txt", ".md"):
+        if p.suffix.lower() == ".pdf":
+            from inkform.modules.extract import extract_any
+            ex = extract_any(str(p))
+            ds = [ex.to_proposal(source_doc=p.name)]
+        elif p.suffix.lower() in (".txt", ".md"):
             # a plain-text datasheet: run the model-free extractor first
             ex = extract_file(str(p))
             ds = [ex.to_proposal(source_doc=p.name)]
