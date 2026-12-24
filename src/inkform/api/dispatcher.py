@@ -421,6 +421,55 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
         res = wh.emit(body.get("event", "test"), body.get("payload", {}))
         return 200, {"ok": all(res) if res else True, "sent": len(res)}
 
+    # --- E-04 minimal roles / permissions ------------------------------------
+    if method == "POST" and path == "/api/formulas/approve":
+        from inkform.api.roles import approve_formula
+        code, out = approve_formula(state, body.get("fid", ""), who=body.get("who", ""),
+                                    role=body.get("role", ""))
+        return code, out
+
+    if method == "GET" and path == "/api/roles/permissions":
+        from inkform.api.roles import PERMISSIONS
+        return 200, {"roles": PERMISSIONS, "current": getattr(state, "role", "viewer")}
+
+    # --- L-09 imports API (REST counterpart of the MCP tool) ------------------
+    if method == "POST" and path == "/api/imports":
+        from inkform.model.importing import ImportProposal, decide, confirm as _confirm
+        p = body.get("datasheet") or {}
+        proposal = ImportProposal(name=p.get("name", ""), code=p.get("code", ""),
+                                  fields={k: float(v) for k, v in (p.get("fields") or {}).items()},
+                                  supplier=p.get("supplier", ""),
+                                  source_doc=p.get("source_doc", ""),
+                                  source_page=p.get("source_page", ""))
+        st = decide(proposal, state.materials)
+        if not hasattr(state, "imports") or state.imports is None:
+            state.imports = []
+        state.imports.append({"proposal": proposal, "decision": st.decision,
+                              "reason": st.reason, "confirmed_by": ""})
+        return 200, {"staged": True, "decision": st.decision, "reason": st.reason,
+                     "index": len(state.imports) - 1}
+
+    if method == "GET" and path == "/api/imports":
+        return 200, {"data": [{"name": x["proposal"].name, "decision": x["decision"],
+                               "reason": x["reason"], "confirmed_by": x["confirmed_by"]}
+                              for x in (getattr(state, "imports", None) or [])]}
+
+    if method == "POST" and path.startswith("/api/imports/") and path.endswith("/confirm"):
+        who = body.get("who", "")
+        if not who:
+            return 400, {"ok": False, "reason": "confirm needs a named human"}
+        idx = int(path.split("/api/imports/", 1)[1].rsplit("/confirm", 1)[0].strip("/").split("/")[0])
+        imports = getattr(state, "imports", None) or []
+        if idx >= len(imports) or idx < 0:
+            return 404, {"error": "import not found"}
+        from inkform.model.importing import ImportStaging, confirm as _confirm
+        st = ImportStaging(imports[idx]["proposal"], decision=imports[idx]["decision"],
+                           reason=imports[idx]["reason"])
+        m = _confirm(st, who=who, catalog=state.materials)
+        imports[idx]["confirmed_by"] = who
+        state.audit.record(who, "import.confirm", m.code)
+        return 200, {"ok": True, "code": m.code, "name": m.name}
+
     if method == "POST" and path == "/api/validate":
         fdata = body.get("formula") or {}
         sols = fdata.get("solutions") or []
