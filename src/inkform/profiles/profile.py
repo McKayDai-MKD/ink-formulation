@@ -19,8 +19,10 @@ DATA_MATURITY = ("D0", "D1", "D2", "D3")
 GOVERNANCE = ("G0", "G1", "G2", "G3")
 
 # Modules that only make sense from a given tier upward (docs/MODULES.md §5).
+# "at least D1" / "at least G3" — a module entry is (axis, tier)
 MODULE_MIN_D = {"mod-import": "D1", "mod-eln": "D3", "mod-feedback": "D3",
                 "mod-ai": "G3", "mod-mcp": "G3", "mod-bom": "D1", "mod-compliance": "D1"}
+_MODULE_AXIS = {"mod-ai": "G", "mod-mcp": "G"}   # these are governance-gated
 
 
 @dataclass
@@ -60,17 +62,27 @@ class Profile:
     def programmable(self) -> bool:
         return self.governance == "G3"
 
+    @property
+    def can_review(self) -> bool:
+        """G1+ -> a human review step exists (a `warn` can be approved)."""
+        return self.governance in ("G1", "G2", "G3")
+
     # -- module assembly ---------------------------------------------------
     def module_enabled(self, name: str) -> bool:
         if not self.modules.get(name, False):
             return False
-        need_d = MODULE_MIN_D.get(name)
-        if need_d is not None and not self.meets_d(need_d):
-            return False
-        return True
+        need = MODULE_MIN_D.get(name)
+        if need is None:
+            return True
+        if _MODULE_AXIS.get(name) == "G":
+            return self.meets_g(need)
+        return self.meets_d(need)
 
     def meets_d(self, need: str) -> bool:
         return DATA_MATURITY.index(self.data_maturity) >= DATA_MATURITY.index(need)
+
+    def meets_g(self, need: str) -> bool:
+        return GOVERNANCE.index(self.governance) >= GOVERNANCE.index(need)
 
     @classmethod
     def from_dict(cls, raw: dict) -> "Profile":
@@ -84,3 +96,21 @@ class Profile:
 def default_profile() -> Profile:
     """Today's state of this repo: sample data, one person."""
     return Profile("D0", "G0", {})
+
+
+# ---------------------------------------------------------------------------
+# Default profiles (MODULES.md §2): the four typical shapes as code
+# ---------------------------------------------------------------------------
+
+
+def default_profiles() -> dict[str, Profile]:
+    """试用 / 单厂 / 规范 / 开放 — in code, not only in yaml."""
+    return {
+        "trial": Profile("D0", "G0", {}),
+        "single-factory": Profile("D1", "G1", {"mod-import": True}),
+        "regulated": Profile("D2", "G2", {"mod-import": True, "mod-bom": True,
+                                          "mod-compliance": True, "mod-feedback": True}),
+        "open": Profile("D3", "G3", {"mod-import": True, "mod-bom": True, "mod-ai": True,
+                                     "mod-mcp": True, "mod-eln": True, "mod-feedback": True,
+                                     "mod-compliance": True}),
+    }
