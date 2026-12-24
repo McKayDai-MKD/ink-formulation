@@ -166,3 +166,48 @@ class SuggestionLog:
         s = SuggestionSet(self.next_version(), requirement, candidates, created_at)
         self.versions.append(s)
         return s
+
+
+# ---------------------------------------------------------------------------
+# F-08 negative preference (what the AI keeps getting wrong)
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class RejectionLog:
+    """What the AI proposed and a human rejected, with the reason.
+
+    Not "AI learns by itself": it is a recordable ledger. When a kind of
+    suggestion has been rejected often enough, the next candidate is
+    *suppressed* (dropped before it reaches a human), and a warning is
+    available for review. So bad habits stop being repeated.
+    """
+
+    entries: list[dict] = field(default_factory=list)   # [{kind, value, reason, by}]
+
+    def record(self, kind: str, value: str, *, reason: str = "", by: str = "") -> None:
+        self.entries.append({"kind": kind, "value": value, "reason": reason, "by": by})
+
+    def counts(self) -> dict[tuple[str, str], int]:
+        c: dict[tuple[str, str], int] = {}
+        for e in self.entries:
+            k = (e["kind"], e["value"])
+            c[k] = c.get(k, 0) + 1
+        return c
+
+    def suppressed(self, threshold: int = 2) -> set[tuple[str, str]]:
+        return {k for k, n in self.counts().items() if n >= threshold}
+
+    def filter(self, candidate: Candidate, *, threshold: int = 2) -> Candidate:
+        """Drop lines whose (material name or code) has been rejected thresh times."""
+        sup = self.suppressed(threshold)
+        if not sup:
+            return candidate
+        dead = {v for (k, v) in sup if k in ("material", "name")}
+        keep = [l for l in candidate.lines
+                if l.name not in dead and l.resolved_code not in dead]
+        return Candidate(candidate.title, keep, candidate.rationale, candidate.provenance)
+
+    def warnings(self, threshold: int = 2) -> list[str]:
+        return [f"AI 建议的 {v!r} 已被否决 {n} 次（{k}）——已抑制"
+                for (k, v), n in self.counts().items() if n >= threshold]
