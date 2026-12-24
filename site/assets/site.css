@@ -1,0 +1,30 @@
+:root{--bg:#0b0f14;--fg:#e8edf2;--mut:#9aa7b4;--line:#1f2a36;--ok:#3ddc97;--warn:#f2b33d;--bad:#f2643d;--card:#111821}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+a{color:#7cc4ff;text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+.top{position:sticky;top:0;background:rgba(11,15,20,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);z-index:9}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;height:56px;gap:16px}
+.brand{font-weight:700;letter-spacing:.02em}
+nav a{color:var(--mut);margin-left:16px;font-size:14px}nav a:hover{color:var(--fg)}
+.hero{padding:56px 0 28px}
+.kicker{color:var(--mut);letter-spacing:.12em;text-transform:uppercase;font-size:12px;margin:0 0 8px}
+h1{font-size:40px;line-height:1.2;margin:0 0 14px}
+.lead{font-size:18px;color:#cdd8e3;max-width:700px}
+.wip{margin-top:18px;padding:12px 14px;border-left:3px solid var(--warn);background:var(--card);color:#e7d9b6}
+h2{font-size:22px;margin:44px 0 12px;padding-top:10px;border-top:1px solid var(--line)}
+h3{font-size:15px;margin:0 0 8px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.col ul{margin:0;padding-left:18px}
+.col.ok h3{color:var(--ok)}.col.no h3{color:var(--bad)}
+.note{color:var(--mut);font-size:13px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600}
+.diagram{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;overflow:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:#c9d6e2}
+.code{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto;font:13px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;color:#c9d6e2}
+code{background:#1b2431;padding:1px 5px;border-radius:4px;font-size:13px}
+.limits li{margin:4px 0}
+footer{margin:48px auto 32px;color:var(--mut);font-size:13px}
+@media(max-width:640px){.cols{grid-template-columns:1fr}h1{font-size:30px}nav a{margin-left:10px;font-size:13px}}
