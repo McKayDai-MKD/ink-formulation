@@ -362,11 +362,21 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
                     substrate=body.get("substrate", ""), targets=body.get("targets"))
         if d.missing:
             return 422, {"ok": False, "reason": "requirement incomplete", "missing": d.missing}
+        raw_props = body.get("proposals")
+        if raw_props is None and body.get("use_llm"):
+            from inkform.modules.llm import generate_proposals
+            try:
+                raw_props = generate_proposals(
+                    {"text": body.get("text", ""), "print_type": body.get("print_type", ""),
+                     "substrate": body.get("substrate", ""), "targets": body.get("targets")},
+                    state.materials)
+            except Exception as e:
+                return 503, {"ok": False, "reason": f"llm adapter: {e}"}
         props = [Candidate(title=c.get("title", ""),
                            lines=[ProposedLine(l.get("name", ""), float(l.get("parts", 0)))
                                   for l in c.get("lines", [])],
                            rationale=c.get("rationale", ""))
-                 for c in body.get("proposals", [])]
+                 for c in (raw_props or [])]
         rej = getattr(state, "rejections", None)
         if rej is not None and props:
             props = [rej.filter(p) for p in props]
