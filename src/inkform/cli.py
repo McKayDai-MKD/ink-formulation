@@ -96,6 +96,8 @@ def main(argv=None) -> int:
     v.add_argument("path", help="fixture json")
     v.add_argument("--maturity", default="D0")
     v.add_argument("--json", action="store_true", help="print the full result")
+    v.add_argument("--catalogue", metavar="JSON", default="",
+                   help="catalogue file to validate against (instead of the fixture's materials)")
     g = sub.add_parser("gate", help="would this verdict be publishable?")
     g.add_argument("--verdict", required=True)
 
@@ -149,7 +151,7 @@ def main(argv=None) -> int:
 
     data = _load(args.path)
     formula = _formula_from(data)
-    mats = _materials_from(data)
+    mats = _load_catalogue(args.catalogue) if args.catalogue else _materials_from(data)
     rs = _ruleset_from(data)
     res = validate(formula, mats, ruleset=rs, data_maturity=args.maturity,
                    coverage_threshold=data.get("coverage_threshold", 60.0))
