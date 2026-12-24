@@ -3,6 +3,9 @@
 > **现在是什么状态、下一步做什么** → [docs/STATUS.md](docs/STATUS.md)
 > **分档与模块（D×G）** → [docs/MODULES.md](docs/MODULES.md)
 > **路线图与逐模块诚实标注** → [docs/ROADMAP.md](docs/ROADMAP.md)
+> **架构（四层五铁律）** → [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+> **做不到什么** → [docs/LIMITS.md](docs/LIMITS.md)
+> **什么叫「做完了」** → [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
 
 **这个项目不是 AI 产品，是配方系统的地基。** AI 只提建议，判定来自规则和计算。
 
