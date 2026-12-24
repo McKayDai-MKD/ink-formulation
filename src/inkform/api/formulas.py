@@ -98,6 +98,7 @@ def _validate_body(state: State, body: dict):
         data_maturity=body.get("maturity", state.maturity),
         coverage_threshold=body.get("coverage_threshold", 60.0),
         corrections=coll,
+        dictionary=(getattr(state, "vocab", None) or {}).get("tags") if getattr(state, "dicts", None) else None,
     )
     return formula, res
 
