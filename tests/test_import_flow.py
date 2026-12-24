@@ -43,3 +43,34 @@ def test_conflict_is_flagged_and_only_a_named_human_writes():
     report = stage_all(load_material_imports(CSV), cat)
     out = confirm_decision(report, "new", who="alice", catalogue=cat)
     assert out and cat[-1].code.startswith("MAT-")
+
+
+def test_cli_import_confirm_creates_catalogue_then_marks_revision(tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    cat = tmp_path / "cat.json"
+    root = ROOT
+    p = subprocess.run(
+        [sys.executable, "-m", "inkform.cli", "import", str(CSV),
+         "--catalogue", str(cat), "--confirm", "alice"],
+        capture_output=True, text=True, cwd=str(root),
+        env={**__import__("os").environ, "PYTHONPATH": str(root / "src")},
+    )
+    assert p.returncode == 0, p.stderr
+    out = json.loads(p.stdout)
+    assert out["count"] == 2 and len(out["confirmed"]) == 2
+    assert cat.exists()
+    saved = json.loads(cat.read_text(encoding="utf-8"))
+    assert len(saved["materials"]) == 2
+
+    # a second import of the same datasheets is a revision, not new
+    p2 = subprocess.run(
+        [sys.executable, "-m", "inkform.cli", "import", str(CSV), "--catalogue", str(cat)],
+        capture_output=True, text=True, cwd=str(root),
+        env={**__import__("os").environ, "PYTHONPATH": str(root / "src")},
+    )
+    assert p2.returncode == 0, p2.stderr
+    out2 = json.loads(p2.stdout)
+    assert all(s["decision"] == "revision" for s in out2["staged"])
