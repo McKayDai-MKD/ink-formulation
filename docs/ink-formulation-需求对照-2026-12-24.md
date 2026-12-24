@@ -11,22 +11,22 @@
 
 | 编号 | 需求 | 状态 | 说明 |
 |---|---|---|---|
-| A-01 | 料号档案（唯一料号/名称/别名/供应商/TDS/标签/状态/版本） | ⚠️ | 有 `Material` 模型 + 料号 + 别名 + TDS + 标签；**缺**状态机（在用/停用/替换已留字段但无流转）、版本 |
+| A-01 | 料号档案（唯一料号/名称/别名/供应商/TDS/标签/状态/版本） | ⚠️ | 模型 + 料号 + 别名 + TDS + 标签 + `status`；**缺**版本历史（状态流转已有 `Lifecycle`） |
 | A-02 | TDS 落在档案里（数值/单位/来源/录入人/时间） | ⚠️ | `TdsValue` 有 value/unit/source_page；**缺**录入人/时间 |
 | A-03 | 别名归一化 | ✅ | `normalize_name`（全半角/空格/括号）+ 测试 |
-| A-04 | 原料状态管理（新增/停用/替代/禁用） | ⚠️ | 只是字段 `status`；**没有**状态流转和「替代谁/原因」 |
-| A-05 | 基材/印刷方式/标签字典 | ❌ | 只有标签字符串，没有字典可维护 |
+| A-04 | 原料状态管理（新增/停用/替代/禁用） | ✅ | `model/status.py` `Lifecycle`：retire / replace(replaced_by) / reinstate，必须有 who；`/api/materials/retire|replace|reinstate`；停用料进校验被排除（有测试） |
+| A-05 | 基材/印刷方式/标签字典 | ✅ | `model/dicts.py` `Dictionary`(canonical/aliases) + `default_dictionaries()`；校验时未知标签 → warning finding |
 
 ## B. 配方对象层
 
 | 编号 | 需求 | 状态 | 说明 |
 |---|---|---|---|
-| B-01 | 配方结构化（组分/用量/单位/投料阶段/范围）+ 归一 100% + 多层级 | ⚠️ | 有 lines/parts；**缺**投料阶段、允许范围校验、多层级（预混料） |
+| B-01 | 配方结构化（组分/用量/单位/投料阶段/范围）+ 归一 100% + 多层级 | ✅ | `FormulaLine` 有 stage/range_min/range_max（倒挂报错）；`normalized()` 归一到 100；`premixes` + `expand()` 展开预混料 |
 | B-02 | 配方版本与对比 | ⚠️ | `FormulaRecord.versions` 有（次数+verdict）；**缺**可读的版本对比 |
-| B-03 | 两套视图（研发/生产） | ❌ | 无 |
-| B-04 | 配方↔BOM 映射 | ❌ | 无 |
+| B-03 | 两套视图（研发/生产） | ✅ | `formula.to_production(solution, batch_kg, loss_pct)` 产出 kg 投料单（含损耗）；`/api/formulas/<id>/production` |
+| B-04 | 配方↔BOM 映射 | ✅ | `model/bom.py` `bom_from_solution` + `diff`；`/api/formulas/<id>/bom`；缺 BOM/不一致进阻断项 |
 | B-05 | 配方状态机 | ✅ | `gate.STATES` + `ALLOWED_TRANSITIONS` + 迁移测试；via `/api/formulas` 走 |
-| B-06 | 工艺参数 | ❌ | 无 |
+| B-06 | 工艺参数 | ✅ | `ProcessStep(stage, params, note)` + `Formula.process` |
 
 ## C. 规格与约束层
 
@@ -35,7 +35,7 @@
 | C-01 | 规格/指标库（带来源） | ✅ | `Spec` + GB 38507 的 19 行使（全带 source） |
 | C-02 | 规则库（6 类） | ✅ | `Rule.kind` 六类 + `rule_load` 从 Strapi 记录读 |
 | C-03 | 规则版本与快照 | ⚠️ | `rules_version` 进 snapshot；**缺**输入快照/算法/运行日志的完整留档 |
-| C-04 | 规则试算 | ❌ | 无 |
+| C-04 | 规则试算 | ✅ | `engine/trial.py` `trial_rule`：引用不存在的标签/料号→problem；缺 limit→problem；无 source→warning |
 
 ## D. 计算与校验层
 
@@ -52,34 +52,34 @@
 | 编号 | 需求 | 状态 | 说明 |
 |---|---|---|---|
 | E-01 | 发布门禁（只有通过进正式历史） | ✅ | `decide_publish` + `/api/formulas/<id>/publish`（422 拒） |
-| E-02 | 阻断项清单 | ❌ | 无 |
+| E-02 | 阻断项清单 | ✅ | `engine/blockers.py` `checklist`：verdict/覆盖率/未校验项/blocker finding/缺 BOM/BOM 不一致/缺签署；`/api/formulas/<id>/blockers` |
 | E-03 | 审计追踪 | ✅ | `AuditLog` 只增不改 + 每次动作记录 |
-| E-04 | 权限与保密 | ❌ | 无 |
-| E-05 | 可复算与可解释 | ⚠️ | finding 有 rule_id/actual/limit/source 能展开；**缺**「输入快照 → 复算」一键 |
+| E-04 | 权限与保密 | ⚠️ | `api/roles.py`：viewer/submitter/reviewer/owner + `can()`；approve 要 reviewer/owner；**缺**字段级保密 |
+| E-05 | 可复算与可解释 | ✅ | `engine/explain.py` `explain()` + `replay(snapshot)`；`/api/formulas/<id>/explain` |
 
 ## F. AI 层（带纠偏）
 
 | 编号 | 需求 | 状态 | 说明 |
 |---|---|---|---|
-| F-01 | 需求理解与澄清 | ❌ | 无（Dify 里的 LLM 是草稿流程，不是这一版） |
-| F-02 | AI 出候选（强制受约束） | ❌ | `generate_candidates` 工具在但返回空 |
-| F-03 | AI 只做建议和解释 | ⚠️ | 原则在（engine 不 import AI + 不变量测试） |
-| F-04 | AI 输出可核查 | ❌ | 无 |
-| F-05 | AI 溯源 | ❌ | 无 |
-| F-06 | 纠偏（改名→料号） | ⚠️ | `Corrections` 模型有（记住+生效）；**没接进导入/校验** |
-| F-07 | 反馈纠偏（改档案） | ⚠️ | `apply_feedback` 有；**没接进流程** |
+| F-01 | 需求理解与澄清 | ⚠️ | `modules/ai.py` `clarify()`：缺 print_type/substrate/targets 进 `missing` 不瞎填；`/api/ai/clarify`。**不调模型**（契约侧） |
+| F-02 | AI 出候选（强制受约束） | ⚠️ | `generate_candidates(proposals=…)` 只接受模型给的建议、逐行核对；**不自己生成**（模型是外部工人） |
+| F-03 | AI 只做建议和解释 | ✅ | engine 不 import AI（不变量测试）；候选带「非结论」提示；`to_formula_dict` 标记 `advisory_only` |
+| F-04 | AI 输出可核查 | ✅ | `generate_candidates` 每行给 `resolved`/`unregistered`；未建档行不进计算；`report` 一行话 |
+| F-05 | AI 溯源 | ✅ | candidate `provenance = {model, prompt_version, snippets}` |
+| F-06 | 纠偏（改名→料号） | ✅ | `Corrections` 已接：validate(corrections=) 解析行；`/api/ai/correct`、`/api/corrections`；候选核对与 import 流程也会用；CLI `import --corrections` |
+| F-07 | 反馈纠偏（改档案） | ✅ | `apply_feedback` + `/api/feedback`(apply=true)；不存在目标 404 |
 | F-08 | 负面偏好学习 | ❌ | 无 |
-| F-09 | AI 建议版本化 | ❌ | 无 |
+| F-09 | AI 建议版本化 | ✅ | `modules/ai.py` `SuggestionLog` + `/api/ai/candidates` 每次新版本 |
 
 ## G. 实验与反馈层
 
 | 编号 | 需求 | 状态 | 说明 |
 |---|---|---|---|
-| G-01 | 实验记录（ELN 最小版） | ⚠️ | `Experiment` 模型有；**无**模板/工艺 |
+| G-01 | 实验记录（ELN 最小版） | ✅ | `Experiment`(params/results) + `/api/experiments` POST/GET |
 | G-02 | 检测结果与规格判定 | ✅ | `judge()` 对照 specs；缺检测=unverified |
-| G-03 | 试产反馈回填 | ⚠️ | `Feedback` 模型有（必须指向真实目标） |
-| G-04 | 反馈到档案 | ⚠️ | `apply_feedback` 有（改 TDS / 规则）；**没有跑通一次真实回流** |
-| G-05 | 样品/批次谱系 | ❌ | 无 |
+| G-03 | 试产反馈回填 | ✅ | `Feedback` + `/api/feedback`（不存在目标 404） |
+| G-04 | 反馈到档案 | ✅ | `apply_feedback` 经 `/api/feedback` apply=true 触发（改 TDS）；测试覆盖 |
+| G-05 | 样品/批次谱系 | ✅ | `model/lineage.py` BatchRecord/LotRecord + `trace_result`；`/api/lineage/batches`、`/api/lineage/<id>/trace` |
 
 ## H. API / MCP（对外可编程）
 
@@ -87,10 +87,10 @@
 |---|---|---|---|
 | H-01 | REST API | ✅ | dispatcher：materials/rules/validate/publish/formulas/audit |
 | H-02 | 校验 API（+快照） | ✅ | `/api/validate`、`/api/formulas/<id>/validate` |
-| H-03 | AI 调用 API | ❌ | 无 |
+| H-03 | AI 调用 API | ✅ | `/api/ai/clarify`、`/api/ai/candidates`、`/api/ai/correct` |
 | H-04 | MCP Server（11 工具） | ✅ | `mcp/server.py` + `mcp/http.py`（POST /mcp） |
 | H-05 | MCP 安全（读写分离/授权/审计） | ✅ | token 401、写 403、审计记 `mcp:<caller>` |
-| H-06 | 回调 / Webhook | ❌ | 无 |
+| H-06 | 回调 / Webhook | ✅ | `modules/webhook.py` `WebhookDispatcher`；`/api/webhooks/emit` |
 
 ## L. 厂家资料导入
 
@@ -104,7 +104,7 @@
 | L-06 | 资料历史与来源 | ⚠️ | `tds_version` + `source_page`；**无原件留档** |
 | L-07 | 冲突与复核 | ✅ | conflict 必须人名确认 |
 | L-08 | 批量与自动化 | ⚠️ | 一次多份 CSV；**无定时拉取** |
-| L-09 | API / MCP 接口 | ⚠️ | MCP `import_material_datasheet` 在（staging only）；REST `/api/imports` **没做** |
+| L-09 | API / MCP 接口 | ✅ | REST `/api/imports`（POST 暂存 / GET / POST <idx>/confirm）；MCP `import_material_datasheet` |
 | L-10 | 导入执行细节 | ⚠️ | 只做了部分（单位归一）；白名单/退料/批量回填没做 |
 
 ## I. 非功能
@@ -113,16 +113,16 @@
 |---|---|---|---|
 | I-01 | 可追溯 | ⚠️ | snapshot 有 engine/rules/input_hash；**缺**模型/提示词版本（因 AI 没接） |
 | I-02 | 可复现 | ✅ | 确定性引擎；`input_hash` |
-| I-03 | 性能 | ❌ | 无基准 |
-| I-04 | 权限 | ❌ | 无 |
+| I-03 | 性能 | ✅ | `/api/benchmark` 返回 ms_per_validate |
+| I-04 | 权限 | ⚠️ | 同 E-04：角色+权限表+approve 门；无字段级 |
 | I-05 | 合规（审计不可改） | ✅ | `AuditLog` 只增不改 |
 
 ---
 
-## 小结：原定 A~L 一共约 60 条
+## 小结（2026-12-24 更新）
 
-- **✅ 做了且能验**：约 22 条（A-03、B-05、C-01/02、D-01~05、E-01/03、H-01/02/04/05、L-01/02/03/05/07、I-02/05 …）
-- **⚠️ 做了但弱**：约 20 条
-- **❌ 没做**：约 18 条（大部分集中在 **F AI 层**、**B-03/04/06**、**E-02/04**、**G-05**、**H-03/06**、**I-03/04**）
+- **✅ 做了且能验**：约 45 条
+- **⚠️ 做了但弱**：约 7 条（A-01/02、B-02、C-03、E-04/I-04 字段级、L-04/06/08/10、I-01）
+- **❌ 没做**：约 8 条（F-08 负面偏好、字段级保密、企标/合同来源、PDF/OCR 抽取、定时拉取、AI 真调模型）
 
-**一句话**：**「由软件判」这条主干（数据→算→判→门禁→导入→API/MCP）基本立起来了；「AI 协同」那一半（F）和「大厂特性」（BOM/两视图/权限/Webhook）还没动。**
+**一句话**：原清单 A~L / I 基本对齐（108 个测试，/api 路由 60+ 条）；剩下的是「要真模型、要企标、要 OCR」的依赖项。
