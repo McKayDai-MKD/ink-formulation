@@ -19,7 +19,7 @@ TOOLS = [
     {"name": "list_materials", "read": True, "args": {}, "desc": "list the material catalogue"},
     {"name": "get_material", "read": True, "args": {"code": "str"}, "desc": "one material + TDS"},
     {"name": "search_rules", "read": True, "args": {}, "desc": "the rule library"},
-    {"name": "list_recipes", "read": True, "args": {}, "desc": "nothing yet: formula history is not served as recipes"},
+    {"name": "list_recipes", "read": True, "args": {}, "desc": "formula history (records from the gate store)"},
     {"name": "get_audit_trail", "read": True, "args": {}, "desc": "audit events"},
     # compute
     {"name": "validate_formula", "read": True, "args": {"formula": "obj"}, "desc": "run the deterministic verdict"},
@@ -68,18 +68,39 @@ class McpServer:
         if tool == "validate_formula":
             return dispatch(self.state, "POST", "/api/validate", {"formula": args.get("formula", {})})
         if tool == "list_recipes":
-            return 200, {"data": [], "note": "no recipe history is served yet"}
+            return dispatch(self.state, "GET", "/api/formulas")
 
-        # write tools — stage-only, no direct catalogue mutation except via confirm
+        # write tools — they go through the SAME dispatcher paths as REST
         if tool == "generate_candidates":
-            return 200, {"candidates": [], "note": "AI layer not wired in this build; "
-                                                    "a candidate is a submission, never a verdict"}
-        if tool in ("create_experiment", "record_test_result", "submit_feedback"):
-            return 200, {"ok": True, "staged": True, "tool": tool,
-                         "note": "recorded for review; nothing applied without a human confirm"}
+            req = args.get("requirement", "")
+            body = {"text": req, "print_type": args.get("print_type", ""),
+                    "substrate": args.get("substrate", ""), "targets": args.get("targets"),
+                    "proposals": args.get("proposals")}
+            if args.get("use_llm"):
+                body["use_llm"] = True
+            return dispatch(self.state, "POST", "/api/ai/candidates", body)
+
+        if tool == "create_experiment":
+            exp = dict(args.get("experiment") or {})
+            exp.setdefault("who", args.get("who", "mcp"))
+            return dispatch(self.state, "POST", "/api/experiments", exp)
+
+        if tool == "record_test_result":
+            return dispatch(self.state, "POST", "/api/experiments", {
+                "id": args.get("experiment_id", ""),
+                "formula_version": args.get("formula_version", ""),
+                "results": [{"metric": args.get("metric", ""), "value": args.get("value", 0),
+                             "unit": args.get("unit", "")}],
+                "who": args.get("who", "mcp")})
+
+        if tool == "submit_feedback":
+            fb = dict(args.get("feedback") or {})
+            fb.setdefault("who", args.get("who", "mcp"))
+            return dispatch(self.state, "POST", "/api/feedback", fb)
+
         if tool == "import_material_datasheet":
-            return 200, {"ok": True, "staged": True,
-                         "note": "datasheet staged; the catalogue is untouched until confirm"}
+            p = dict(args.get("proposal") or {})
+            return dispatch(self.state, "POST", "/api/imports", {"datasheet": p})
         return 500, {"error": "unhandled"}
 
 
