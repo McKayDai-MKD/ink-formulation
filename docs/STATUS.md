@@ -19,7 +19,7 @@
 
 ## 现在能跑
 
-- **核心包 `src/inkform`（P0+P1+P2+基线补齐，116 个测试）**：
+- **核心包 `src/inkform`（P0+P1+P2+基线补齐，118 个测试）**：
   - `model/`：料号（别名归一：全角半角 / 空格 / 括号全折平）、配方（行强制 `material_code`）、规则（6 类，带来源与版本）
   - `engine/validate.py`：`verdict / coverage_pct / unverified / snapshot` 四件套；六类规则被真读；无来源的规则不投票、只进「未校验」；**D0 必带 `unverified_demo`**；覆盖率 < 阈值 → 降 `advisory`
   - `gate/`：**只有 `pass` 能进正式历史**（`advisory`、`warn`、`reject` 一律拒）；状态机（草稿→设计中→验证中→评审中→已发布→已冻结→已退役）；**只增不改的审计日志**
@@ -63,6 +63,14 @@ AI 是这一层、且只是这一层：**读懂一句话需求、起草两套配
 git clone https://github.com/McKayDai-MKD/ink-formulation
 cd ink-formulation && pip install -e . pytest && python -m pytest tests -q    # 期望：22 passed
 python -m inkform.cli validate fixtures/sample.json   # 期望：verdict 不是 pass、带水印
+```
+
+## 一条命令走完整链路（不用 AI）
+
+```bash
+python -m inkform.cli demo
+# create -> blockers -> bom -> sign -> publish -> explain
+# 期望：verdict=pass，publish 200，state=published
 ```
 
 ## 还有一条要验证的（MCP / API）
