@@ -67,6 +67,7 @@ class Material:
     tds_doc: str = ""
     evidence: str = ""              # A-02/L-06: the original datasheet kept with the material
     evidence_hash: str = ""         # A-02/L-06: sha256 of that file
+    history: list = field(default_factory=list)   # A-01: [{field, from, to, by, at}]
     status: str = STATUS_ACTIVE
     replaced_by: str = ""
 
