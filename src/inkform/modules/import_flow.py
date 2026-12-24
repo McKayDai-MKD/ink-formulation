@@ -166,3 +166,50 @@ def run_demo(catalogue_path: str = "data/materials-researched.json",
                   "lines": (explained.get("lines") or [])[:6] if isinstance(explained, dict) else None})
     return {"id": fid, "verdict": created.get("verdict") if isinstance(created, dict) else "",
             "steps": steps, "state": published.get("state") if isinstance(published, dict) else ""}
+
+
+def import_directory(directory: str, *, who: str = "", catalogue_path: str = "") -> dict:
+    """L-08: walk a folder, extract every .txt/.md/.csv/.pdf, stage them all.
+
+    Returns {"staged": [...], "confirmed": [...]} — with `who` given it also
+    confirms the new/revision ones (a conflict always needs its own confirm).
+    """
+    from pathlib import Path
+
+    from inkform.modules.extract import extract_any
+    from inkform.modules.import_loader import load_material_imports
+
+    d = Path(directory)
+    if not d.is_dir():
+        return {"error": f"not a directory: {directory}"}
+    catalogue = []
+    if catalogue_path and Path(catalogue_path).exists():
+        catalogue = json.loads(Path(catalogue_path).read_text(encoding="utf-8")).get("materials", [])
+    from inkform.model.material import Material, TdsValue
+
+    cat = []
+    for m in catalogue:
+        tds = {k: TdsValue(float(v.get("value") if isinstance(v, dict) else v))
+               for k, v in (m.get("tds") or {}).items()}
+        cat.append(Material(code=m["code"], name=m.get("name", m["code"]),
+                            aliases=m.get("aliases", []), tags=m.get("tags", []), tds=tds))
+    proposals = []
+    for p in sorted(d.iterdir()):
+        if p.is_dir():
+            continue
+        suf = p.suffix.lower()
+        try:
+            if suf in (".txt", ".md", ".pdf"):
+                proposals.append(extract_any(str(p)).to_proposal(source_doc=p.name))
+            elif suf in (".csv", ".json"):
+                proposals.extend(load_material_imports(str(p)))
+        except Exception as e:
+            proposals.append(None)
+            last_err = f"{p.name}: {e}"
+    rep = stage_all([x for x in proposals if x is not None], cat)
+    out = {"staged": [{"name": s.proposal.name, "decision": s.decision,
+                      "reason": s.reason} for s in rep.staged], "confirmed": []}
+    if who:
+        done = stage_and_confirm(rep, who=who, catalogue=cat, only="all")
+        out["confirmed"] = [{"code": m.code, "name": m.name} for m in done]
+    return out
