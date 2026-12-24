@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>inkformulation — 规格</title>
+<meta name="description" content="ink-formulation 的可验收规格：REST / MCP 路由、数据模型、规则引擎、质量闸门。" />
+<link rel="canonical" href="https://inkformulation.dev/spec/">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/">inkformulation</a>
+  <nav><a href="/docs/">文档</a><a href="/api/">API</a><a href="/import/">导入</a><a href="/guides/">指南</a><a href="/spec/">规格</a><a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+  <section class="hero"><p class="kicker">规格 · 可验收</p><h1>规格（当前实现）</h1>
+  <p class="lead">这一页是仓库当前实现的接口清单：REST 路由、MCP 工具、数据模型字段、规则种类。改代码必须同步改这里。</p></section>
+
+  <section><h2>REST 路由（按前缀）</h2>
+  <table><thead><tr><th>前缀</th><th>做什么</th></tr></thead><tbody>
+  <tr><td><code>/api/materials</code></td><td>料号列表 / 详情 / 新增；停用、替代、恢复（需要人名）</td></tr>
+  <tr><td><code>/api/imports</code></td><td>资料暂存、列表、<code>&lt;idx&gt;/confirm</code>（需要人名）</td></tr>
+  <tr><td><code>/api/validate</code></td><td>校验一条配方（四件套：verdict / coverage / unverified / snapshot）</td></tr>
+  <tr><td><code>/api/formulas</code></td><td>建、列、详情、<code>/validate</code>、<code>/publish</code>、<code>/sign</code>、<code>/approve</code>、<code>/blockers</code>、<code>/explain</code>、<code>/production</code>、<code>/bom</code>、<code>/versions</code></td></tr>
+  <tr><td><code>/api/rules</code></td><td>规则列表 / 替换 / <code>/change</code> / <code>/lint</code></td></tr>
+  <tr><td><code>/api/experiments</code> <code>/api/feedback</code></td><td>实验记录、试产反馈（可 apply 改 TDS）</td></tr>
+  <tr><td><code>/api/ai/*</code></td><td>clarify / candidates / correct / reject（F 层契约侧，可 <code>use_llm</code> 接模型）</td></tr>
+  <tr><td><code>/api/lineage</code> <code>/api/webhooks</code> <code>/api/benchmark</code></td><td>批次谱系、事件回调、性能基准</td></tr>
+  <tr><td><code>/api/profiles</code> <code>/api/audit</code> <code>/api/roles/permissions</code></td><td>D×G 档位、审计（含 <code>/api/audit/&lt;subject&gt;</code> 过滤）、权限表</td></tr>
+  </tbody></table></section>
+
+  <section><h2>MCP 工具（11 个）</h2>
+  <p class="note">读：<code>list_materials</code> <code>get_material</code> <code>search_rules</code> <code>list_recipes</code> <code>get_audit_trail</code> <code>validate_formula</code><br>
+  写（要 <code>allow_write</code>）：<code>generate_candidates</code> <code>create_experiment</code> <code>record_test_result</code> <code>submit_feedback</code> <code>import_material_datasheet</code><br>
+  每个工具都走和 REST 同一条 dispatcher 路径；调用进审计（<code>mcp:&lt;caller&gt;</code>）。</p></section>
+
+  <section><h2>规则种类（六类）</h2>
+  <ul class="limits">
+    <li><code>mutual_exclusion</code> 互斥 · <code>dependency</code> 依赖 · <code>conditional</code> 条件（<code>when</code> 写 <code>metric op value</code>）</li>
+    <li><code>ratio</code> 配比 · <code>quantity</code> 用量 · <code>no_upper_limit</code> 未标上限</li>
+    <li><b>没 source 的规则不投票</b>：只进 unverified（<code>rule_without_source</code>）</li>
+  </ul></section>
+
+  <section><h2>数据模型（关键字段）</h2>
+  <p class="note"><code>Material</code>: code / name / aliases / tags / tds{value, unit, source_page, audited_by, audited_at} / status / evidence(+hash) / history<br>
+  <code>FormulaLine</code>: material_code / parts / stage / range_min / range_max<br>
+  <code>Formula</code>: solutions[] / process[] / premixes{} / status<br>
+  <code>ValidationResult</code>: verdict / coverage_pct / unverified[] / findings[] / snapshot{input_hash, rules_version, engine_version, inputs, unverified_demo} / properties</p></section>
+
+  <p class="note">同步源：<a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/ARCHITECTURE-DETAIL.md">docs/ARCHITECTURE-DETAIL.md</a> 与 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/MCP.md">docs/MCP.md</a>。</p>
+</main>
+<footer class="wrap"><p>MIT · <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a></p></footer>
+</body>
+</html>
