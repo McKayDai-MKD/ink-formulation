@@ -19,11 +19,17 @@
 
 ## 现在能跑
 
-- **核心包 `src/inkform`（P0 骨架，22 个测试）**：
+- **核心包 `src/inkform`（P0+P1，44 个测试）**：
   - `model/`：料号（别名归一：全角半角 / 空格 / 括号全折平）、配方（行强制 `material_code`）、规则（6 类，带来源与版本）
   - `engine/validate.py`：`verdict / coverage_pct / unverified / snapshot` 四件套；六类规则被真读；无来源的规则不投票、只进「未校验」；**D0 必带 `unverified_demo`**；覆盖率 < 阈值 → 降 `advisory`
   - `gate/`：**只有 `pass` 能进正式历史**（`advisory`、`warn`、`reject` 一律拒）；状态机（草稿→设计中→验证中→评审中→已发布→已冻结→已退役）；**只增不改的审计日志**
-  - `cli.py`：`inkform validate fixtures/sample.json` —— 一条命令出判定，全程不碰模型
+  - `cli.py`：`inkform validate fixtures/sample.json` / `inkform gate --verdict advisory` —— 一条命令出判定，全程不碰模型
+  - `compute.py`：从 TDS 算固含 / 密度 / VOC / 成本；缺的报「算不了」不猜；`reduce_solvent` 达不到就报地板值
+  - `model/rule_load.py`：**把 Strapi 的 `property-rule` 记录加载成规则集**（六类规则）；无 source 的规则不投票
+  - `model/match.py`（别名 + 人工纠偏）、`model/importing.py`（导入暂存，人工确认才入档）、`model/feedback.py`（反馈指向真实料号/规则）、`model/experiment.py`（检测对照规格）
+  - `profiles/profile.py`：**D×G 档位**（D0∧G0 → watermark + 不能发布；D1∧G1 → 可发布）
+  - `api/dispatcher.py`：REST（materials / validate / publish / rules / audit）
+  - `mcp/server.py`：**11 个 MCP 工具**，读写分离、写要授权、每次调用进审计
 - `calc-service`：固含 / 密度 / VOC / 成本 + 5 条硬限值 + 求解器（16 测试）
 - 插件 4 工具：3 个保存 + 1 个调计算器（25 测试）
 - `GET /api/formula-histories/:documentId/full`：能读出配方两层明细
@@ -52,6 +58,16 @@ AI 是这一层、且只是这一层：**读懂一句话需求、起草两套配
 git clone https://github.com/McKayDai-MKD/ink-formulation
 cd ink-formulation && pip install -e . pytest && python -m pytest tests -q    # 期望：22 passed
 python -m inkform.cli validate fixtures/sample.json   # 期望：verdict 不是 pass、带水印
+```
+
+## 还有一条要验证的（MCP / API）
+
+```python
+from inkform.api.dispatcher import State, dispatch
+from inkform.mcp.server import McpServer
+srv = McpServer(State(materials=[]))       # 读写分离
+srv.call("list_materials")                  # 读: 200
+srv.call("create_experiment", {})           # 写: 403 需授权
 ```
 
 ## 下一步（P0）
