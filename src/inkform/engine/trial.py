@@ -59,3 +59,42 @@ def trial_rule(rule: Rule, materials: list[Material],
                         break
     res.ok = not res.problems
     return res
+
+
+# ---------------------------------------------------------------------------
+# C-02 / C-04: conditional rule expression parsing (a small, explicit grammar)
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Condition:
+    lhs: str                     # a computed metric: solids_pct, voc_pct, cost_per_kg, density
+    op: str                      # <= >= < > ==
+    value: float
+    then_metric: str = ""        # optional: another metric to compare
+    then_op: str = ""
+    then_value: float | None = None
+    raw: str = ""
+
+
+def parse_condition(expr: str) -> Condition:
+    """Parse a conditional rule's `when`: e.g. 'voc_pct > 75' or 'solids_pct < 30'."""
+    import re
+
+    s = (expr or "").strip()
+    m = re.match(r"^([a-z_][a-z0-9_]*)\s*(<=|>=|==|<|>)\s*(-?[0-9.]+)$", s)
+    if not m:
+        raise ValueError(f"cannot parse condition: {expr!r} (expected e.g. 'voc_pct > 75')")
+    return Condition(lhs=m.group(1), op=m.group(2), value=float(m.group(3)), raw=s)
+
+
+def eval_condition(cond: Condition, props: dict) -> bool | None:
+    """True / False, or None when the metric cannot be computed (never guess)."""
+    val = props.get(cond.lhs)
+    if val is None:
+        return None
+    v = float(val)
+    return {
+        "<": v < cond.value, "<=": v <= cond.value,
+        ">": v > cond.value, ">=": v >= cond.value, "==": v == cond.value,
+    }[cond.op]
