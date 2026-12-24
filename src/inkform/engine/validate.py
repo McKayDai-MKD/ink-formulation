@@ -8,6 +8,9 @@ Output is a ValidationResult with FOUR things, always:
 
 `unverified_demo` is True whenever the data maturity is D0 (sample data):
 every verdict from sample data is watermarked and must not be consumed downstream.
+
+The engine never imports an AI module. A rule that carries no source does not
+vote — it is listed as 'unverified', not silently skipped.
 """
 
 from __future__ import annotations
@@ -17,9 +20,9 @@ import json
 
 from inkform.model.formula import Formula
 from inkform.model.material import Material, build_index, resolve
-from inkform.model.rule import Finding, ValidationResult
+from inkform.model.rule import Finding, RuleSet, ValidationResult
 
-ENGINE_VERSION = "0.1.0"
+ENGINE_VERSION = "0.2.0"
 
 # Metrics the engine cannot compute yet. They are reported, not silently passed.
 UNVERIFIABLE_METRICS = {
@@ -34,6 +37,8 @@ VERDICT_WARN = "warn"
 VERDICT_REJECT = "reject"
 VERDICT_ADVISORY = "advisory"
 
+_SEVERITY_ORDER = {"info": 0, "warning": 1, "blocker": 2}
+
 
 def _input_hash(formula: Formula) -> str:
     payload = json.dumps(
@@ -47,19 +52,133 @@ def _input_hash(formula: Formula) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
+def _resolve(line, index):
+    mat = index.get(line.material_code)
+    if mat is None:
+        mat = resolve(line.material_code, index)  # tolerate a name in tests only
+    return mat
+
+
+def _material_has_tag(mat: Material, tag: str) -> bool:
+    return tag in (mat.tags or [])
+
+
+def _code_key(index, code: str):
+    """Resolve a formula line's material_code to its Material (or None).
+
+    The index is keyed by normalised name keys; a code like 'RES' is stored as
+    'res', so a raw `code in index` fails. Go through the resolver instead.
+    """
+    mat = index.get(code)
+    if mat is None:
+        mat = resolve(code, index)
+    return mat
+
+
+def _tag_present(tag: str, index) -> bool:
+    return True  # tag exists in the dictionary; presence is checked per formula
+
+
+def _rule_mutual_exclusion(rule, sol, index, tok):
+    """`when` and `then` are two tags that must not co-occur."""
+    a, b = _split_pair(rule.when), _split_pair(rule.then)
+    codes = {l.material_code for l in sol.lines if _code_key(index, l.material_code) is not None}
+    has_a = any(_material_has_tag(_code_key(index, c), a) for c in codes)
+    has_b = any(_material_has_tag(_code_key(index, c), b) for c in codes)
+    if has_a and has_b:
+        return Finding(rule.rule_id, rule.severity, rule.message or f"{a} 与 {b} 互斥", source=rule.source)
+    return None
+
+
+def _rule_dependency(rule, sol, index, tok):
+    """If `when` tag is present, `then` tag must also be present."""
+    a, b = _split_pair(rule.when), _split_pair(rule.then)
+    codes = {l.material_code for l in sol.lines if _code_key(index, l.material_code) is not None}
+    has_a = any(_material_has_tag(_code_key(index, c), a) for c in codes)
+    has_b = any(_material_has_tag(_code_key(index, c), b) for c in codes)
+    if has_a and not has_b:
+        return Finding(rule.rule_id, rule.severity, rule.message or f"有 {a} 必须有 {b}", source=rule.source)
+    return None
+
+
+def _rule_quantity(rule, sol, index, tok):
+    """`when` is a tag; its total share of parts must not exceed rule.limit."""
+    tag = _split_pair(rule.when)
+    total = sum(l.parts for l in sol.lines)
+    if total <= 0:
+        return None
+    checked = sum(l.parts for l in sol.lines if _code_key(index, l.material_code) and _material_has_tag(_code_key(index, l.material_code), tag))
+    pct = checked / total * 100.0
+    if rule.limit is not None and pct > rule.limit:
+        return Finding(rule.rule_id, rule.severity,
+                       rule.message or f"{tag} 用量 {pct:.1f}% 超过 {rule.limit}%",
+                       actual=round(pct, 2), limit=rule.limit, source=rule.source)
+    return None
+
+
+def _rule_ratio(rule, sol, index, tok):
+    """Same shape as quantity; kept separate so rule kind is explicit."""
+    return _rule_quantity(rule, sol, index, tok)
+
+
+def _rule_conditional(rule, sol, index, tok):
+    """`when` tag present -> a numeric condition on `then` (e.g. 'solids>=40').
+
+    Numeric properties are not computed in this version (no TDS values are
+    stored on the sample materials), so the condition is reported as
+    unverified instead of passed.
+    """
+    return ("unverified", {
+        "metric": "conditional_rule",
+        "reason": f"rule {rule.rule_id}: '{rule.when}' requires a numeric property the engine cannot compute yet",
+    })
+
+
+def _rule_no_upper_limit(rule, sol, index, tok):
+    """A material matching `when` appears without a declared upper bound."""
+    tag = _split_pair(rule.when)
+    for l in sol.lines:
+        mat = _code_key(index, l.material_code)
+        if mat and _material_has_tag(mat, tag) and l.range_max is None:
+            return Finding(rule.rule_id, rule.severity,
+                           rule.message or f"{mat.name}（{tag}）没有声明上限",
+                           source=rule.source)
+    return None
+
+
+_HANDLERS = {
+    # handlers below are plain functions; they take (rule, sol, index, tok)
+    "mutual_exclusion": _rule_mutual_exclusion,
+    "dependency": _rule_dependency,
+    "conditional": _rule_conditional,
+    "ratio": _rule_ratio,
+    "quantity": _rule_quantity,
+    "no_upper_limit": _rule_no_upper_limit,
+}
+
+
+def _split_pair(s: str) -> str:
+    """`when`/`then` may be written 'tag' or 'tagA|tagB' — take the head."""
+    return (s or "").split("|")[0].strip()
+
+
 def validate(
     formula: Formula,
     materials: list[Material],
     *,
+    ruleset: RuleSet | None = None,
     data_maturity: str = "D0",
     coverage_threshold: float = 60.0,
     rules_version: str = "",
 ) -> ValidationResult:
-    """Validate one formula solution against the material catalogue.
+    """Validate one formula solution against the material catalogue + ruleset.
 
     Only the first solution is checked (the engine is per-formula); a caller
     with several solutions calls this per solution.
     """
+    if rules_version == "" and ruleset is not None:
+        rules_version = ruleset.version
+
     if not formula.solutions:
         return ValidationResult(
             verdict=VERDICT_ADVISORY,
@@ -76,9 +195,7 @@ def validate(
     unknown_names: list[str] = []
 
     for line in solution.lines:
-        mat = index.get(line.material_code)
-        if mat is None:
-            mat = resolve(line.material_code, index)  # tolerate a name in tests only
+        mat = _resolve(line, index)
         if mat is None or not mat.is_active:
             unknown_parts += line.parts
             unknown_names.append(line.material_code)
@@ -91,7 +208,6 @@ def validate(
     unverified = [
         {"metric": m, "reason": r} for m, r in UNVERIFIABLE_METRICS.items()
     ]
-    # Anything the engine could not see is unverified too — say so explicitly.
     if unknown_names:
         unverified.append(
             {
@@ -102,8 +218,34 @@ def validate(
 
     findings: list[Finding] = []
     verdict = VERDICT_PASS
+    tok = {"unverified": unverified}
 
-    # D0: sample data -> never a pass; watermark it.
+    # --- ruleset ---------------------------------------------------------
+    if ruleset is not None and ruleset.rules:
+        for rule in ruleset.rules:
+            if not rule.source.strip():
+                unverified.append(
+                    {
+                        "metric": "rule_without_source",
+                        "reason": f"rule {rule.rule_id} has no source and is not allowed to vote",
+                    }
+                )
+                continue
+            handler = _HANDLERS.get(rule.kind)
+            if handler is None:
+                continue
+            out = handler(rule, solution, index, tok)
+            if isinstance(out, tuple):
+                unverified.append(out[1])
+                continue
+            if out is not None:
+                findings.append(out)
+                if _SEVERITY_ORDER.get(out.severity, 0) >= _SEVERITY_ORDER["blocker"]:
+                    verdict = VERDICT_REJECT
+                    break
+                verdict = VERDICT_WARN if _SEVERITY_ORDER[out.severity] >= 1 else verdict
+
+    # --- D0: sample data -> never a pass; watermark it -------------------
     if data_maturity == "D0":
         verdict = VERDICT_ADVISORY
         findings.append(
@@ -114,7 +256,7 @@ def validate(
             )
         )
 
-    # Coverage below threshold -> cannot call it a pass.
+    # --- coverage below threshold -> cannot call it a pass ---------------
     if coverage < coverage_threshold:
         if verdict == VERDICT_PASS:
             verdict = VERDICT_ADVISORY
