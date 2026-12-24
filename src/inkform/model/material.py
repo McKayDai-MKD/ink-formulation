@@ -50,6 +50,8 @@ class TdsValue:
     value: float | None = None
     unit: str = ""
     source_page: str = ""
+    audited_by: str = ""      # A-02: who entered it
+    audited_at: str = ""      # A-02: when
 
 
 @dataclass
@@ -63,6 +65,8 @@ class Material:
     tds: dict[str, TdsValue] = field(default_factory=dict)
     tds_version: str = ""
     tds_doc: str = ""
+    evidence: str = ""              # A-02/L-06: the original datasheet kept with the material
+    evidence_hash: str = ""         # A-02/L-06: sha256 of that file
     status: str = STATUS_ACTIVE
     replaced_by: str = ""
 
