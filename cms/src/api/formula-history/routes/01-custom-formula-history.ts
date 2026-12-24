@@ -15,5 +15,11 @@ export default {
       handler: 'api::formula-history.formula-history.full',
       config: {},
     },
+    {
+      method: 'POST',
+      path: '/formula-histories/:documentId/publish',
+      handler: 'api::formula-history.formula-history.publish',
+      config: {},
+    },
   ],
 };
