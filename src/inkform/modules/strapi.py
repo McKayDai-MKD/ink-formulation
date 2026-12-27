@@ -132,6 +132,9 @@ class StrapiClient:
         from inkform.api.dispatcher import State
 
         st = State(materials=self.materials(), ruleset=self.ruleset(), specs=self.specs())
+        # 档位按 D×G 合同（MODULES.md）：D1 = 研究数据；G1 = 单厂可发布（G0 才是一律不可发布）
+        from inkform.profiles.profile import Profile
+        st.profile = Profile("D1", "G1", {"mod-import": True})
         return st
 
 
