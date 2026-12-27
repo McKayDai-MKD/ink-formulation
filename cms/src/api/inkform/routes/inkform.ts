@@ -1,0 +1,25 @@
+export default {
+  routes: [
+    {
+      method: 'POST',
+      path: '/inkform/validate',
+      handler: 'inkform.validate',
+      // 路由自己不带 type：Strapi 的 users-permissions 策略就匹配不到，
+      // 会在进控制器之前直接 401「Missing or invalid credentials」。
+      // 鉴权在控制器里自己做（管理后台会话）。
+      config: { policies: [], middlewares: [], auth: false },
+    },
+    {
+      method: 'POST',
+      path: '/inkform/publish',
+      handler: 'inkform.publish',
+      config: { policies: [], middlewares: [], auth: false },
+    },
+    {
+      method: 'GET',
+      path: '/inkform/health',
+      handler: 'inkform.health',
+      config: { policies: [], middlewares: [], auth: false },
+    },
+  ],
+};
