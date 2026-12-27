@@ -394,8 +394,26 @@ def validate(
                     unverified.append({"metric": "spec_scope_unclear",
                                        "reason": f"spec {sp.metric} needs substrate to apply (got none)"})
                     continue
+
+            def _scope_note():
+                """承印物没声明时，这条限值只是「在某个承印物上才适用」——不是「不超标」。
+
+                同一条 spec（同一 source）在 19 行里有多个承印物档位时，只记一条，
+                否则界面上会出现十几行一模一样的「needs substrate」把人淹掉。
+                """
+                if sp.scope_substrate and not substrate:
+                    note = {"metric": "spec_scope_note",
+                            "reason": f"spec {sp.metric} 仅在承印物「{sp.scope_substrate}」时适用（未声明承印物）",
+                            "source": sp.source}
+                    key = (sp.metric, sp.source)
+                    if not any((u.get("source"), u.get("metric")) == (sp.source, "spec_scope_note")
+                               and u.get("reason") == note["reason"] for u in unverified):
+                        unverified.append(note)
+                return None
+
             val = props.get(sp.metric)
             if val is None:
+                _scope_note()
                 unverified.append({"metric": sp.metric,
                                    "reason": f"spec {sp.metric}: cannot compute the value to compare"})
                 continue
@@ -410,6 +428,7 @@ def validate(
                     verdict = VERDICT_REJECT
                 elif verdict == VERDICT_PASS:
                     verdict = VERDICT_WARN
+                _scope_note()
             if sp.min is not None and val < sp.min:
                 findings.append(Finding(
                     rule_id=f"spec:{sp.metric}:{sp.source}", severity="warning",
