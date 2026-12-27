@@ -1,0 +1,283 @@
+/**
+ * inkform 运营台 —— Strapi 后台里的一个自定义页（/admin/plugins/inkform）。
+ *
+ * 只做一件事：把「配方提交 -> 校验 -> 发布门禁 -> 阻断项」摆在一个屏幕上。
+ * 所有结论都来自 inkform 内核（经 Strapi 的 /api/inkform/* 转发），这一页
+ * 不判断对错、不修补数值 —— 它只是把内核的回答展示出来。
+ *
+ * 失败要看得见：拿不到内核就显示「内核离线」，绝不显示假绿灯。
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFetchClient } from '@strapi/strapi/admin';
+
+const MATERIALS = ['ACR60', 'TIO2', 'BAC', 'PM', 'DISP', 'DEFO', 'XYL', 'EA', 'IPA'];
+const PRINT_TYPES = ['', '凹印油墨', '柔印油墨', '网印油墨', '喷墨油墨', '水性凹印油墨'];
+const SUBSTRATES = ['', '吸收性', '非吸收性'];
+const VERDICT: Record<string, { label: string; color: string }> = {
+  pass: { label: '通过 PASS', color: '#2f855a' },
+  warn: { label: '警告 WARN', color: '#b7791f' },
+  reject: { label: '拒绝 REJECT', color: '#c53030' },
+  advisory: { label: '仅提示 ADVISORY', color: '#4a5568' },
+};
+
+function Line({ label, value, mono }: { label: string; value: any; mono?: boolean }) {
+  return (
+    <div style={{ display: 'flex', gap: 12, padding: '6px 0', borderBottom: '1px solid #e2e8f0' }}>
+      <div style={{ width: 160, color: '#64748b', fontSize: 13 }}>{label}</div>
+      <div style={{ flex: 1, fontSize: 13, fontFamily: mono ? 'ui-monospace, monospace' : undefined, wordBreak: 'break-word' }}>
+        {value === undefined || value === null || value === '' ? '—' : String(value)}
+      </div>
+    </div>
+  );
+}
+
+function adminToken(): string {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('jwtToken') : '';
+    if (!raw) return '';
+    try { return JSON.parse(raw); } catch { return raw; }
+  } catch { return ''; }
+}
+
+const authHeaders = (extra: Record<string, string> = {}): Record<string, string> => {
+  const jwt = adminToken();
+  return { Accept: 'application/json', ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}), ...extra };
+};
+
+function msgOf(e: any): string {
+  // useFetchClient 抛出的不是普通 Error：真正的信息在 e.response.data
+  const d = e?.response?.data;
+  if (d?.error?.message) return d.error.message;
+  if (d?.reason) return d.reason;
+  return e?.message || String(e);
+}
+
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div style={{ border: '1px solid #cbd5e1', borderRadius: 8, padding: 16, marginBottom: 16, background: '#fff' }}>
+      <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 10 }}>{title}</div>
+      {children}
+    </div>
+  );
+}
+
+export default function InkformPage() {
+  const { get, post } = useFetchClient();
+  const [health, setHealth] = useState<any>(null);
+  const [lines, setLines] = useState<{ code: string; parts: string }[]>([
+    { code: 'ACR60', parts: '60' },
+    { code: 'TIO2', parts: '20' },
+    { code: 'BAC', parts: '10' },
+    { code: 'PM', parts: '10' },
+  ]);
+  const [name, setName] = useState('运营台试算配方');
+  const [printType, setPrintType] = useState('');
+  const [substrate, setSubstrate] = useState('');
+  const [result, setResult] = useState<any>(null);
+  const [error, setError] = useState<string>('');
+  const [busy, setBusy] = useState(false);
+  const [publishResult, setPublishResult] = useState<any>(null);
+  const [recent, setRecent] = useState<{ id: string; title: string; state: string; verdict: string }[]>([]);
+
+  const formula = useMemo(
+    () => ({
+      name,
+      solutions: [{ title: '主配方', lines: lines.filter((l) => l.code && l.parts !== '').map((l) => ({ material_code: l.code, parts: Number(l.parts) })) }],
+    }),
+    [name, lines],
+  );
+
+  const refresh = useCallback(async () => {
+    try {
+      const h = await get('/api/inkform/health', { headers: authHeaders() });
+      setHealth(h.data || h);
+    } catch (e: any) {
+      setHealth({ inkform: 'down', error: msgOf(e) });
+    }
+    try {
+      const r = await get('/api/formulas?pagination[pageSize]=5&sort[0]=updatedAt:desc', { headers: authHeaders() });
+      const raw = r.data?.data ?? r.data ?? [];
+      const rows = (Array.isArray(raw) ? raw : []).map((d: any) => ({
+        id: d.documentId || d.id,
+        title: d.name || '(未命名)',
+        state: d.state || d.lifecycle_status || '',
+        verdict: d.verdict || '',
+      }));
+      setRecent(Array.isArray(rows) ? rows : []);
+    } catch {
+      setRecent([]);
+    }
+  }, [get]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+
+  const runValidate = async () => {
+    setBusy(true); setError(''); setPublishResult(null);
+    try {
+      const who = `admin:${typeof localStorage !== 'undefined' ? localStorage.getItem('adminEmail') || 'admin-ui' : 'admin-ui'}`;
+      const res = await post('/api/inkform/validate', { formula, print_type: printType, substrate, who }, { headers: authHeaders() });
+      setResult(res.data || res);
+    } catch (e: any) {
+      setResult(null);
+      setError(msgOf(e));
+    } finally { setBusy(false); }
+  };
+
+  const runPublish = async () => {
+    setBusy(true); setError('');
+    try {
+      const who = `admin:${typeof localStorage !== 'undefined' ? localStorage.getItem('adminEmail') || 'admin-ui' : 'admin-ui'}`;
+      const res = await post('/api/inkform/publish', { formula, print_type: printType, substrate, who }, { headers: authHeaders() });
+      setPublishResult(res.data || res);
+    } catch (e: any) {
+      const data = e?.response?.data;
+      setPublishResult(data || { ok: false, reason: msgOf(e) });
+    } finally { setBusy(false); }
+  };
+
+  const verdict = result?.verdict as string | undefined;
+  const v = verdict ? VERDICT[verdict] || { label: verdict, color: '#4a5568' } : null;
+  const unverified = (result?.unverified || []) as any[];
+  const findings = (result?.findings || []) as any[];
+  const props = result?.properties || {};
+
+  return (
+    <div style={{ padding: 24, maxWidth: 1080, margin: '0 auto', background: '#f8fafc', minHeight: '100%' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <div>
+          <div style={{ fontSize: 20, fontWeight: 700 }}>inkform 运营台</div>
+          <div style={{ fontSize: 13, color: '#64748b' }}>配方校验 · 发布门禁 · 阻断项 —— 判定来自 inkform 内核，这里只展示</div>
+        </div>
+        <div style={{ fontSize: 12, padding: '4px 10px', borderRadius: 999, border: '1px solid #cbd5e1', color: health?.inkform === 200 ? '#2f855a' : '#c53030' }}>
+          {health?.inkform === 200 ? '内核在线' : '内核离线'}
+        </div>
+      </div>
+
+      <Card title="配方草稿（提交前先在这里算一遍）">
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
+          <label style={{ fontSize: 13 }}>名称
+            <input value={name} onChange={(e) => setName(e.target.value)} style={{ display: 'block', marginTop: 2, padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: 4, width: 200 }} />
+          </label>
+          <label style={{ fontSize: 13 }}>印刷方式
+            <select value={printType} onChange={(e) => setPrintType(e.target.value)} style={{ display: 'block', marginTop: 2, padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: 4 }}>
+              {PRINT_TYPES.map((p) => <option key={p} value={p}>{p || '（未声明）'}</option>)}
+            </select>
+          </label>
+          <label style={{ fontSize: 13 }}>承印物
+            <select value={substrate} onChange={(e) => setSubstrate(e.target.value)} style={{ display: 'block', marginTop: 2, padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: 4 }}>
+              {SUBSTRATES.map((p) => <option key={p} value={p}>{p || '（未声明）'}</option>)}
+            </select>
+          </label>
+        </div>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <thead>
+            <tr style={{ textAlign: 'left', color: '#64748b' }}>
+              <th style={{ padding: 4 }}>料号</th><th style={{ padding: 4 }}>份数</th><th />
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((l, i) => (
+              <tr key={i}>
+                <td style={{ padding: 4 }}>
+                  <select value={l.code} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, code: e.target.value } : x)))} style={{ padding: '3px 6px' }}>
+                    {MATERIALS.map((m) => <option key={m} value={m}>{m}</option>)}
+                  </select>
+                </td>
+                <td style={{ padding: 4 }}>
+                  <input value={l.parts} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, parts: e.target.value } : x)))} style={{ padding: '3px 6px', width: 80 }} />
+                </td>
+                <td style={{ padding: 4 }}>
+                  <button type="button" onClick={() => setLines(lines.filter((_, j) => j !== i))} style={{ color: '#c53030', background: 'none', border: 'none', cursor: 'pointer' }}>删</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+          <button type="button" onClick={() => setLines([...lines, { code: 'ACR60', parts: '' }])} style={{ padding: '6px 12px', border: '1px solid #cbd5e1', borderRadius: 4, background: '#fff' }}>+ 加一行</button>
+          <button type="button" disabled={busy} onClick={runValidate} style={{ padding: '6px 16px', border: 'none', borderRadius: 4, background: '#2563eb', color: '#fff', fontWeight: 600, opacity: busy ? 0.6 : 1 }}>{busy ? '计算中…' : '校验'}</button>
+          <button type="button" disabled={busy} onClick={runPublish} style={{ padding: '6px 16px', border: '1px solid #2563eb', borderRadius: 4, background: '#fff', color: '#2563eb', fontWeight: 600, opacity: busy ? 0.6 : 1 }}>提交发布（过门禁）</button>
+        </div>
+        {error && <div style={{ marginTop: 10, padding: 10, background: '#fff5f5', border: '1px solid #fed7d7', borderRadius: 6, color: '#c53030', fontSize: 13 }}>内核调用失败：{error}</div>}
+      </Card>
+
+      {result && (
+        <Card title="校验结果">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+            <span style={{ padding: '4px 12px', borderRadius: 999, background: v?.color, color: '#fff', fontWeight: 700, fontSize: 13 }}>{v?.label}</span>
+            <span style={{ fontSize: 13, color: '#475569' }}>覆盖率 {result.coverage_pct}%</span>
+            {result.snapshot?.unverified_demo && <span style={{ fontSize: 12, color: '#b7791f' }}>D0 水印：演示数据，结论不可当正式依据</span>}
+          </div>
+          <Line label="规则/版本" value={`${result.snapshot?.rules_version || '（无）'} · engine ${result.snapshot?.engine_version || ''}`} mono />
+          <Line label="输入指纹" value={result.snapshot?.input_hash} mono />
+          <div style={{ marginTop: 10, fontSize: 13, fontWeight: 600, color: '#475569' }}>算出来的性质</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 8, marginTop: 6 }}>
+            {Object.entries(props).filter(([k]) => k !== 'cannot_compute' && typeof props[k] === 'number').map(([k, val]) => (
+              <div key={k} style={{ border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 10px', background: '#f8fafc' }}>
+                <div style={{ fontSize: 12, color: '#64748b' }}>{k}</div>
+                <div style={{ fontSize: 16, fontWeight: 700 }}>{String(val)}</div>
+              </div>
+            ))}
+          </div>
+          {findings.length > 0 && (
+            <>
+              <div style={{ marginTop: 12, fontSize: 13, fontWeight: 600, color: '#c53030' }}>发现（{findings.length}）</div>
+              {findings.map((f, i) => (
+                <div key={i} style={{ marginTop: 6, padding: 8, borderLeft: '3px solid #c53030', background: '#fff5f5', fontSize: 13 }}>
+                  <div><b>{f.severity}</b> {f.message}</div>
+                  <div style={{ color: '#64748b', fontSize: 12 }}>{f.rule_id} · 来源：{f.source || '（无）'}</div>
+                </div>
+              ))}
+            </>
+          )}
+          {unverified.length > 0 && (
+            <>
+              <div style={{ marginTop: 12, fontSize: 13, fontWeight: 600, color: '#b7791f' }}>未校验（{unverified.length}）—— 没算的东西不假装算过</div>
+              {unverified.slice(0, 12).map((u, i) => (
+                <div key={i} style={{ marginTop: 4, fontSize: 12, color: '#475569' }}>· {u.metric}：{u.reason}</div>
+              ))}
+              {unverified.length > 12 && <div style={{ fontSize: 12, color: '#64748b' }}>… 还有 {unverified.length - 12} 条</div>}
+            </>
+          )}
+        </Card>
+      )}
+
+      {publishResult && (
+        <Card title="发布结果">
+          <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, background: '#f8fafc', padding: 10, borderRadius: 6, overflowX: 'auto' }}>
+            {JSON.stringify(publishResult, null, 2)}
+          </pre>
+          {publishResult.reason && <div style={{ fontSize: 13, color: '#b7791f' }}>门禁：{publishResult.reason}</div>}
+          {Array.isArray(publishResult.blockers) && publishResult.blockers.length > 0 && (
+            <div style={{ marginTop: 8 }}>
+              <div style={{ fontSize: 13, fontWeight: 600 }}>阻断项</div>
+              {publishResult.blockers.map((b: any, i: number) => (
+                <div key={i} style={{ marginTop: 4, fontSize: 12 }}>· [{b.code}] {b.message} —— 修法：{b.fix}</div>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+
+      <Card title="最近的配方记录">
+        {recent.length === 0 ? (
+          <div style={{ fontSize: 13, color: '#64748b' }}>还没有记录</div>
+        ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <thead><tr style={{ textAlign: 'left', color: '#64748b' }}><th style={{ padding: 4 }}>名称</th><th>状态</th><th>判定</th></tr></thead>
+            <tbody>
+              {recent.map((r) => (
+                <tr key={r.id} style={{ borderTop: '1px solid #e2e8f0' }}>
+                  <td style={{ padding: 4 }}>{r.title}</td>
+                  <td>{r.state}</td>
+                  <td>{r.verdict}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <div style={{ marginTop: 8 }}><button type="button" onClick={refresh} style={{ fontSize: 12, padding: '4px 10px', border: '1px solid #cbd5e1', borderRadius: 4, background: '#fff' }}>刷新</button></div>
+      </Card>
+    </div>
+  );
+}
