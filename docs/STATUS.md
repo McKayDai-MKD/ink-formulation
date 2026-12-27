@@ -79,6 +79,25 @@ python -m inkform.cli import-dir fixtures/imports --confirm alice
 python -m inkform.cli mcp-serve --port 8799 --research data/materials-researched.json
 ```
 
+## 管理端（Strapi）怎么用
+
+内核 `inkform serve` 现在带两个新端点：`GET /api/config`（当前档位与数据量）；
+`GET/POST /api/settings/async`（告诉内核「料号/规则去哪儿读」——填 Strapi 地址 + token）。
+`serve --governance G1` 决定能不能发布（G0 一律 403）。
+
+Strapi 后台（`cms/`）加了三样东西（都在 `cms/src/admin/` 与 `cms/src/api/inkform/`）：
+
+1. **侧边栏「inkform 运营台」**（`/admin/plugins/inkform`）：写配方草稿 → 点「校验」看
+   判定/覆盖率/发现/未校验/性质 → 点「提交发布」过门禁。判定全部来自内核。
+2. **配方编辑页两个动作**：「用 inkform 校验」「用 inkform 过门禁发布」——读当前这条
+   配方（已保存的那份）POST 给内核，弹窗显示内核的回答。
+3. **`/api/inkform/validate|publish|health` 三个转发端点**，带**管理后台会话校验**：
+   不带 `Authorization: Bearer <admin jwt>` 一律 401；校验方式是把 token 发回
+   `/admin/users/me` 问一句——**不能匿名触发发布**。
+
+> 注意：这些端点 `auth: false` 是故意的（否则 Strapi 的 users-permissions 会在进控制器
+> 之前就 401），鉴权在控制器里自己用管理后台会话做。
+
 ## 下一步
 
 按 [ROADMAP.md](ROADMAP.md)：**P0~P3 全部交付**；剩的是外部输入（企标、真实 TDS、模型地址）。见 [ARCHITECTURE-DETAIL.md](ARCHITECTURE-DETAIL.md) 的「还差什么」。
