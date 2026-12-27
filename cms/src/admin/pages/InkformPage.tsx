@@ -114,8 +114,7 @@ export default function InkformPage() {
   const runValidate = async () => {
     setBusy(true); setError(''); setPublishResult(null);
     try {
-      const who = `admin:${typeof localStorage !== 'undefined' ? localStorage.getItem('adminEmail') || 'admin-ui' : 'admin-ui'}`;
-      const res = await post('/api/inkform/validate', { formula, print_type: printType, substrate, who }, { headers: authHeaders() });
+      const res = await post('/api/inkform/validate', { formula, print_type: printType, substrate }, { headers: authHeaders() });
       setResult(res.data || res);
     } catch (e: any) {
       setResult(null);
@@ -126,8 +125,7 @@ export default function InkformPage() {
   const runPublish = async () => {
     setBusy(true); setError('');
     try {
-      const who = `admin:${typeof localStorage !== 'undefined' ? localStorage.getItem('adminEmail') || 'admin-ui' : 'admin-ui'}`;
-      const res = await post('/api/inkform/publish', { formula, print_type: printType, substrate, who }, { headers: authHeaders() });
+      const res = await post('/api/inkform/publish', { formula, print_type: printType, substrate }, { headers: authHeaders() });
       setPublishResult(res.data || res);
     } catch (e: any) {
       const data = e?.response?.data;
