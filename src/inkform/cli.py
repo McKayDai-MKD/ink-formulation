@@ -157,6 +157,10 @@ def main(argv=None) -> int:
     sv.add_argument("--research", default="")
     sv.add_argument("--specs", default="")
     sv.add_argument("--maturity", default="D1")
+    sv.add_argument("--governance", default="G1", choices=["G0", "G1", "G2", "G3"],
+                    help="G0 = nothing may be published; G1+ = publish allowed (default G1)")
+    sv.add_argument("--strapi-url", default="", help="Strapi content API (async source of the catalogue)")
+    sv.add_argument("--strapi-token", default="", help="Strapi API token for the async source")
 
     ms = sub.add_parser("mcp-serve", help="serve the MCP HTTP endpoint (POST /mcp)")
     ms.add_argument("--host", default="127.0.0.1")
@@ -210,7 +214,13 @@ def main(argv=None) -> int:
                              source=s.get("source", ""), rule_version=s.get("rule_version", ""))
                         for s in raw.get("specs", [])]
         st.maturity = args.maturity
-        print(f"inkform REST: http://{args.host}:{args.port}  (materials={len(st.materials)} specs={len(st.specs)})")
+        # 档位：D 轴来自 --maturity，G 轴来自 --governance；G1+ 才允许发布（G0 一律拦）
+        from inkform.profiles.profile import Profile
+        st.profile = Profile(args.maturity, args.governance, {"mod-import": True})
+        st.async_source_url = (args.strapi_url or "").strip()
+        st.async_source_token = (args.strapi_token or "").strip()
+        print(f"inkform REST: http://{args.host}:{args.port}  (materials={len(st.materials)} "
+              f"specs={len(st.specs)} profile={args.maturity}/{args.governance})")
         try:
             serve_http(st, args.host, args.port, token=args.token, serve_forever=True)
         except KeyboardInterrupt:
