@@ -149,6 +149,15 @@ def main(argv=None) -> int:
     g = sub.add_parser("gate", help="would this verdict be publishable?")
     g.add_argument("--verdict", required=True)
 
+    sv = sub.add_parser("serve", help="REST over HTTP (the dispatcher behind /api/*)")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8800)
+    sv.add_argument("--token", default="")
+    sv.add_argument("--catalogue", default="")
+    sv.add_argument("--research", default="")
+    sv.add_argument("--specs", default="")
+    sv.add_argument("--maturity", default="D1")
+
     ms = sub.add_parser("mcp-serve", help="serve the MCP HTTP endpoint (POST /mcp)")
     ms.add_argument("--host", default="127.0.0.1")
     ms.add_argument("--port", type=int, default=8799)
@@ -181,6 +190,32 @@ def main(argv=None) -> int:
                      help="corrections json (F-06): name -> code, applied after confirm")
 
     args = ap.parse_args(argv)
+
+    if args.cmd == "serve":
+        from inkform.api.dispatcher import State
+        from inkform.api.http import serve as serve_http
+        from inkform.model.rule import Spec
+        import json as _j
+        st = State()
+        if args.catalogue:
+            st.materials = _load_catalogue(args.catalogue)
+        elif args.research:
+            from inkform.modules.import_flow import load_materials_from_research
+            st.materials = load_materials_from_research(args.research)
+        if args.specs:
+            raw = _j.loads(Path(args.specs).read_text(encoding="utf-8"))
+            st.specs = [Spec(metric=s["metric"], max=s.get("max"), min=s.get("min"),
+                             unit=s.get("unit", ""), scope_print_type=s.get("scope_print_type", ""),
+                             scope_substrate=s.get("scope_substrate", ""),
+                             source=s.get("source", ""), rule_version=s.get("rule_version", ""))
+                        for s in raw.get("specs", [])]
+        st.maturity = args.maturity
+        print(f"inkform REST: http://{args.host}:{args.port}  (materials={len(st.materials)} specs={len(st.specs)})")
+        try:
+            serve_http(st, args.host, args.port, token=args.token, serve_forever=True)
+        except KeyboardInterrupt:
+            pass
+        return 0
 
     if args.cmd == "mcp-serve":
         return _serve_mcp(args)
