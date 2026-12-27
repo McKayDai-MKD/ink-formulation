@@ -144,6 +144,8 @@ def main(argv=None) -> int:
     v.add_argument("--print-type", default="", help="print type for scoped specs (e.g. 凹印油墨)")
     v.add_argument("--specs", metavar="JSON", default="",
                    help="sourced specs file (e.g. data/rules-from-gb38507.json)")
+    v.add_argument("--strapi", metavar="URL", default="",
+                   help="read materials/rules/specs from a Strapi (management UI) instead of files")
     g = sub.add_parser("gate", help="would this verdict be publishable?")
     g.add_argument("--verdict", required=True)
 
@@ -271,6 +273,18 @@ def main(argv=None) -> int:
     mats = _load_catalogue(args.catalogue) if args.catalogue else _materials_from(data)
     rs = _ruleset_from(data)
 
+    if args.strapi:
+        # Strapi is the write entry; inkform only reads it
+        from inkform.modules.strapi import StrapiClient
+        import os
+        client = StrapiClient(args.strapi, os.environ.get("INKFORM_STRAPI_TOKEN", ""))
+        mats = client.materials()
+        rs = client.ruleset()
+        if not args.specs:
+            specs = client.specs()
+            if specs:
+                args._strapi_specs = specs
+
     specs = None
     if args.specs:
         from inkform.model.rule import Spec
@@ -282,6 +296,8 @@ def main(argv=None) -> int:
                  for d in sraw]
 
     specs = _specs_for(specs, data.get("ink_type", "")) if specs else None
+    if getattr(args, "_strapi_specs", None):
+        specs = args._strapi_specs
     res = validate(formula, mats, ruleset=rs, specs=specs,
                    print_type=(args.print_type or data.get("ink_type", "") + data.get("print_type", "")).strip(),
                    data_maturity=args.maturity,
