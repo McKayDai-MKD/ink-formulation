@@ -16,9 +16,16 @@ from __future__ import annotations
 import json
 import threading
 import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from inkform.api.dispatcher import State, dispatch
+
+
+def _stub(state: State) -> dict:
+    """轻量状态：不拉料号档案，只给界面一个「内核在线」的读数。"""
+    return {"ok": True, "materials": len(state.materials),
+            "rules": len(state.ruleset.rules), "specs": len(state.specs)}
 
 
 def _make_handler(state: State, token: str = ""):
@@ -46,6 +53,10 @@ def _make_handler(state: State, token: str = ""):
             if path == "/api/health":
                 return self._send(200, {"ok": True, "materials": len(state.materials),
                                         "rules": len(state.ruleset.rules), "specs": len(state.specs)})
+            if path == "/api/config":
+                return self._send(200, _config(state))
+            if path == "/api/settings/async":
+                return self._send(200, _async_get(state))
             code, body = dispatch(state, "GET", path)
             self._send(code, body)
 
@@ -59,6 +70,9 @@ def _make_handler(state: State, token: str = ""):
             except Exception:
                 return self._send(400, {"error": "invalid json"})
             path = urllib.parse.urlparse(self.path).path
+            if path == "/api/settings/async":
+                code, out = _async_post(state, body)
+                return self._send(code, out)
             code, out = dispatch(state, "POST", path, body)
             self._send(code, out)
 
@@ -66,6 +80,54 @@ def _make_handler(state: State, token: str = ""):
             pass
 
     return Handler
+
+
+# ---------------------------------------------------------------------------
+# 配置（Strapi 后台用）+ 异步源（Strapi 重启不会丢：记忆数据本来保存在那边）
+# ---------------------------------------------------------------------------
+
+def _config(state: State) -> dict:
+    """给管理界面看的「这台内核现在按什么规则说话」。"""
+    prof = getattr(state, "profile", None)
+    return {
+        "maturity": getattr(state, "maturity", ""),
+        "profile": {"data_maturity": prof.data_maturity, "governance": prof.governance}
+        if prof is not None else None,
+        "materials": len(state.materials),
+        "rules": len(state.ruleset.rules),
+        "specs": len(state.specs),
+        "engine_version": None,
+    }
+
+
+def _async_get(state: State) -> dict:
+    url = getattr(state, "async_source_url", "")
+    return {"configured": bool(url), "url": url, "last": getattr(state, "async_last", "")}
+
+
+def _async_post(state: State, body: dict) -> tuple[int, dict]:
+    """把「从哪里读料号/规则/档位」改成 Strapi（或清空）。失败不清空当前状态。"""
+    url = (body.get("url") or "").strip()
+    if not url:
+        state.async_source_url = ""
+        state.async_source_token = ""
+        state.async_last = "cleared"
+        return 200, {"ok": True, "configured": False}
+    token = (body.get("token") or "").strip()
+    base = url.rstrip("/")
+    # 探活：一个能说明「Strapi 在、且这个 token 读得到料号」的请求
+    try:
+        req = urllib.request.Request(base + "/api/materials?pagination[pageSize]=1",
+                                     headers={"Accept": "application/json",
+                                              **({"Authorization": "Bearer " + token} if token else {})})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            json.loads(r.read().decode("utf-8") or "{}")
+    except Exception as e:  # noqa: BLE001
+        return 502, {"ok": False, "error": f"Strapi 探活失败：{type(e).__name__}: {e}"}
+    state.async_source_url = base
+    state.async_source_token = token
+    state.async_last = "ok"
+    return 200, {"ok": True, "configured": True, "url": base}
 
 
 def serve(state: State, host: str = "127.0.0.1", port: int = 8800, *, token: str = "",
