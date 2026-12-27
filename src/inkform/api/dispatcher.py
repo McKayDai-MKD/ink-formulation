@@ -34,6 +34,10 @@ class State:
     webhooks: object = None                            # WebhookDispatcher (H-06)
     experiments: list | None = None
     _formulas: object = None                           # FormulaStore, set lazily
+    profile: object = None                             # profiles.Profile, set by the caller
+    async_source_url: str = ""                        # where to re-read the catalogue (Strapi)
+    async_source_token: str = ""
+    async_last: str = ""
 
     @property
     def corr(self):
