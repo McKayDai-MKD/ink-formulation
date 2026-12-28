@@ -105,3 +105,22 @@ def test_failed_write_raises_not_swallowed(tmp_path):
         pass
     else:
         raise AssertionError("a failed save must raise, not be swallowed")
+
+
+def test_imports_staging_survives_restart(tmp_path):
+    from inkform.model.importing import ImportProposal, decide
+
+    st = _state()
+    st.imports = []
+    prop = ImportProposal(name="新料X", code="NX", fields={"solids": 0.4})
+    s = decide(prop, st.materials)
+    st.imports.append({"proposal": prop, "decision": s.decision, "reason": s.reason, "confirmed_by": ""})
+    path = tmp_path / "store.json"
+    persist.save(st, path)
+
+    st2 = _state()
+    n = persist.load(st2, path)
+    assert n == 0  # no formulas, but imports restored
+    rows = getattr(st2, "imports", None) or []
+    assert len(rows) == 1 and rows[0]["proposal"].name == "新料X"
+    assert rows[0]["proposal"].fields == {"solids": 0.4}
