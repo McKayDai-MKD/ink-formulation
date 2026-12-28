@@ -14,12 +14,14 @@ Endpoints: every path the dispatcher knows (`/api/materials`, `/api/validate`,
 from __future__ import annotations
 
 import json
+import os
 import threading
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from inkform.api.dispatcher import State, dispatch
+from inkform.api import persist
 
 
 def _stub(state: State) -> dict:
@@ -28,8 +30,14 @@ def _stub(state: State) -> dict:
             "rules": len(state.ruleset.rules), "specs": len(state.specs)}
 
 
-def _make_handler(state: State, token: str = ""):
+def _make_handler(state: State, token: str = "", store_path: str = ""):
     class Handler(BaseHTTPRequestHandler):
+        def _persist(self) -> None:
+            """下单后立刻落盘。写失败要响（500），不能吞。"""
+            if not store_path:
+                return
+            persist.save(state, store_path)
+
         def _send(self, code: int, payload) -> None:
             data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
@@ -74,6 +82,12 @@ def _make_handler(state: State, token: str = ""):
                 code, out = _async_post(state, body)
                 return self._send(code, out)
             code, out = dispatch(state, "POST", path, body)
+            # any POST that succeeded may have changed the store -> snapshot it
+            if code < 400:
+                try:
+                    self._persist()
+                except Exception as e:  # noqa: BLE001 - a lost snapshot must be loud
+                    return self._send(500, {"error": "persist failed", "detail": f"{type(e).__name__}: {e}"})
             self._send(code, out)
 
         def log_message(self, *a):  # keep test output quiet
@@ -131,15 +145,21 @@ def _async_post(state: State, body: dict) -> tuple[int, dict]:
 
 
 def serve(state: State, host: str = "127.0.0.1", port: int = 8800, *, token: str = "",
-          as_thread: bool = False, serve_forever: bool = False):
+          as_thread: bool = False, serve_forever: bool = False, store_path: str = ""):
     """Start the REST server.
 
     `as_thread=True`  -> serve_forever runs in a background thread (tests).
     `serve_forever=True` -> block in this thread until shutdown (CLI).
     default -> returns the httpd WITHOUT serving (call .serve_forever() yourself).
+
+    `store_path` -> one JSON snapshot; loaded at start, written after every
+    successful POST (a container restart must not lose the audit trail).
     """
+    if store_path:
+        loaded = persist.load(state, store_path)
+        print(f"inkform: restored {loaded} formula(s) from {store_path}")
     ThreadingHTTPServer.allow_reuse_address = True
-    httpd = ThreadingHTTPServer((host, port), _make_handler(state, token))
+    httpd = ThreadingHTTPServer((host, port), _make_handler(state, token, store_path))
     if as_thread:
         t = threading.Thread(target=httpd.serve_forever, daemon=True)
         t.start()
