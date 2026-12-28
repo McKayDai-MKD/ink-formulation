@@ -44,6 +44,30 @@ async function requireAdmin(ctx: any): Promise<boolean> {
   return true;
 }
 
+/**
+ * 把 inkform 的 F-xxxx 记回 Strapi 这条配方（documentId），并带上判定摘要。
+ * 失败不致命：Strapi 那边写不进去，返回 warning 让界面知道。
+ */
+async function stampFormula(entry: any, fid: string, extra: Record<string, any> = {}) {
+  const docId = entry?.documentId || entry?.id;
+  if (!docId) return { ok: false, warning: 'no Strapi documentId on the payload (not saved?)' };
+  const port = process.env.PORT || 1337;
+  try {
+    // 走 content API 的 PUT（public 角色有 update 权限；admin JWT 对 content API 无效）
+    const r = await fetch(`http://127.0.0.1:${port}/api/formulas/${docId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Connection: 'close' },
+      body: JSON.stringify({ data: { formula_id: fid, ...extra } }),
+    });
+    const text = await r.text().catch(() => '');
+    if (!r.ok) return { ok: false, warning: `Strapi ${r.status}: ${text.slice(0, 200)}` };
+    const got = (() => { try { return JSON.parse(text)?.data?.formula_id; } catch { return undefined; } })();
+    return { ok: true, formula_id: got ?? null };
+  } catch (e: any) {
+    return { ok: false, warning: String(e && e.message || e) };
+  }
+}
+
 async function callInkform(path: string, payload: any) {
   const res = await fetch(INKFORM_URL + path, {
     method: 'POST',
@@ -67,9 +91,21 @@ export default {
     if (!body.formula) {
       return ctx.badRequest('missing `formula`');
     }
+    // 校验也建一条内核记录（带 F-xxxx），这样「校验过」本身可追溯
+    let stamped: any = null;
+    let fid = body.formula_id || '';
+    if (!fid && body.entry) {
+      const created = await callInkform('/api/formulas', { ...body, who: `admin:${ctx.state.adminUser || 'unknown'}` });
+      if (created.status === 200 && created.body?.id) {
+        fid = created.body.id;
+        stamped = await stampFormula(body.entry, fid, {
+          verdict: created.body.verdict, state: created.body.state, validation: created.body.validation,
+        });
+      }
+    }
     const r = await callInkform('/api/validate', body);
     ctx.status = r.status;
-    ctx.body = r.body;
+    ctx.body = { ...r.body, formula_id: fid || undefined, stamped: stamped || undefined };
   },
 
   async publish(ctx: any) {
@@ -88,8 +124,14 @@ export default {
     }
     const fid = created.body.id;
     const pub = await callInkform('/api/formulas/' + fid + '/publish', { who });
+    // 记回 Strapi：这条配方对应内核哪条记录（F-xxxx）+ 当前判定
+    const stamped = await stampFormula(body.entry, fid, {
+      verdict: created.body.verdict,
+      state: (pub.body && pub.body.state) || created.body.state,
+      validation: created.body.validation,
+    });
     ctx.status = pub.status;
-    ctx.body = { ...pub.body, id: fid, verdict: created.body.verdict };
+    ctx.body = { ...pub.body, id: fid, verdict: created.body.verdict, stamped };
   },
 
   async health(ctx: any) {
