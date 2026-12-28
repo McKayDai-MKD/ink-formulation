@@ -1,0 +1,66 @@
+{
+  "kind": "collectionType",
+  "collectionName": "formulas_x",
+  "info": {
+    "singularName": "formula",
+    "pluralName": "formulas",
+    "displayName": "配方"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "formula_id": {
+      "type": "string",
+      "unique": false
+    },
+    "solutions": {
+      "type": "json"
+    },
+    "process": {
+      "type": "json"
+    },
+    "premixes": {
+      "type": "json"
+    },
+    "state": {
+      "type": "enumeration",
+      "enum": [
+        "draft",
+        "designing",
+        "validating",
+        "reviewing",
+        "published",
+        "frozen",
+        "retired"
+      ],
+      "default": "draft"
+    },
+    "verdict": {
+      "type": "string"
+    },
+    "validation": {
+      "type": "json"
+    },
+    "bom": {
+      "type": "json"
+    },
+    "signatures": {
+      "type": "json"
+    },
+    "print_type": {
+      "type": "string"
+    },
+    "substrate": {
+      "type": "string"
+    },
+    "formula_history": {
+      "type": "json"
+    }
+  }
+}
