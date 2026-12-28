@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -161,6 +162,8 @@ def main(argv=None) -> int:
                     help="G0 = nothing may be published; G1+ = publish allowed (default G1)")
     sv.add_argument("--strapi-url", default="", help="Strapi content API (async source of the catalogue)")
     sv.add_argument("--strapi-token", default="", help="Strapi API token for the async source")
+    sv.add_argument("--store", default=os.environ.get("INKFORM_STORE", ""),
+                    help="JSON snapshot of the formula store (loaded at start, saved after every POST)")
 
     ms = sub.add_parser("mcp-serve", help="serve the MCP HTTP endpoint (POST /mcp)")
     ms.add_argument("--host", default="127.0.0.1")
@@ -222,7 +225,8 @@ def main(argv=None) -> int:
         print(f"inkform REST: http://{args.host}:{args.port}  (materials={len(st.materials)} "
               f"specs={len(st.specs)} profile={args.maturity}/{args.governance})")
         try:
-            serve_http(st, args.host, args.port, token=args.token, serve_forever=True)
+            serve_http(st, args.host, args.port, token=args.token, serve_forever=True,
+                       store_path=args.store or "")
         except KeyboardInterrupt:
             pass
         return 0
@@ -321,7 +325,6 @@ def main(argv=None) -> int:
     if args.strapi:
         # Strapi is the write entry; inkform only reads it
         from inkform.modules.strapi import StrapiClient
-        import os
         client = StrapiClient(args.strapi, os.environ.get("INKFORM_STRAPI_TOKEN", ""))
         mats = client.materials()
         rs = client.ruleset()
