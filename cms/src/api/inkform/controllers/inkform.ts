@@ -92,6 +92,55 @@ async function callInkform(path: string, payload: any) {
   return { status: res.status, body };
 }
 
+
+/**
+ * 把内核里的一条料号（按 code）回写到 Strapi 的 materials content type。
+ * 已有同名 code 就 PUT 更新，没有就 POST 新建。走 content API（public 角色有
+ * create/update 权限，和 formula_id 回写同一条路）。
+ * 失败不静默：返回 {ok:false, warning}。
+ */
+async function syncMaterialToStrapi(code: string) {
+  if (!code) return { ok: false, warning: 'no code' };
+  const port = process.env.PORT || 1337;
+  try {
+    const got = await getInkform(`/api/materials/${encodeURIComponent(code)}`);
+    if (got.status !== 200 || !got.body?.data) return { ok: false, warning: `kernel has no material ${code}` };
+    const m = got.body.data;
+    const data: any = {
+      code: m.code, name: m.name || m.code, supplier: m.supplier || '',
+      tags: m.tags || [], aliases: m.aliases || [],
+      tds: m.tds || {}, tds_version: m.tds_version || '',
+      tds_doc: m.tds_doc || '', evidence: m.evidence || '',
+      evidence_hash: m.evidence_hash || '',
+      lifecycle_status: m.status || 'active',
+    };
+    const listRes = await fetch(`http://127.0.0.1:${port}/api/materials?filters[code][$eq]=${encodeURIComponent(code)}&pagination[pageSize]=1`, {
+      headers: { Accept: 'application/json', Connection: 'close' },
+    });
+    const list: any = await listRes.json().catch(() => ({}));
+    const existing = (list?.data || [])[0];
+    if (existing && existing.documentId) {
+      const r = await fetch(`http://127.0.0.1:${port}/api/materials/${existing.documentId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Connection: 'close' },
+        body: JSON.stringify({ data }),
+      });
+      if (!r.ok) return { ok: false, warning: `Strapi PUT ${r.status}` };
+      return { ok: true, action: 'updated', documentId: existing.documentId };
+    }
+    const r = await fetch(`http://127.0.0.1:${port}/api/materials`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Connection: 'close' },
+      body: JSON.stringify({ data }),
+    });
+    if (!r.ok) return { ok: false, warning: `Strapi POST ${r.status}` };
+    const created: any = await r.json().catch(() => ({}));
+    return { ok: true, action: 'created', documentId: created?.data?.documentId };
+  } catch (e: any) {
+    return { ok: false, warning: String(e && e.message || e) };
+  }
+}
+
 export default {
   async validate(ctx: any) {
     if (!(await requireAdmin(ctx))) return;
@@ -207,7 +256,23 @@ export default {
     if (idx === undefined || idx === null) return ctx.badRequest('missing `index`');
     const who = `admin:${ctx.state.adminUser || 'unknown'}`;
     const r = await callInkform(`/api/imports/${idx}/confirm`, { who });
+    if (r.status === 200 && r.body?.ok) {
+      // 回写 Strapi 的 materials 档案（两边对齐）：拿内核最新这条料号
+      const synced = await syncMaterialToStrapi(r.body.code);
+      r.body = { ...r.body, synced };
+    }
     ctx.status = r.status;
     ctx.body = r.body;
+  },
+
+  // 把内核里的一条料号写回 Strapi 的 materials（按 code 找已有 documentId，没有就新建）
+  async materialsSync(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const body = ctx.request.body || {};
+    const codes = Array.isArray(body.codes) ? body.codes : (body.code ? [body.code] : null);
+    if (!codes) return ctx.badRequest('missing `codes`');
+    const out = [];
+    for (const code of codes) out.push(await syncMaterialToStrapi(code));
+    ctx.body = { ok: true, results: out };
   },
 };
