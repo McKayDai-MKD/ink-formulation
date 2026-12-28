@@ -21,5 +21,11 @@ export default {
       handler: 'inkform.health',
       config: { policies: [], middlewares: [], auth: false },
     },
+    {
+      method: 'GET',
+      path: '/inkform/materials',
+      handler: 'inkform.materials',
+      config: { policies: [], middlewares: [], auth: false },
+    },
   ],
 };
