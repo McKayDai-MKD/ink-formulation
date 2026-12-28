@@ -248,6 +248,56 @@ export default {
     ctx.body = r.body;
   },
 
+  // L-10 白名单（读 / 加 / 删）
+  async whitelist(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const r = await getInkform('/api/whitelist');
+    ctx.status = r.status;
+    ctx.body = r.body;
+  },
+
+  async whitelistAdd(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const body = ctx.request.body || {};
+    const who = `admin:${ctx.state.adminUser || 'unknown'}`;
+    const r = await callInkform('/api/whitelist', { supplier: body.supplier, who });
+    ctx.status = r.status;
+    ctx.body = r.body;
+  },
+
+  async whitelistRemove(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const body = ctx.request.body || {};
+    const who = `admin:${ctx.state.adminUser || 'unknown'}`;
+    // 内核的删除走 HTTP DELETE（不是 POST）
+    const res = await fetch(INKFORM_URL + '/api/whitelist', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ supplier: body.supplier, who }),
+    });
+    const text = await res.text();
+    let parsed: any = null;
+    try { parsed = text ? JSON.parse(text) : null; } catch { parsed = { raw: text }; }
+    ctx.status = res.status;
+    ctx.body = parsed;
+  },
+
+  // C-03 运行日志
+  async runs(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const r = await getInkform('/api/runs');
+    ctx.status = r.status;
+    ctx.body = r.body;
+  },
+
+  // E-04 字段策略（每个角色能看哪些字段）
+  async roles(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const r = await getInkform('/api/roles/policy');
+    ctx.status = r.status;
+    ctx.body = r.body;
+  },
+
   // 人工确认一条暂存（必须带人名；这里用管理后台会话的邮箱）
   async importConfirm(ctx: any) {
     if (!(await requireAdmin(ctx))) return;
