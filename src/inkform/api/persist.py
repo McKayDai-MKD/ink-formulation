@@ -69,8 +69,34 @@ def dump_store(state) -> dict:
             "reason": x.get("reason", ""),
             "confirmed_by": x.get("confirmed_by", ""),
         })
+    # materials: the live catalogue (file-loaded + imported-confirmed). Without
+    # this an imported material vanished on restart (the import was "confirmed"
+    # but the archive went back to the file's 15 entries).
+    materials = []
+    for m in (getattr(state, "materials", None) or []):
+        tds = {}
+        for k, v in (getattr(m, "tds", None) or {}).items():
+            tds[k] = {"value": getattr(v, "value", None),
+                      "unit": getattr(v, "unit", ""),
+                      "source_page": getattr(v, "source_page", ""),
+                      "audited_by": getattr(v, "audited_by", ""),
+                      "audited_at": getattr(v, "audited_at", "")}
+        materials.append({
+            "code": m.code, "name": m.name,
+            "supplier": getattr(m, "supplier", ""),
+            "category": getattr(m, "category", ""),
+            "tags": list(getattr(m, "tags", [])) if isinstance(getattr(m, "tags", []), list) else list(getattr(m, "tags", []) or []),
+            "aliases": list(getattr(m, "aliases", []) or []),
+            "tds": tds,
+            "tds_version": getattr(m, "tds_version", ""),
+            "tds_doc": getattr(m, "tds_doc", ""),
+            "evidence": getattr(m, "evidence", ""),
+            "evidence_hash": getattr(m, "evidence_hash", ""),
+            "status": getattr(m, "status", "active"),
+            "replaced_by": getattr(m, "replaced_by", ""),
+        })
     return {"seq": store._seq, "formulas": recs, "audit": audit,
-            "imports": imports, "saved_at": _now()}
+            "imports": imports, "materials": materials, "saved_at": _now()}
 
 
 def load_store(state, payload: dict) -> int:
@@ -114,6 +140,32 @@ def load_store(state, payload: dict) -> int:
         ]
     except Exception:  # noqa: BLE001
         pass
+
+    # materials: restore the live catalogue. Only when the snapshot has them —
+    # an old snapshot (before this field existed) leaves the file-loaded
+    # materials alone.
+    mats = payload.get("materials")
+    if mats is not None:
+        try:
+            from inkform.model.material import Material, TdsValue
+            state.materials = [
+                Material(
+                    code=m["code"], name=m.get("name", ""),
+                    supplier=m.get("supplier", ""), category=m.get("category", ""),
+                    tags=list(m.get("tags") or []), aliases=list(m.get("aliases") or []),
+                    tds={k: TdsValue(value=v.get("value"), unit=v.get("unit", ""),
+                                     source_page=v.get("source_page", ""),
+                                     audited_by=v.get("audited_by", ""),
+                                     audited_at=v.get("audited_at", ""))
+                         for k, v in (m.get("tds") or {}).items()},
+                    tds_version=m.get("tds_version", ""), tds_doc=m.get("tds_doc", ""),
+                    evidence=m.get("evidence", ""), evidence_hash=m.get("evidence_hash", ""),
+                    status=m.get("status", "active"), replaced_by=m.get("replaced_by", ""),
+                )
+                for m in mats if m.get("code") and m.get("name")
+            ]
+        except Exception:  # noqa: BLE001
+            pass
 
     # audit: rebuild through the same AuditEvent the engine writes
     from inkform.gate.gate import AuditEvent
