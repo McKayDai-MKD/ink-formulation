@@ -57,5 +57,11 @@ export default {
       handler: 'inkform.importConfirm',
       config: { policies: [], middlewares: [], auth: false },
     },
+    {
+      method: 'POST',
+      path: '/inkform/materials/sync',
+      handler: 'inkform.materialsSync',
+      config: { policies: [], middlewares: [], auth: false },
+    },
   ],
 };
