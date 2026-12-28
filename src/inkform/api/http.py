@@ -90,6 +90,24 @@ def _make_handler(state: State, token: str = "", store_path: str = ""):
                     return self._send(500, {"error": "persist failed", "detail": f"{type(e).__name__}: {e}"})
             self._send(code, out)
 
+        def do_DELETE(self) -> None:  # noqa: N802 - L-10 whitelist remove
+            if not self._authorized():
+                return self._send(401, {"error": "unauthorized"})
+            length = int(self.headers.get("Content-Length") or 0)
+            raw = self.rfile.read(length) if length else b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8") or "{}")
+            except Exception:
+                return self._send(400, {"error": "invalid json"})
+            path = urllib.parse.urlparse(self.path).path
+            code, out = dispatch(state, "DELETE", path, body)
+            if code < 400 and store_path:
+                try:
+                    self._persist()
+                except Exception as e:  # noqa: BLE001
+                    return self._send(500, {"error": "persist failed", "detail": f"{type(e).__name__}: {e}"})
+            self._send(code, out)
+
         def log_message(self, *a):  # keep test output quiet
             pass
 
