@@ -54,9 +54,56 @@ def scan(directory: str | Path, seen: dict | None = None, *, max_files: int = 20
     return {"new": new, "skipped": skipped, "total": len(new) + skipped}
 
 
+def stage_file(path: Path, state) -> dict:
+    """Import one file into the LIVE state (same path as POST /api/imports).
+
+    `import_directory()` walks a folder and returns a report — it does NOT
+    touch the HTTP state's staging list. The poller must write into the same
+    `state.imports` the admin UI reads, so it does what the dispatcher does:
+    extract -> ImportProposal -> decide -> state.imports.append + evidence.
+    """
+    from inkform.modules.evidence import EvidenceArchive, sha256_bytes
+    from inkform.modules.extract import extract_any, extract_pdf_text
+    from inkform.modules.import_loader import load_material_imports
+    from inkform.model.importing import decide, whitelist
+
+    out = {"staged": [], "errors": []}
+    if not hasattr(state, "imports") or state.imports is None:
+        state.imports = []
+    raw = path.read_bytes()
+    digest = sha256_bytes(raw)
+    if getattr(state, "evidence_dir", ""):
+        try:
+            EvidenceArchive(state.evidence_dir).put(raw, file_name=path.name)
+        except Exception as e:  # noqa: BLE001 - archive must not block staging
+            out["errors"].append(f"{path.name}: evidence {type(e).__name__}: {e}")
+    try:
+        if path.suffix.lower() in (".txt", ".md", ".pdf"):
+            ex = extract_any(str(path))
+            proposals = [ex.to_proposal(source_doc=path.name, evidence=path.name,
+                                        evidence_hash=digest)]
+        else:
+            proposals = load_material_imports(str(path))
+            for pr in proposals:
+                pr.source_doc = pr.source_doc or path.name
+                pr.evidence = pr.evidence or path.name
+                pr.evidence_hash = pr.evidence_hash or digest
+    except Exception as e:  # noqa: BLE001 - a bad file must not kill the poll cycle
+        out["errors"].append(f"{path.name}: {type(e).__name__}: {e}")
+        return out
+    for prop in proposals:
+        st = decide(prop, state.materials)
+        whitelist(getattr(state, "whitelist", None) or [], [st])
+        state.imports.append({"proposal": prop, "decision": st.decision,
+                              "reason": st.reason, "confirmed_by": "",
+                              "whitelisted": st.status == "whitelisted"})
+        out["staged"].append({"name": prop.name, "decision": st.decision})
+    return out
+
+
 def run_once(directory: str | Path, seen: dict | None, *, who: str = "",
              catalogue_path: str = "", evidence_dir: str = "",
-             mutate: bool = False) -> dict:
+             mutate: bool = False, state=None) -> dict:
     """One poll cycle: import_directory() the unseen files, then mark them seen.
 
     `mutate=True` updates the caller's `seen` dict in place (the Poller loop
@@ -74,21 +121,30 @@ def run_once(directory: str | Path, seen: dict | None, *, who: str = "",
     new = sc["new"]
     if not new:
         return {"imported": 0, "seen": len(seen), "files": []}
-    # import_directory walks the whole dir; feed it a temp view of just the new
-    # files? Simpler: call it on a staging dir with hardlinks to the new files.
-    import tempfile
-    with tempfile.TemporaryDirectory(prefix="ink-poll-") as tmp:
-        for p in new:
-            try:
-                os.link(p, Path(tmp) / p.name)
-            except OSError:
-                Path(tmp, p.name).write_bytes(p.read_bytes())
-        out = import_directory(tmp, who=who, catalogue_path=catalogue_path,
-                               evidence_dir=evidence_dir)
+    staged: list = []
+    errors: list = []
+    for p in new:
+        if state is not None:
+            out = stage_file(p, state)
+            staged.extend(out.get("staged", []))
+            errors.extend(out.get("errors", []))
+        else:
+            # fallback (no live state): old directory-style report only
+            from inkform.modules.import_flow import import_directory
+            import tempfile
+            with tempfile.TemporaryDirectory(prefix="ink-poll-") as tmp:
+                for q in new:
+                    try:
+                        os.link(q, Path(tmp) / q.name)
+                    except OSError:
+                        Path(tmp, q.name).write_bytes(q.read_bytes())
+                r = import_directory(tmp, who=who, catalogue_path=catalogue_path,
+                                     evidence_dir=evidence_dir)
+            staged.extend(r.get("staged", []))
     for p in new:
         seen[_sha(p)] = True
     return {"imported": len(new), "seen": len(seen),
-            "files": [p.name for p in new], "import": out}
+            "files": [p.name for p in new], "staged": staged, "errors": errors}
 
 
 def load_seen(path: str | Path) -> dict:
@@ -122,13 +178,15 @@ class Poller:
 
     def __init__(self, inbox: str | Path, *, interval: float = 60.0,
                  state_file: str | Path | None = None, who: str = "",
-                 catalogue_path: str = "", evidence_dir: str = "") -> None:
+                 catalogue_path: str = "", evidence_dir: str = "",
+                 state=None) -> None:
         self.inbox = Path(inbox)
         self.interval = float(interval)
         self.state_file = Path(state_file) if state_file else self.inbox / ".inkform-seen.json"
         self.who = who
         self.catalogue_path = catalogue_path
         self.evidence_dir = evidence_dir
+        self.state = state          # the LIVE dispatcher State (staging goes here)
         self.seen: dict = load_seen(self.state_file)
         self.cycles = 0
         self.last: dict | None = None
@@ -138,7 +196,7 @@ class Poller:
     def once(self) -> dict:
         out = run_once(self.inbox, self.seen, who=self.who,
                        catalogue_path=self.catalogue_path, evidence_dir=self.evidence_dir,
-                       mutate=True)
+                       mutate=True, state=self.state)
         self.cycles += 1
         self.last = out
         save_seen(self.state_file, self.seen)
@@ -150,16 +208,21 @@ class Poller:
         self._stop = threading.Event()
         # once() mutates self.seen, so run_once must get the same dict
         def loop():
+            print(f"[poller] thread started: inbox={self.inbox} interval={self.interval}", flush=True)
             while not self._stop.is_set():
                 try:
                     out = run_once(self.inbox, self.seen, who=self.who,
                                    catalogue_path=self.catalogue_path,
-                                   evidence_dir=self.evidence_dir, mutate=True)
+                                   evidence_dir=self.evidence_dir, mutate=True,
+                                   state=self.state)
                     self.cycles += 1
                     self.last = out
                     save_seen(self.state_file, self.seen)
+                    if out.get("imported"):
+                        print(f"[poller] imported {out['imported']}: {out.get('files')}", flush=True)
                 except Exception as e:  # noqa: BLE001 - a poll failure must not kill the loop
                     self.last = {"error": f"{type(e).__name__}: {e}"}
+                    print(f"[poller] cycle error: {type(e).__name__}: {e}", flush=True)
                 self._stop.wait(self.interval)
 
         self._thread = threading.Thread(target=loop, daemon=True, name="inkform-poller")
