@@ -68,6 +68,7 @@ def dump_store(state) -> dict:
             "decision": x.get("decision", ""),
             "reason": x.get("reason", ""),
             "confirmed_by": x.get("confirmed_by", ""),
+            "whitelisted": bool(x.get("whitelisted")),
         })
     # materials: the live catalogue (file-loaded + imported-confirmed). Without
     # this an imported material vanished on restart (the import was "confirmed"
@@ -96,7 +97,10 @@ def dump_store(state) -> dict:
             "replaced_by": getattr(m, "replaced_by", ""),
         })
     return {"seq": store._seq, "formulas": recs, "audit": audit,
-            "imports": imports, "materials": materials, "saved_at": _now()}
+            "imports": imports, "materials": materials,
+            "whitelist": list(getattr(state, "whitelist", None) or []),
+            "runs": list(getattr(state, "runs", None) or [])[-200:],
+            "saved_at": _now()}
 
 
 def load_store(state, payload: dict) -> int:
@@ -135,7 +139,8 @@ def load_store(state, payload: dict) -> int:
                 supplier=i.get("supplier", ""), source_doc=i.get("source_doc", ""),
                 source_page=i.get("source_page", "")),
              "decision": i.get("decision", ""), "reason": i.get("reason", ""),
-             "confirmed_by": i.get("confirmed_by", "")}
+             "confirmed_by": i.get("confirmed_by", ""),
+             "whitelisted": bool(i.get("whitelisted"))}
             for i in (payload.get("imports") or [])
         ]
     except Exception:  # noqa: BLE001
@@ -164,6 +169,20 @@ def load_store(state, payload: dict) -> int:
                 )
                 for m in mats if m.get("code") and m.get("name")
             ]
+        except Exception:  # noqa: BLE001
+            pass
+
+    # run log (C-03)
+    if "runs" in payload:
+        try:
+            state.runs = list(payload.get("runs") or [])
+        except Exception:  # noqa: BLE001
+            pass
+
+    # whitelist (L-10): a list of supplier names
+    if "whitelist" in payload:
+        try:
+            state.whitelist = [str(x) for x in (payload.get("whitelist") or [])]
         except Exception:  # noqa: BLE001
             pass
 
