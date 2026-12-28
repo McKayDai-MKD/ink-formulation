@@ -160,4 +160,34 @@ export default {
     ctx.status = r.status;
     ctx.body = r.body;
   },
+
+  // L-04 导入确认工作台：待确认清单（只读）
+  async imports(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const r = await getInkform('/api/imports');
+    ctx.status = r.status;
+    ctx.body = r.body;
+  },
+
+  // 导入暂存：一份 datasheet -> 待确认区（绝不直连档案）
+  async importStage(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const body = ctx.request.body || {};
+    if (!body.datasheet) return ctx.badRequest('missing `datasheet`');
+    const r = await callInkform('/api/imports', { datasheet: body.datasheet });
+    ctx.status = r.status;
+    ctx.body = r.body;
+  },
+
+  // 人工确认一条暂存（必须带人名；这里用管理后台会话的邮箱）
+  async importConfirm(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const body = ctx.request.body || {};
+    const idx = body.index;
+    if (idx === undefined || idx === null) return ctx.badRequest('missing `index`');
+    const who = `admin:${ctx.state.adminUser || 'unknown'}`;
+    const r = await callInkform(`/api/imports/${idx}/confirm`, { who });
+    ctx.status = r.status;
+    ctx.body = r.body;
+  },
 };
