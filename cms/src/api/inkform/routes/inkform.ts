@@ -29,6 +29,12 @@ export default {
     },
     {
       method: 'GET',
+      path: '/inkform/evidence/:sha',
+      handler: 'inkform.evidence',
+      config: { policies: [], middlewares: [], auth: false },
+    },
+    {
+      method: 'GET',
       path: '/inkform/versions/:fid',
       handler: 'inkform.versions',
       config: { policies: [], middlewares: [], auth: false },
