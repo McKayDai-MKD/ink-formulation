@@ -77,7 +77,7 @@ export default function InkformPage() {
   const [error, setError] = useState<string>('');
   const [busy, setBusy] = useState(false);
   const [publishResult, setPublishResult] = useState<any>(null);
-  const [recent, setRecent] = useState<{ id: string; title: string; state: string; verdict: string }[]>([]);
+  const [recent, setRecent] = useState<{ id: string; title: string; state: string; verdict: string; formulaId: string }[]>([]);
 
   const formula = useMemo(
     () => ({
@@ -102,6 +102,7 @@ export default function InkformPage() {
         title: d.name || '(未命名)',
         state: d.state || d.lifecycle_status || '',
         verdict: d.verdict || '',
+        formulaId: d.formula_id || '',
       }));
       setRecent(Array.isArray(rows) ? rows : []);
     } catch {
@@ -262,13 +263,14 @@ export default function InkformPage() {
           <div style={{ fontSize: 13, color: '#64748b' }}>还没有记录</div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead><tr style={{ textAlign: 'left', color: '#64748b' }}><th style={{ padding: 4 }}>名称</th><th>状态</th><th>判定</th></tr></thead>
+            <thead><tr style={{ textAlign: 'left', color: '#64748b' }}><th style={{ padding: 4 }}>名称</th><th>状态</th><th>判定</th><th>内核记录</th></tr></thead>
             <tbody>
               {recent.map((r) => (
                 <tr key={r.id} style={{ borderTop: '1px solid #e2e8f0' }}>
                   <td style={{ padding: 4 }}>{r.title}</td>
                   <td>{r.state}</td>
                   <td>{r.verdict}</td>
+                  <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12, color: '#64748b' }}>{r.formulaId || '—'}</td>
                 </tr>
               ))}
             </tbody>
