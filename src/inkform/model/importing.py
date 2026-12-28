@@ -45,6 +45,35 @@ class ImportStaging:
     confirmed_by: str = ""
 
 
+# ---------------------------------------------------------------------------
+# L-10: supplier whitelist (「已认证的老供应商可走免复核白名单」)
+# ---------------------------------------------------------------------------
+
+def whitelist(suppliers: list[str] | tuple[str, ...] | set[str],
+              requests: list[ImportStaging] | list[ImportProposal] | None = None):
+    """A named supplier is trusted: stage their routine records as auto-confirm.
+
+    A whitelisted supplier's `new` and `revision` records get reason="whitelist:
+    <supplier>"; `conflict` is NEVER auto-confirmed (a changed value on an
+    existing material still needs a human — that is the whole point of 冲突复核).
+    """
+    names = {normalize_name(s) for s in (suppliers or []) if s}
+    out = []
+    for x in (requests or []):
+        st = x if isinstance(x, ImportStaging) else ImportStaging(x, decision="new")
+        sup = getattr(st.proposal, "supplier", "") or ""
+        if normalize_name(sup) in names and st.decision in ("new", "revision"):
+            st.reason = f"whitelist: {sup}"
+            st.status = "whitelisted"
+        out.append(st)
+    return out
+
+
+def is_whitelisted(staging: ImportStaging, suppliers: list[str] | tuple[str, ...] | set[str]) -> bool:
+    names = {normalize_name(s) for s in (suppliers or []) if s}
+    return normalize_name(getattr(staging.proposal, "supplier", "") or "") in names
+
+
 def decide(proposal: ImportProposal, existing: list[Material]) -> ImportStaging:
     """Classify an import against the catalogue.
 
@@ -117,8 +146,18 @@ def confirm(staging: ImportStaging, *, who: str, catalog: list[Material]) -> Mat
     from inkform.model.material import TdsValue
 
     for k, v in staging.proposal.fields.items():
+        old_tv = existing.tds.get(k)
+        old_val = old_tv.value if old_tv is not None else None
         existing.tds[k] = TdsValue(float(v), source_page=staging.proposal.source_page,
                                    audited_by=who, audited_at=_now())
+        # A-01: keep who changed what (value before -> after) on the material
+        if old_val is not None and abs(float(old_val) - float(v)) > 1e-9:
+            if not hasattr(existing, "history") or existing.history is None:
+                existing.history = []
+            existing.history.append({
+                "field": k, "from": old_val, "to": float(v), "by": who,
+                "at": _now(), "source": staging.proposal.source_doc or "",
+            })
         existing.evidence = staging.proposal.evidence or existing.evidence
         existing.evidence_hash = staging.proposal.evidence_hash or existing.evidence_hash
     existing.tds_version = (existing.tds_version or "imported") + "+" + (staging.proposal.source_doc or "import")
