@@ -166,6 +166,10 @@ def main(argv=None) -> int:
                     help="JSON snapshot of the formula store (loaded at start, saved after every POST)")
     sv.add_argument("--evidence-dir", default=os.environ.get("INKFORM_EVIDENCE_DIR", ""),
                     help="L-06: where original datasheets are archived (content-addressed by sha256)")
+    sv.add_argument("--inbox", default=os.environ.get("INKFORM_INBOX", ""),
+                    help="L-08: a folder to poll for new datasheets (imported once each by sha256)")
+    sv.add_argument("--poll-interval", type=float, default=float(os.environ.get("INKFORM_POLL_INTERVAL", "60")),
+                    help="L-08: seconds between inbox scans (default 60)")
 
     ms = sub.add_parser("mcp-serve", help="serve the MCP HTTP endpoint (POST /mcp)")
     ms.add_argument("--host", default="127.0.0.1")
@@ -227,6 +231,13 @@ def main(argv=None) -> int:
         st.async_source_url = (args.strapi_url or "").strip()
         st.async_source_token = (args.strapi_token or "").strip()
         st.evidence_dir = (args.evidence_dir or "").strip()
+        # L-08：有 --inbox 就起一个后台轮询线程，把新文件按目录批量导入（内容哈希去重）
+        if (args.inbox or "").strip():
+            from inkform.modules.poller import Poller
+            poller = Poller(args.inbox, interval=args.poll_interval,
+                            evidence_dir=(args.evidence_dir or "").strip())
+            poller.start()
+            print(f"inkform poller: watching {args.inbox} every {args.poll_interval}s")
         # 注意：store 的读取放在 serve_http 里（在 research/specs 之后），
         # 这样快照里的 materials 才会盖过文件加载的那份（导入确认过的新料不丢）。
         print(f"inkform REST: http://{args.host}:{args.port}  (materials={len(st.materials)} "
