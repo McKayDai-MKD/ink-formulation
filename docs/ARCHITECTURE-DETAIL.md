@@ -2,7 +2,7 @@
 
 > 这是 [ARCHITECTURE.md](ARCHITECTURE.md) 的**细图版**：每一层现在有什么、缺什么，对着需求清单 A~L / I 逐条标。
 > 口径同 `docs/ink-formulation-需求对照-2026-12-24.md`（同一套数据，别改一个忘另一个）。
-> **更新：2026-12-28 · 155 个测试 · CI 绿**
+> **更新：2026-12-28 · 165 个测试 · CI 绿**
 > 想要「蓝图 vs 现在」一张总图，看 [ARCHITECTURE-BLUEPRINT.md](ARCHITECTURE-BLUEPRINT.md)。
 
 ---
@@ -164,9 +164,9 @@ flowchart TB
 | I-04 | 权限 | ⚠️ | 同 E-04 |
 | I-05 | 合规（审计不可改） | ✅ | 只增不改 |
 | L-01~03 | 字典 / 模板 / 抽取 | ✅ | CSV / JSON / 文本；**PDF/OCR ✗** |
-| L-04 | 确认工作台 | ⚠️ | CLI 有；无 GUI |
+| L-04 | 确认工作台 | ✅ | CLI + 运营台「导入确认工作台」卡片（暂存→待确认区→确认入档） |
 | L-05 | 新料/改版识别 | ✅ | new / revision / conflict |
-| L-06 | 资料历史 | ⚠️ | tds_version + source_page；无原件留档 |
+| L-06 | 资料历史 | ✅ | `evidence`/`evidence_hash` + `EvidenceArchive`（sha256 内容寻址、可校验篡改）；`GET /api/evidence/<sha>` |
 | L-07 | 冲突复核 | ✅ | conflict 必须人名确认 |
 | L-08 | 批量自动化 | ⚠️ | 多份 CSV；无定时拉取 |
 | L-09 | API / MCP | ✅ | `/api/imports` + MCP 工具 |
