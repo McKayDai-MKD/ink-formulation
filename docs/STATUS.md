@@ -2,20 +2,24 @@
 
 > 这一页是给「第一次打开这个仓库的人」看的：**现在有什么、缺什么、下一步做什么。**
 > 更细的现状与路线见 [ROADMAP.md](ROADMAP.md)；分层细图见 [ARCHITECTURE-DETAIL.md](ARCHITECTURE-DETAIL.md)；分档与模块见 [MODULES.md](MODULES.md)。
-> 最后更新：2026-12-24 · **141 个测试**。
+> 最后更新：2026-12-28 · **155 个测试**。
 
 ---
 
 ## 一句话
 
 **这个项目不是 AI 产品，是配方系统的地基。AI 提建议，判定来自规则和计算——关掉 AI，判决照样能跑。**
-**现在地基已经立起来了（141 个测试全绿）；剩下的等外部数据（企标 / 真实 TDS / 模型地址），不是代码没写。**
+**现在地基已经立起来了（155 个测试全绿）；剩下的等外部数据（企标 / 真实 TDS / 模型地址），不是代码没写。**
 
 ---
 
 ## 现在能跑（都有测试守着）
 
-- **核心包 `src/inkform`（141 个测试）**：
+- **管理端（Strapi）**：侧边栏「inkform 运营台」页（校验 / 发布门禁 / 阻断项）；
+  配方编辑页两个动作（用 inkform 校验 / 过门禁发布）；`/api/inkform/*` 转发端点带**管理后台会话校验**；
+  校验/发布后把 `F-xxxx` 与判定写回配方（`formula_id` 字段）。
+- **持久化**：`serve --store data/store.json`，每次 POST 成功落盘、启动读回，重启不丢；审计一起存。
+- **核心包 `src/inkform`（155 个测试）**：
   - `model/`：料号（别名归一：全半角 / 空格 / 括号 / 破折号折叠）、配方（行强制 `material_code`）、规则（6 类，带来源与版本）、生命周期（停用 / 替代 / 恢复，要人名）、字典（基材 / 印刷 / 标签）
   - `engine/validate.py`：`verdict / coverage_pct / unverified / snapshot` 四件套；六类规则真读；**无来源的规则不投票**；**D0 必带 `unverified_demo`**；覆盖率 < 阈值 → 降 `advisory`
   - `engine/compute.py`：TDS 算固含 / 密度 / VOC（g/L 与 **质量分数 %**）/ 成本；缺的报「算不了」不猜；`reduce_solvent` 达不到报地板值
@@ -23,7 +27,7 @@
   - `engine/blockers.py`：阻断项清单 + 规则体检；`engine/explain.py`：可解释 + `replay()`；`engine/trial.py`：规则试算 + 条件表达式
   - `gate/`：**只有 `pass` 能进正式历史**（其余 422 + reason + blockers）；**G0 档位一律 403**；状态机；只增不改的审计日志
   - `model/bom.py` + `formula.to_production`：配方↔BOM 映射、研发/生产两视图（含损耗）
-  - `api/dispatcher.py`：**REST 60+ 路由**；`api/formulas.py`：带门禁的配方存储（版本 diff、blockers、explain、sign）
+  - `api/dispatcher.py`：**REST 48 条路由**；`api/formulas.py`：带门禁的配方存储（版本 diff、blockers、explain、sign）
   - `mcp/server.py` + `mcp/http.py`：**11 个 MCP 工具**走同一 dispatcher；读写分离、写要授权、调用进审计（`mcp:<caller>`）；`POST /mcp`
   - `modules/ai.py`：AI 契约层（澄清 / 候选核对 / 溯源 / 纠偏 / 拒否抑制 / 版本化）；`modules/llm.py`：**模型地址接缝**（`INKFORM_LLM_ENDPOINT`，不配 → 503 不假装）
   - `modules/extract.py`：文本抽取；**文本层 PDF 自己能抽**；OCR 接缝（`INKFORM_OCR_ENDPOINT`，没配就明说）
