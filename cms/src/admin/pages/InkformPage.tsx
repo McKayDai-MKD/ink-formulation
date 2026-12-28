@@ -77,7 +77,7 @@ export default function InkformPage() {
   const [error, setError] = useState<string>('');
   const [busy, setBusy] = useState(false);
   const [publishResult, setPublishResult] = useState<any>(null);
-  const [recent, setRecent] = useState<{ id: string; title: string; state: string; verdict: string; formulaId: string }[]>([]);
+  const [recent, setRecent] = useState<{ id: string; title: string; state: string; verdict: string; formulaId: string; versionsCount: number; diffCount: number }[]>([]);
   const [imports, setImports] = useState<any[]>([]);
   const [importMsg, setImportMsg] = useState<string>('');
   const [impCode, setImpCode] = useState('');
@@ -134,6 +134,19 @@ export default function InkformPage() {
         state: d.state || d.lifecycle_status || '',
         verdict: d.verdict || '',
         formulaId: d.formula_id || '',
+        versionsCount: 0,
+        diffCount: 0,
+      }));
+      // B-02：有内核记录的，顺手问一下版本数（最多 5 个，避免拖慢）
+      await Promise.all(rows.slice(0, 5).filter((r) => r.formulaId).map(async (r: any) => {
+        try {
+          const res = await fetch(`/api/inkform/versions/${encodeURIComponent(r.formulaId)}`, { headers: authHeaders() });
+          if (res.ok) {
+            const j = await res.json();
+            r.versionsCount = Array.isArray(j.versions) ? j.versions.length : 0;
+            r.diffCount = Array.isArray(j.diff) ? j.diff.length : 0;
+          }
+        } catch { /* 拿不到版本数不影响列表 */ }
       }));
       setRecent(Array.isArray(rows) ? rows : []);
     } catch {
@@ -371,7 +384,7 @@ export default function InkformPage() {
           <div style={{ fontSize: 13, color: '#64748b' }}>还没有记录</div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead><tr style={{ textAlign: 'left', color: '#64748b' }}><th style={{ padding: 4 }}>名称</th><th>状态</th><th>判定</th><th>内核记录</th></tr></thead>
+            <thead><tr style={{ textAlign: 'left', color: '#64748b' }}><th style={{ padding: 4 }}>名称</th><th>状态</th><th>判定</th><th>内核记录</th><th>版本</th></tr></thead>
             <tbody>
               {recent.map((r) => (
                 <tr key={r.id} style={{ borderTop: '1px solid #e2e8f0' }}>
@@ -379,6 +392,10 @@ export default function InkformPage() {
                   <td>{r.state}</td>
                   <td>{r.verdict}</td>
                   <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12, color: '#64748b' }}>{r.formulaId || '—'}</td>
+                  <td style={{ fontSize: 12 }}>
+                    {r.versionsCount > 0 ? `v×${r.versionsCount}` : '—'}
+                    {r.diffCount > 0 ? <span style={{ color: '#b7791f' }}> · {r.diffCount} 行变动</span> : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
