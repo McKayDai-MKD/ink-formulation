@@ -168,20 +168,27 @@ def run_demo(catalogue_path: str = "data/materials-researched.json",
             "steps": steps, "state": published.get("state") if isinstance(published, dict) else ""}
 
 
-def import_directory(directory: str, *, who: str = "", catalogue_path: str = "") -> dict:
+def import_directory(directory: str, *, who: str = "", catalogue_path: str = "",
+                     evidence_dir: str = "") -> dict:
     """L-08: walk a folder, extract every .txt/.md/.csv/.pdf, stage them all.
 
     Returns {"staged": [...], "confirmed": [...]} — with `who` given it also
     confirms the new/revision ones (a conflict always needs its own confirm).
+
+    L-06: with `evidence_dir` every source file is archived (content-addressed
+    by sha256) and its digest is attached to the proposal — so a directory
+    batch keeps its originals too, not just the REST evidence_path path.
     """
     from pathlib import Path
 
+    from inkform.modules.evidence import EvidenceArchive, sha256_bytes
     from inkform.modules.extract import extract_any
     from inkform.modules.import_loader import load_material_imports
 
     d = Path(directory)
     if not d.is_dir():
         return {"error": f"not a directory: {directory}"}
+    archive = EvidenceArchive(evidence_dir) if evidence_dir else None
     catalogue = []
     if catalogue_path and Path(catalogue_path).exists():
         catalogue = json.loads(Path(catalogue_path).read_text(encoding="utf-8")).get("materials", [])
@@ -200,9 +207,23 @@ def import_directory(directory: str, *, who: str = "", catalogue_path: str = "")
         suf = p.suffix.lower()
         try:
             if suf in (".txt", ".md", ".pdf"):
-                proposals.append(extract_any(str(p)).to_proposal(source_doc=p.name))
+                raw = p.read_bytes()
+                digest = sha256_bytes(raw)
+                if archive is not None:
+                    archive.put(raw, file_name=p.name)
+                proposals.append(extract_any(str(p)).to_proposal(
+                    source_doc=p.name, evidence=p.name, evidence_hash=digest))
             elif suf in (".csv", ".json"):
-                proposals.extend(load_material_imports(str(p)))
+                rows = load_material_imports(str(p))
+                raw = p.read_bytes()
+                digest = sha256_bytes(raw)
+                if archive is not None:
+                    archive.put(raw, file_name=p.name)
+                for r in rows:
+                    r.source_doc = r.source_doc or p.name
+                    r.evidence = r.evidence or p.name
+                    r.evidence_hash = r.evidence_hash or digest
+                proposals.extend(rows)
         except Exception as e:
             proposals.append(None)
             last_err = f"{p.name}: {e}"
