@@ -2,14 +2,14 @@
 
 > 这一页是给「第一次打开这个仓库的人」看的：**现在有什么、缺什么、下一步做什么。**
 > 更细的现状与路线见 [ROADMAP.md](ROADMAP.md)；分层细图见 [ARCHITECTURE-DETAIL.md](ARCHITECTURE-DETAIL.md)；分档与模块见 [MODULES.md](MODULES.md)。
-> 最后更新：2026-12-28 · **177 个测试**。
+> 最后更新：2026-12-28 · **178 个测试**。
 
 ---
 
 ## 一句话
 
 **这个项目不是 AI 产品，是配方系统的地基。AI 提建议，判定来自规则和计算——关掉 AI，判决照样能跑。**
-**现在地基已经立起来了（177 个测试全绿）；剩下的等外部数据（企标 / 真实 TDS / 模型地址），不是代码没写。**
+**现在地基已经立起来了（178 个测试全绿）；剩下的等外部数据（企标 / 真实 TDS / 模型地址），不是代码没写。**
 
 ---
 
@@ -20,7 +20,7 @@
   校验/发布后把 `F-xxxx` 与判定写回配方（`formula_id` 字段）。
 - **原件留档（L-06）**：`serve --evidence-dir data/evidence`；导入带 `evidence_path` 或 `import-dir --evidence-dir`（目录批量）时原件按 sha256 存进归档区（内容寻址、去重、写入即校验）；`GET /api/evidence/<sha256>` 查原件在不在、是否被篡改过。
 - **持久化**：`serve --store data/store.json`，每次 POST 成功落盘、启动读回，重启不丢；审计一起存。快照里还有**料号档案**（导入确认过的新料重启后仍在，`audited_by` 保留）和**导入暂存区**。
-- **核心包 `src/inkform`（177 个测试）**：
+- **核心包 `src/inkform`（178 个测试）**：
   - `model/`：料号（别名归一：全半角 / 空格 / 括号 / 破折号折叠）、配方（行强制 `material_code`）、规则（6 类，带来源与版本）、生命周期（停用 / 替代 / 恢复，要人名）、字典（基材 / 印刷 / 标签）
   - `engine/validate.py`：`verdict / coverage_pct / unverified / snapshot` 四件套；六类规则真读；**无来源的规则不投票**；**D0 必带 `unverified_demo`**；覆盖率 < 阈值 → 降 `advisory`
   - `engine/compute.py`：TDS 算固含 / 密度 / VOC（g/L 与 **质量分数 %**）/ 成本；缺的报「算不了」不猜；`reduce_solvent` 达不到报地板值
@@ -60,7 +60,7 @@ AI 只是这一层：**读懂一句话需求、起草候选配方、解释为什
 
 ```bash
 git clone https://github.com/McKayDai-MKD/ink-formulation
-cd ink-formulation && pip install -e . pytest && python -m pytest tests -q    # 期望：177 passed
+cd ink-formulation && pip install -e . pytest && python -m pytest tests -q    # 期望：178 passed
 
 # 一条命令走完整链路（建→校验→阻断项→BOM→签名→发布→解释），全程不碰模型
 python -m inkform.cli demo                    # 期望：verdict=pass，state=published
@@ -130,6 +130,12 @@ Strapi 后台（`cms/`）加了三样东西（都在 `cms/src/admin/` 与 `cms/s
 - **C-03 运行日志**：每次 validate 记一条（who/name/verdict/input_hash/engine_version/ms），`GET /api/runs` `/api/runs/last`，快照里保留最近 200 条。
 - **A-01 料号版本历史**：导入确认改值时把 `{field, from, to, by, at, source}` 追加到 `Material.history`。
 - **导入档案回写 Strapi**：运营台确认入档后自动把该料号写回 Strapi 的 materials（按 code 查已有则 PUT，没有则 POST）；`POST /api/inkform/materials/sync` 可批量补。Strapi 的 materials 已有 16 条（含 SY-01）。
+
+## 管理端（夜间批次）
+
+- 运营台新增两张卡：**供应商白名单**（读/加/删，走 `GET/POST /api/inkform/whitelist`、`POST /api/inkform/whitelist/remove`）与**运行日志**（最近 8 条校验，`GET /api/inkform/runs`）。
+- E-04 扩展：`/api/validate` 返回的 `properties` 也按角色脱敏（`cost_per_kg` → `{"hidden": true}`，owner 才看得到），并回带 `role`。
+- 内核新端点已转发的：whitelist / runs / roles（`/api/inkform/roles` 返回字段策略）。
 
 ## 导入确认工作台 / 版本 / 原件留档（2026-12-28 新增）
 
