@@ -10,7 +10,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFetchClient } from '@strapi/strapi/admin';
 
-const MATERIALS = ['ACR60', 'TIO2', 'BAC', 'PM', 'DISP', 'DEFO', 'XYL', 'EA', 'IPA'];
 const PRINT_TYPES = ['', '凹印油墨', '柔印油墨', '网印油墨', '喷墨油墨', '水性凹印油墨'];
 const SUBSTRATES = ['', '吸收性', '非吸收性'];
 const VERDICT: Record<string, { label: string; color: string }> = {
@@ -64,6 +63,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 export default function InkformPage() {
   const { get, post } = useFetchClient();
   const [health, setHealth] = useState<any>(null);
+  const [materials, setMaterials] = useState<{ code: string; name: string; status?: string }[]>([]);
   const [lines, setLines] = useState<{ code: string; parts: string }[]>([
     { code: 'ACR60', parts: '60' },
     { code: 'TIO2', parts: '20' },
@@ -78,6 +78,8 @@ export default function InkformPage() {
   const [busy, setBusy] = useState(false);
   const [publishResult, setPublishResult] = useState<any>(null);
   const [recent, setRecent] = useState<{ id: string; title: string; state: string; verdict: string; formulaId: string }[]>([]);
+  const linesRef = React.useRef(lines);
+  linesRef.current = lines;
 
   const formula = useMemo(
     () => ({
@@ -93,6 +95,23 @@ export default function InkformPage() {
       setHealth(h.data || h);
     } catch (e: any) {
       setHealth({ inkform: 'down', error: msgOf(e) });
+    }
+    try {
+      // 料号档案活在内核里：下拉从 /api/materials 动态读，不再写死
+      const res = await fetch('/api/inkform/materials', { headers: authHeaders() });
+      const j = await res.json();
+      const list = (j?.data ?? j ?? []).map((m: any) => ({
+        code: m.code, name: m.name || '', status: m.status || m.lifecycle_status || '',
+      })).filter((m: any) => m.code);
+      setMaterials(list);
+      // 已有行如果写的料号不在档案里，保留在选项里但不丢用户输入
+      setMaterials((prev) => {
+        const have = new Set(list.map((x: any) => x.code));
+        const extra = linesRef.current.map((l) => l.code).filter((c) => c && !have.has(c));
+        return [...list, ...extra.map((c) => ({ code: c, name: '(未建档)', status: '' }))];
+      });
+    } catch (e: any) {
+      setMaterials([]);
     }
     try {
       const r = await get('/api/formulas?pagination[pageSize]=5&sort[0]=updatedAt:desc', { headers: authHeaders() });
@@ -179,7 +198,8 @@ export default function InkformPage() {
               <tr key={i}>
                 <td style={{ padding: 4 }}>
                   <select value={l.code} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, code: e.target.value } : x)))} style={{ padding: '3px 6px' }}>
-                    {MATERIALS.map((m) => <option key={m} value={m}>{m}</option>)}
+                    {materials.length === 0 && <option value={l.code}>{l.code}</option>}
+                    {materials.map((m) => <option key={m.code} value={m.code}>{m.code}{m.name ? ' · ' + m.name : ''}</option>)}
                   </select>
                 </td>
                 <td style={{ padding: 4 }}>
