@@ -11,14 +11,15 @@
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/">inkformulation</a>
+    <a class="brand" href="/"><i></i>inkformulation</a>
     <nav>
-      <a href="/">首页</a>
-      <a href="/docs/">文档</a>
+      <a class="nav-home" href="/docs/">文档</a>
       <a href="/api/">API</a>
       <a href="/import/">导入</a>
-      <a href="/guides/">指南</a><a href="/spec/">规格</a>
-      <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a>
+      <a href="/guides/">指南</a>
+      <a href="/spec/">规格</a>
+      <a href="#limits">做不到</a>
+      <a class="nav-cta" href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a>
     </nav>
   </div>
 </header>
@@ -64,7 +65,7 @@ python -m inkform.cli mcp-serve --port 8799 --token s3cret</pre>
 
   <section>
     <h2>11 个工具</h2>
-    <table>
+    <div class="table-wrap"><table>
       <thead><tr><th>工具</th><th>读/写</th><th>干什么</th></tr></thead>
       <tbody>
         <tr><td><code>list_materials</code></td><td>读</td><td>目录列表</td></tr>
@@ -79,7 +80,7 @@ python -m inkform.cli mcp-serve --port 8799 --token s3cret</pre>
         <tr><td><code>submit_feedback</code></td><td>写</td><td>试产反馈 → 档案</td></tr>
         <tr><td><code>import_material_datasheet</code></td><td>写</td><td>暂存一份资料（<b>不直接写目录</b>）</td></tr>
       </tbody>
-    </table>
+    </table></div>
     <p class="note">读开放，写要 <code>--allow-write</code>；写工具就算有 token 没授权也是 403。</p>
   </section>
 
@@ -100,7 +101,7 @@ curl -s -X POST http://127.0.0.1:8799/mcp -H 'Content-Type: application/json' \
 
   <section>
     <h2>带门禁的配方路由（REST）</h2>
-    <table>
+    <div class="table-wrap"><table>
       <thead><tr><th>路由</th><th>做什么</th></tr></thead>
       <tbody>
         <tr><td><code>POST /api/formulas</code></td><td>建一条配方 → <b>当场算出 verdict</b>（不信 body 里带的结论）→ 进 <code>validating</code></td></tr>
@@ -109,7 +110,7 @@ curl -s -X POST http://127.0.0.1:8799/mcp -H 'Content-Type: application/json' \
         <tr><td><code>POST /api/formulas/&lt;id&gt;/validate</code></td><td>复核（可带 <code>maturity</code>），版本 +1</td></tr>
         <tr><td><code>POST /api/formulas/&lt;id&gt;/publish</code></td><td><b>门禁</b>：verdict=pass 才 → <code>published</code>；否则 <b>422 带 reason</b>，状态停 <code>reviewing</code></td></tr>
       </tbody>
-    </table>
+    </table></div>
     <ul class="limits">
       <li>状态机：<code>draft → designing → validating → reviewing → published → frozen → retired</code></li>
       <li>只有 <code>published</code> 的配方算「正式历史」</li>
