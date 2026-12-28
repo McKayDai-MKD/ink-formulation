@@ -53,7 +53,24 @@ def dump_store(state) -> dict:
             ],
         })
     audit = [asdict(e) for e in state.audit.events()]
-    return {"seq": store._seq, "formulas": recs, "audit": audit, "saved_at": _now()}
+    # imports: the staging area (L-04) lives in state.imports; keep it too so a
+    # 待确认 record does not vanish on restart
+    imports = []
+    for x in (getattr(state, "imports", None) or []):
+        p = x.get("proposal")
+        imports.append({
+            "name": getattr(p, "name", ""),
+            "code": getattr(p, "code", ""),
+            "fields": dict(getattr(p, "fields", {}) or {}),
+            "supplier": getattr(p, "supplier", ""),
+            "source_doc": getattr(p, "source_doc", ""),
+            "source_page": getattr(p, "source_page", ""),
+            "decision": x.get("decision", ""),
+            "reason": x.get("reason", ""),
+            "confirmed_by": x.get("confirmed_by", ""),
+        })
+    return {"seq": store._seq, "formulas": recs, "audit": audit,
+            "imports": imports, "saved_at": _now()}
 
 
 def load_store(state, payload: dict) -> int:
@@ -81,6 +98,22 @@ def load_store(state, payload: dict) -> int:
     if store._seq < len(store.records):
         # never hand out an id that already exists
         store._seq = len(store.records)
+
+    # imports: rebuild ImportProposal objects for the staging area
+    try:
+        from inkform.model.importing import ImportProposal
+        state.imports = [
+            {"proposal": ImportProposal(
+                name=i.get("name", ""), code=i.get("code", ""),
+                fields=dict(i.get("fields") or {}),
+                supplier=i.get("supplier", ""), source_doc=i.get("source_doc", ""),
+                source_page=i.get("source_page", "")),
+             "decision": i.get("decision", ""), "reason": i.get("reason", ""),
+             "confirmed_by": i.get("confirmed_by", "")}
+            for i in (payload.get("imports") or [])
+        ]
+    except Exception:  # noqa: BLE001
+        pass
 
     # audit: rebuild through the same AuditEvent the engine writes
     from inkform.gate.gate import AuditEvent
