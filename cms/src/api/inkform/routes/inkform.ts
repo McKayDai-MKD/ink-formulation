@@ -58,6 +58,36 @@ export default {
       config: { policies: [], middlewares: [], auth: false },
     },
     {
+      method: 'GET',
+      path: '/inkform/whitelist',
+      handler: 'inkform.whitelist',
+      config: { policies: [], middlewares: [], auth: false },
+    },
+    {
+      method: 'POST',
+      path: '/inkform/whitelist',
+      handler: 'inkform.whitelistAdd',
+      config: { policies: [], middlewares: [], auth: false },
+    },
+    {
+      method: 'POST',
+      path: '/inkform/whitelist/remove',
+      handler: 'inkform.whitelistRemove',
+      config: { policies: [], middlewares: [], auth: false },
+    },
+    {
+      method: 'GET',
+      path: '/inkform/runs',
+      handler: 'inkform.runs',
+      config: { policies: [], middlewares: [], auth: false },
+    },
+    {
+      method: 'GET',
+      path: '/inkform/roles',
+      handler: 'inkform.roles',
+      config: { policies: [], middlewares: [], auth: false },
+    },
+    {
       method: 'POST',
       path: '/inkform/materials/sync',
       handler: 'inkform.materialsSync',
