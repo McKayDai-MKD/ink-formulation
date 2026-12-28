@@ -79,6 +79,9 @@ export default function InkformPage() {
   const [publishResult, setPublishResult] = useState<any>(null);
   const [recent, setRecent] = useState<{ id: string; title: string; state: string; verdict: string; formulaId: string; versionsCount: number; diffCount: number }[]>([]);
   const [imports, setImports] = useState<any[]>([]);
+  const [whitelist, setWhitelist] = useState<string[]>([]);
+  const [wlInput, setWlInput] = useState('');
+  const [runs, setRuns] = useState<any[]>([]);
   const [importMsg, setImportMsg] = useState<string>('');
   const [impCode, setImpCode] = useState('');
   const [impName, setImpName] = useState('');
@@ -118,6 +121,14 @@ export default function InkformPage() {
     } catch (e: any) {
       setMaterials([]);
     }
+    try {
+      const wlRes = await fetch('/api/inkform/whitelist', { headers: authHeaders() });
+      if (wlRes.ok) { const j = await wlRes.json(); setWhitelist(Array.isArray(j?.data) ? j.data : []); }
+    } catch { /* */ }
+    try {
+      const rRes = await fetch('/api/inkform/runs', { headers: authHeaders() });
+      if (rRes.ok) { const j = await rRes.json(); setRuns(Array.isArray(j?.data) ? j.data : []); }
+    } catch { /* */ }
     try {
       const res = await fetch('/api/inkform/imports', { headers: authHeaders() });
       if (res.ok) {
@@ -215,6 +226,28 @@ export default function InkformPage() {
       setImportMsg(`已确认并写进料号档案：${j.code || ''} ${j.name || ''}`);
       await refresh();
     } catch (e: any) { setImportMsg('确认失败：' + msgOf(e)); }
+  };
+
+  const addWhitelist = async () => {
+    const sup = wlInput.trim();
+    if (!sup) return;
+    try {
+      const res = await fetch('/api/inkform/whitelist', {
+        method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ supplier: sup }),
+      });
+      if (res.ok) { setWlInput(''); await refresh(); }
+    } catch { /* */ }
+  };
+
+  const removeWhitelist = async (sup: string) => {
+    try {
+      const res = await fetch('/api/inkform/whitelist/remove', {
+        method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ supplier: sup }),
+      });
+      if (res.ok) await refresh();
+    } catch { /* */ }
   };
 
   const verdict = result?.verdict as string | undefined;
@@ -372,6 +405,48 @@ export default function InkformPage() {
                   <td>{x.decision || '—'}</td>
                   <td>{x.confirmed_by ? `已确认 by ${x.confirmed_by}` : '待确认'}</td>
                   <td>{x.confirmed_by ? '' : <button type="button" onClick={() => confirmImport(x.index ?? i)} style={{ padding: '3px 10px', border: '1px solid #2f855a', borderRadius: 4, background: '#fff', color: '#2f855a', fontSize: 12 }}>确认入档</button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
+
+      <Card title="供应商白名单（L-10：白名单的 new/revision 免复核，conflict 仍要确认）">
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
+          <input value={wlInput} onChange={(e) => setWlInput(e.target.value)} placeholder="供应商名称"
+                 style={{ padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: 4, width: 200 }} />
+          <button type="button" onClick={addWhitelist} style={{ padding: '6px 14px', border: 'none', borderRadius: 4, background: '#2563eb', color: '#fff', fontWeight: 600 }}>加白名单</button>
+        </div>
+        {whitelist.length === 0 ? (
+          <div style={{ fontSize: 13, color: '#64748b' }}>白名单是空的</div>
+        ) : (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {whitelist.map((w) => (
+              <span key={w} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', border: '1px solid #cbd5e1', borderRadius: 999, fontSize: 12 }}>
+                {w}
+                <button type="button" onClick={() => removeWhitelist(w)} style={{ background: 'none', border: 'none', color: '#c53030', cursor: 'pointer' }}>×</button>
+              </span>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card title="运行日志（C-03：每次校验一条）">
+        {runs.length === 0 ? (
+          <div style={{ fontSize: 13, color: '#64748b' }}>还没有运行记录</div>
+        ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+            <thead><tr style={{ textAlign: 'left', color: '#64748b' }}><th>时间</th><th>谁</th><th>配方</th><th>判定</th><th>覆盖率</th><th>耗时</th></tr></thead>
+            <tbody>
+              {runs.slice(-8).reverse().map((r, i) => (
+                <tr key={i} style={{ borderTop: '1px solid #e2e8f0' }}>
+                  <td style={{ padding: 3 }}>{String(r.at || '').slice(11, 19)}</td>
+                  <td>{r.who}</td>
+                  <td>{r.name}</td>
+                  <td>{r.verdict}</td>
+                  <td>{r.coverage_pct}%</td>
+                  <td>{r.ms != null ? r.ms + 'ms' : '—'}</td>
                 </tr>
               ))}
             </tbody>
