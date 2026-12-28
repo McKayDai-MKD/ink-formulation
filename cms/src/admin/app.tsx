@@ -37,9 +37,11 @@ async function loadEntry(docId: string) {
   const d = await r.json();
   const entry = d?.data ?? {};
   return {
+    entry: { documentId: docId, name: entry.name || '' },
     name: entry.name || '',
     solutions: Array.isArray(entry.solutions) ? entry.solutions : [],
-    who: 'admin-ui',
+    print_type: entry.print_type || '',
+    substrate: entry.substrate || '',
   };
 }
 
@@ -53,11 +55,11 @@ const ValidateAction = (props: any) => {
     try {
       const docId = props?.documentId;
       if (!docId) throw new Error('请先保存这份配方，再校验');
-      const formula = await loadEntry(docId);
+      const payload = await loadEntry(docId);
       const r = await fetch('/api/inkform/validate', {
         method: 'POST',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ formula }),
+        body: JSON.stringify({ ...payload, entry: payload.entry }),
       });
       const json = await r.json();
       if (!r.ok) throw new Error(json?.error?.message || JSON.stringify(json));
@@ -114,11 +116,11 @@ const PublishAction = (props: any) => {
     try {
       const docId = props?.documentId;
       if (!docId) throw new Error('请先保存这份配方，再发布');
-      const formula = await loadEntry(docId);
+      const payload = await loadEntry(docId);
       const r = await fetch('/api/inkform/publish', {
         method: 'POST',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ formula }),
+        body: JSON.stringify({ ...payload, entry: payload.entry }),
       });
       const json = await r.json();
       setResult({ status: r.status, ...json });
