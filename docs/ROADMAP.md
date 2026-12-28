@@ -1,6 +1,6 @@
 # Roadmap & current state
 
-> 最后更新：2026-12-24（**141 个测试**）。所有日期均为 2026 年。
+> 最后更新：2026-12-28（**155 个测试**）。所有日期均为 2026 年。
 > 「当前」= 今天真做完了什么；「路线图」= 接下来按什么顺序做。
 > ★ 没验证过的写「没测过」，不写「支持」。
 
@@ -18,7 +18,7 @@
 | 确定性计算：固含 / 密度 / VOC（g/L + 质量%）/ 成本；算不了 → 未校验 | OCR 后端（`INKFORM_OCR_ENDPOINT`；文本层 PDF 自己能抽） |
 | 门禁：只 pass 发布（422）；状态机；审计只增不改 | — |
 | 导入：CSV / JSON / 文本 / 文本层 PDF → 暂存 → 人工确认；目录批量 | — |
-| REST 60+ 路由 · MCP 11 工具（走同一 dispatcher）· Webhook · benchmark | — |
+| REST 48 条路由 · MCP 11 工具（走同一 dispatcher）· Webhook · benchmark | — |
 | AI 契约层（澄清 / 候选核对 / 纠偏 / 拒否抑制 / 版本化） | — |
 | 实验 / 反馈 / 批次谱系 · 角色权限 · 字段级脱敏 · 字段级审计 | — |
 | D×G 档位（profile 进代码 + publish 按档位拦） | — |
@@ -51,7 +51,7 @@
 | 资料导入 | ✅ | ✅ | CSV/JSON/文本/文本层 PDF；目录批量；原件 hash |
 | AI 层 | ⚠️ | ✅ | 契约侧完成（澄清/候选核对/溯源/纠偏/版本）；**真调模型未接**（`use_llm` 钩子 + stub 测过） |
 | 纠偏（F-06 / F-07） | ✅ | ✅ | 接进 validate / import / 候选核对 |
-| REST API | ✅ | ✅ | 60+ 路由 |
+| REST API | ✅ | ✅ | 48 条路由 |
 | MCP Server | ✅ | ✅ | 11 工具走同一 dispatcher；读写分离、写要授权、调用进审计 |
 | 分档机制（profile） | ✅ | ✅ | 四档进代码 + `/api/profiles` + publish 按档位拦 |
 | 决策快照 / 可复算 | ✅ | ✅ | `snapshot.inputs` + `replay()` |
@@ -133,7 +133,7 @@
 
 ```bash
 # ① 测试全绿（不需要模型、不需要服务器）
-python -m pytest tests -q                 # 期望：141 passed
+python -m pytest tests -q                 # 期望：155 passed
 
 # ② 一条命令走完：建→校验→阻断项→BOM→签名→发布→解释
 python -m inkform.cli demo                 # 期望：verdict=pass，state=published
