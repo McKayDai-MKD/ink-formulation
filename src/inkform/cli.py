@@ -222,6 +222,8 @@ def main(argv=None) -> int:
         st.profile = Profile(args.maturity, args.governance, {"mod-import": True})
         st.async_source_url = (args.strapi_url or "").strip()
         st.async_source_token = (args.strapi_token or "").strip()
+        # 注意：store 的读取放在 serve_http 里（在 research/specs 之后），
+        # 这样快照里的 materials 才会盖过文件加载的那份（导入确认过的新料不丢）。
         print(f"inkform REST: http://{args.host}:{args.port}  (materials={len(st.materials)} "
               f"specs={len(st.specs)} profile={args.maturity}/{args.governance})")
         try:
