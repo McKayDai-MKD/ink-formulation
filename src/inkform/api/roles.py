@@ -32,3 +32,57 @@ def approve_formula(state, fid: str, *, who: str = "", role: str = "") -> tuple[
         state.audit.record(who, "formula.approve", fid)
         out["approved_by_role"] = role
     return code, out
+
+
+# ---------------------------------------------------------------------------
+# E-04 field-level confidentiality (per role; not just "price vs not")
+# ---------------------------------------------------------------------------
+
+# Which TDS fields a role may see. Owner sees all. Everything not listed here
+# is stripped from the material JSON *and* replaced by a marker so the caller
+# knows something exists but is hidden (not "the field is missing").
+FIELD_POLICY = {
+    "owner": None,                                   # None = all fields
+    "reviewer": {"solids", "density", "voc", "viscosity", "source_page"},
+    "submitter": {"solids", "voc"},
+    "viewer": {"solids"},
+}
+
+
+def visible_fields(role: str) -> set[str] | None:
+    """None = every field visible (owner); else the allowed TDS keys."""
+    return FIELD_POLICY.get(role, FIELD_POLICY["viewer"])
+
+
+# Legacy behaviour kept: `price` is *removed* for non-owner roles (not marked)
+# — a downstream consumer must not be able to tell it exists. Other fields
+# outside the policy are marked hidden so the caller can tell "not allowed"
+# from "no data".
+_STRIP = ("price",)
+
+
+def redact_tds(tds: dict, role: str) -> dict:
+    """Return the TDS dict filtered for `role`.
+
+    - `price` is stripped for every non-owner role (backward compat).
+    - any other field not in the role's policy becomes {"hidden": true, "role": ...}.
+    """
+    allow = visible_fields(role)
+    if allow is None:
+        return dict(tds)
+    out = {}
+    for k, v in tds.items():
+        if k in _STRIP:
+            continue
+        if k in allow:
+            out[k] = v
+        else:
+            out[k] = {"hidden": True, "role": role}
+    return out
+
+
+def redact_material(mat_dict: dict, role: str) -> dict:
+    """Apply field policy to a material JSON (already built by the caller)."""
+    d = dict(mat_dict)
+    d["tds"] = redact_tds(d.get("tds") or {}, role)
+    return d
