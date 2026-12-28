@@ -124,3 +124,40 @@ def test_imports_staging_survives_restart(tmp_path):
     rows = getattr(st2, "imports", None) or []
     assert len(rows) == 1 and rows[0]["proposal"].name == "新料X"
     assert rows[0]["proposal"].fields == {"solids": 0.4}
+
+
+def test_materials_survive_restart_with_imported_ones(tmp_path):
+    """A confirmed import must not vanish when the kernel restarts."""
+    from inkform.model.material import Material, TdsValue as Tds
+    from inkform.model.importing import ImportProposal, decide, confirm
+
+    st = _state()
+    # a new material imported + confirmed into the live catalogue
+    prop = ImportProposal(name="新料Y", code="NY", fields={"solids": 0.55})
+    s = decide(prop, st.materials)
+    mat = confirm(s, who="admin:admin@ink.local", catalog=st.materials)
+    assert mat.code == "NY" and len(st.materials) == 2
+    assert mat.tds["solids"].value == 0.55 and mat.tds["solids"].audited_by == "admin:admin@ink.local"
+
+    path = tmp_path / "store.json"
+    persist.save(st, path)
+
+    # start "fresh" from the file-loaded catalogue (1 material), then load
+    st2 = _state()
+    assert len(st2.materials) == 1
+    persist.load(st2, path)
+    codes = {m.code for m in st2.materials}
+    assert "NY" in codes and "M1" in codes
+    ny = next(m for m in st2.materials if m.code == "NY")
+    assert ny.tds["solids"].value == 0.55
+    assert ny.tds["solids"].audited_by == "admin:admin@ink.local"
+
+
+def test_old_snapshot_without_materials_leaves_the_file_loaded_ones(tmp_path):
+    """Snapshots written before materials existed must not wipe the catalogue."""
+    import json
+    path = tmp_path / "old.json"
+    path.write_text(json.dumps({"seq": 0, "formulas": [], "audit": []}), encoding="utf-8")
+    st = _state()
+    persist.load(st, path)
+    assert len(st.materials) == 1 and st.materials[0].code == "M1"
