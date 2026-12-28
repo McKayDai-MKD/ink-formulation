@@ -15,7 +15,7 @@
 
 ## 现在能跑（都有测试守着）
 
-- **管理端（Strapi）**：侧边栏「inkform 运营台」页（校验 / 发布门禁 / 阻断项）；
+- **管理端（Strapi）**：侧边栏「inkform 运营台」页（校验 / 发布门禁 / 阻断项 / **导入确认工作台**）；
   配方编辑页两个动作（用 inkform 校验 / 过门禁发布）；`/api/inkform/*` 转发端点带**管理后台会话校验**；
   校验/发布后把 `F-xxxx` 与判定写回配方（`formula_id` 字段）。
 - **持久化**：`serve --store data/store.json`，每次 POST 成功落盘、启动读回，重启不丢；审计一起存。
@@ -84,6 +84,12 @@ python -m inkform.cli mcp-serve --port 8799 --research data/materials-researched
 ```
 
 ## 管理端（Strapi）怎么用
+
+> 运营台页（`/admin/plugins/inkform`）现在多了两块：**料号下拉从 `/api/inkform/materials` 动态读**
+> （不再写死 9 个料号）；**导入确认工作台**（L-04）：填 datasheet → 暂存到待确认区 →
+> 点「确认入档」才写进料号档案（确认人 = 管理后台会话的账号）。导入暂存（`state.imports`）
+> 也进了 `store.json` 快照，重启不丢。
+
 
 内核 `inkform serve` 现在带两个新端点：`GET /api/config`（当前档位与数据量）；
 `GET/POST /api/settings/async`（告诉内核「料号/规则去哪儿读」——填 Strapi 地址 + token）。
