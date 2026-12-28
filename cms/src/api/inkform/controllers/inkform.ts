@@ -169,6 +169,16 @@ export default {
     ctx.body = r.body;
   },
 
+  // L-06 原件留档：按 sha256 查原件是否在档案里（真伪校验看 tampered）
+  async evidence(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const digest = ctx.params && ctx.params.sha;
+    if (!digest) return ctx.badRequest('missing sha256');
+    const r = await getInkform(`/api/evidence/${encodeURIComponent(digest)}`);
+    ctx.status = r.status;
+    ctx.body = r.body;
+  },
+
   // B-02 版本历史 / 逐行对比（给配方编辑页的「版本」动作与运营台用）
   async versions(ctx: any) {
     if (!(await requireAdmin(ctx))) return;
