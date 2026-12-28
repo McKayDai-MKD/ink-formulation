@@ -78,6 +78,11 @@ export default function InkformPage() {
   const [busy, setBusy] = useState(false);
   const [publishResult, setPublishResult] = useState<any>(null);
   const [recent, setRecent] = useState<{ id: string; title: string; state: string; verdict: string; formulaId: string }[]>([]);
+  const [imports, setImports] = useState<any[]>([]);
+  const [importMsg, setImportMsg] = useState<string>('');
+  const [impCode, setImpCode] = useState('');
+  const [impName, setImpName] = useState('');
+  const [impFields, setImpFields] = useState('solids=0.45, voc=0.35');
   const linesRef = React.useRef(lines);
   linesRef.current = lines;
 
@@ -113,6 +118,13 @@ export default function InkformPage() {
     } catch (e: any) {
       setMaterials([]);
     }
+    try {
+      const res = await fetch('/api/inkform/imports', { headers: authHeaders() });
+      if (res.ok) {
+        const j = await res.json();
+        setImports(Array.isArray(j?.data) ? j.data : []);
+      }
+    } catch { /* 导入区拿不到不影响主页 */ }
     try {
       const r = await get('/api/formulas?pagination[pageSize]=5&sort[0]=updatedAt:desc', { headers: authHeaders() });
       const raw = r.data?.data ?? r.data ?? [];
@@ -151,6 +163,45 @@ export default function InkformPage() {
       const data = e?.response?.data;
       setPublishResult(data || { ok: false, reason: msgOf(e) });
     } finally { setBusy(false); }
+  };
+
+  const parseFields = (txt: string) => {
+    const out: Record<string, number> = {};
+    txt.split(',').forEach((kv) => {
+      const [k, v] = kv.split('=').map((x) => (x || '').trim());
+      if (k && v !== undefined && v !== '' && !Number.isNaN(Number(v))) out[k] = Number(v);
+    });
+    return out;
+  };
+
+  const stageImport = async () => {
+    setImportMsg('');
+    try {
+      const res = await fetch('/api/inkform/imports/stage', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ datasheet: { name: impName.trim(), code: impCode.trim(), fields: parseFields(impFields) } }),
+      });
+      const j = await res.json();
+      if (!res.ok) { setImportMsg('暂存失败：' + (j?.error?.message || res.status)); return; }
+      setImportMsg(`已暂存：${impName}（${j.decision}）`);
+      await refresh();
+    } catch (e: any) { setImportMsg('暂存失败：' + msgOf(e)); }
+  };
+
+  const confirmImport = async (index: number) => {
+    setImportMsg('');
+    try {
+      const res = await fetch('/api/inkform/imports/confirm', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ index }),
+      });
+      const j = await res.json();
+      if (!res.ok) { setImportMsg('确认失败：' + (j?.error?.message || j?.reason || res.status)); return; }
+      setImportMsg(`已确认并写进料号档案：${j.code || ''} ${j.name || ''}`);
+      await refresh();
+    } catch (e: any) { setImportMsg('确认失败：' + msgOf(e)); }
   };
 
   const verdict = result?.verdict as string | undefined;
@@ -277,6 +328,43 @@ export default function InkformPage() {
           )}
         </Card>
       )}
+
+      <Card title="导入确认工作台（厂家资料 -> 待确认区 -> 人工确认 -> 料号档案）">
+        <div style={{ fontSize: 12, color: '#64748b', marginBottom: 8 }}>
+          导入的东西不会直接进档案：先落在待确认区，点「确认」才写入（确认人 = 当前管理后台账号）。
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginBottom: 10 }}>
+          <label style={{ fontSize: 13 }}>料号
+            <input value={impCode} onChange={(e) => setImpCode(e.target.value)} placeholder="NEW-01" style={{ display: 'block', marginTop: 2, padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: 4, width: 90 }} />
+          </label>
+          <label style={{ fontSize: 13 }}>名称
+            <input value={impName} onChange={(e) => setImpName(e.target.value)} placeholder="新原料名" style={{ display: 'block', marginTop: 2, padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: 4, width: 180 }} />
+          </label>
+          <label style={{ fontSize: 13 }}>字段（k=v, 逗号分隔）
+            <input value={impFields} onChange={(e) => setImpFields(e.target.value)} placeholder="solids=0.45, voc=0.35" style={{ display: 'block', marginTop: 2, padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: 4, width: 240 }} />
+          </label>
+          <button type="button" disabled={!impName.trim() || !impCode.trim()} onClick={stageImport} style={{ padding: '6px 14px', border: 'none', borderRadius: 4, background: '#2563eb', color: '#fff', fontWeight: 600, opacity: (!impName.trim() || !impCode.trim()) ? 0.5 : 1 }}>暂存到待确认区</button>
+        </div>
+        {importMsg && <div style={{ fontSize: 12, marginBottom: 8, color: importMsg.includes('失败') ? '#c53030' : '#2f855a' }}>{importMsg}</div>}
+        {imports.length === 0 ? (
+          <div style={{ fontSize: 13, color: '#64748b' }}>待确认区是空的</div>
+        ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <thead><tr style={{ textAlign: 'left', color: '#64748b' }}><th style={{ padding: 4 }}>名称</th><th>料号</th><th>判定</th><th>状态</th><th></th></tr></thead>
+            <tbody>
+              {imports.map((x, i) => (
+                <tr key={i} style={{ borderTop: '1px solid #e2e8f0' }}>
+                  <td style={{ padding: 4 }}>{x.name}<div style={{ fontSize: 11, color: '#64748b' }}>{JSON.stringify(x.fields || {})}</div></td>
+                  <td>{x.code || '—'}</td>
+                  <td>{x.decision || '—'}</td>
+                  <td>{x.confirmed_by ? `已确认 by ${x.confirmed_by}` : '待确认'}</td>
+                  <td>{x.confirmed_by ? '' : <button type="button" onClick={() => confirmImport(x.index ?? i)} style={{ padding: '3px 10px', border: '1px solid #2f855a', borderRadius: 4, background: '#fff', color: '#2f855a', fontSize: 12 }}>确认入档</button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
 
       <Card title="最近的配方记录">
         {recent.length === 0 ? (
