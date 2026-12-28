@@ -2,8 +2,8 @@
 
 > 这是**原始蓝图**（工程化实施方案 + 架构细图 + 需求清单 A~L / I）合成一张总图，对照 **2026-12-28** 的真实状态。
 > 原方案不在本仓库里（在内部工作区），这里把它提到的每件东西逐条兑出来标 ✅ / ⚠️ / ❌。
-> 逐条对齐 `docs/STATUS.md`（**183 tests**）。**没验证过的写「没做」，不写「支持」。**
-> 最后更新：**2026-12-28**（183 个测试，CI 绿；管理端已接 Strapi；持久化 + 原件留档 + ADR 已上）。
+> 逐条对齐 `docs/STATUS.md`（**187 tests**）。**没验证过的写「没做」，不写「支持」。**
+> 最后更新：**2026-12-28**（187 个测试，CI 绿；管理端已接 Strapi；持久化 + 原件留档 + ADR 已上）。
 
 ---
 
@@ -22,7 +22,7 @@ flowchart TB
       UI3["导入确认工作台 ✓<br/>暂存 → 待确认 → 确认入档"]
     end
 
-    subgraph CORE["src/inkform（纯 Python · 零依赖 · 183 tests）"]
+    subgraph CORE["src/inkform（纯 Python · 零依赖 · 187 tests）"]
       A["A 数据层 · 料号档案<br/>A-03 ✓ A-04 ✓ A-05 ✓ ｜ A-01 版本历史 ⚠ · A-02 ✓"]
       B["B 配方对象<br/>B-01 ✓ B-02 ✓ B-03 ✓ B-04 ✓ B-05 ✓ B-06 ✓"]
       C["C 规格与约束<br/>C-01 ✓ C-02 ✓ C-04 ✓ ｜ C-03 运行日志 ⚠"]
@@ -178,7 +178,7 @@ flowchart TB
 | §7 版本控制 / ADR / 迁移 | ✅ | git 主题提交；**`decisions/ADR-001~008`**（索引 + 模板 + 守卫测试） |
 | §8 质量门 | ⚠️ | 测试/不变量门有；ADR 已建（`tests/test_adr.py` 守着）；文档门仍靠人 |
 | §9 风险与对策 | ✅ | 主要几条对上 |
-| §11 独立站（inkformulation.dev） | ⚠️ | `site/` 6 页 + sitemap 写好；**域名未注册、未发布** |
+| §11 独立站（inkformulation.dev） | ⚠️ | `site/` 6 页 + sitemap 写好并已同步到 **187 tests / D1×G1**；**域名未注册、未发布**；一致性由 `tests/test_site_consistency.py` 守着 |
 
 ---
 
@@ -208,7 +208,7 @@ flowchart TB
 | 料号版本历史 | A-01 | `history` 字段在，未填 |
 
 | 导入档案写回 Strapi | — | 导入确认的新料只在 inkform 快照里（Strapi `materials_x` 还是 15 条），两边没同步 |
-| 站与代码一致校验 | §11.5 | 没有 CI 检查 STATUS 与站一致 |
+
 
 ### 必须外部给（不是代码问题）
 | 项 | 不给会怎样 | 现在 |
@@ -227,7 +227,7 @@ flowchart TB
 |---|---|---|
 | 数据成熟度 | **D1**（研究数据 + GB 38507） | `/api/config` |
 | 治理强度 | **G1**（可发布、有人拍板） | `serve --governance G1` |
-| 测试 | **183 passed** | `pytest tests -q` |
+| 测试 | **187 passed** | `pytest tests -q` |
 | 管理端 | ✅ 运营台 + 3 个动作 + 导入工作台 | Strapi 5.68 + inkform-rest |
 | 重启不丢 | ✅ | `store.json`（配方+审计+料号+暂存）+ `data/evidence` 原件 |
 | 真模型 / 真工厂数据 / 企标 / 定时拉取 | ❌ 见上 | — |
