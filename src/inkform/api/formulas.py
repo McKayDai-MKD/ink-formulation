@@ -194,7 +194,10 @@ def compare_versions(store: FormulaStore, fid: str) -> tuple[int, dict]:
         return 404, {"error": "formula not found", "id": fid}
     hist = rec.history if hasattr(rec, "history") else []
     if len(hist) < 2:
-        return 200, {"id": fid, "note": "less than two versions", "diff": []}
+        # B-02: still hand back the full version list so the UI can show
+        # "1 个版本" instead of an empty screen
+        return 200, {"id": fid, "versions": list(rec.versions or []),
+                     "note": "less than two versions", "diff": []}
     a, b = hist[-2][1], hist[-1][1]
     fa, fb = _formula_from_body(a), _formula_from_body(b)
     la = {l.material_code: l.parts for l in fa.solutions[0].lines} if fa.solutions else {}
@@ -208,7 +211,8 @@ def compare_versions(store: FormulaStore, fid: str) -> tuple[int, dict]:
             out.append({"code": code, "change": "removed", "from": x, "to": None})
         elif abs(x - y) > 1e-9:
             out.append({"code": code, "change": "changed", "from": x, "to": y})
-    return 200, {"id": fid, "from_version": len(hist) - 1, "to_version": len(hist),
+    return 200, {"id": fid, "versions": list(rec.versions or []),
+                 "from_version": len(hist) - 1, "to_version": len(hist),
                  "diff": out, "verdict_from": hist[-2][2], "verdict_to": hist[-1][2]}
 
 
