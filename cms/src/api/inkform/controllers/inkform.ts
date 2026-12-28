@@ -68,6 +68,14 @@ async function stampFormula(entry: any, fid: string, extra: Record<string, any> 
   }
 }
 
+async function getInkform(path: string) {
+  const res = await fetch(INKFORM_URL + path, { headers: { Accept: 'application/json' } });
+  const text = await res.text();
+  let body: any = null;
+  try { body = text ? JSON.parse(text) : null; } catch { body = { raw: text }; }
+  return { status: res.status, body };
+}
+
 async function callInkform(path: string, payload: any) {
   const res = await fetch(INKFORM_URL + path, {
     method: 'POST',
@@ -143,5 +151,13 @@ export default {
       ctx.status = 503;
       ctx.body = { inkform: 'down', url: INKFORM_URL, error: String(e) };
     }
+  },
+
+  // 给运营台下拉用：料号档案活在内核里，页面不再写死一份
+  async materials(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const r = await getInkform('/api/materials');
+    ctx.status = r.status;
+    ctx.body = r.body;
   },
 };
