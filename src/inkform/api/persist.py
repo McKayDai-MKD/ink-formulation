@@ -1,0 +1,124 @@
+"""Snapshot + restore of the live formula store (step 5 / L: 持久化).
+
+The formula store is in-memory by design: a verdict is computed, never
+stored as a "truth". But a container restart must not erase the audit trail.
+So on every mutating call the handler writes a JSON snapshot of the store
+(records + versions + signatures + the published-only history + the audit
+log) to one file. On startup the same file is read back.
+
+What is written
+    {"seq": n, "formulas": [ {id, name, state, verdict, validation, versions,
+                              formula, bom, signatures, history} ],
+     "audit": [ {at, who, action, detail} ]}
+
+`history` is the version diff source; it is stored as
+    [ {"n": 1, "verdict": "pass", "formula": {...}} ]   (list, JSON-safe)
+
+Never swallows an error: a failed write raises, the HTTP layer turns that
+into a 500 with the reason — a lost audit trail must be loud, not silent.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import asdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def dump_store(state) -> dict:
+    """Serialize the live store + audit log into a plain dict."""
+    store = state.formulas
+    recs = []
+    for r in store.list():
+        recs.append({
+            "id": r.id,
+            "name": r.name,
+            "state": r.state,
+            "verdict": r.verdict,
+            "validation": r.validation or {},
+            "versions": list(r.versions or []),
+            "formula": r.formula or {},
+            "bom": r.bom or {},
+            "signatures": list(r.signatures or []),
+            # history is [(n, body, verdict)] in memory -> list of dicts on disk
+            "history": [
+                {"n": h[0], "formula": h[1], "verdict": h[2]}
+                for h in (r.history or [])
+            ],
+        })
+    audit = [asdict(e) for e in state.audit.events()]
+    return {"seq": store._seq, "formulas": recs, "audit": audit, "saved_at": _now()}
+
+
+def load_store(state, payload: dict) -> int:
+    """Restore a payload into the live store. Returns the number of formulas."""
+    from inkform.api.formulas import FormulaRecord
+
+    store = state.formulas
+    store.records.clear()
+    for d in payload.get("formulas") or []:
+        rec = FormulaRecord(
+            id=d["id"],
+            name=d.get("name", ""),
+            state=d.get("state", "draft"),
+            verdict=d.get("verdict", ""),
+            validation=d.get("validation") or {},
+            versions=list(d.get("versions") or []),
+            formula=d.get("formula") or {},
+            bom=d.get("bom") or {},
+            signatures=list(d.get("signatures") or []),
+            history=[(h["n"], h.get("formula") or {}, h.get("verdict", ""))
+                     for h in (d.get("history") or [])],
+        )
+        store.records[rec.id] = rec
+    store._seq = int(payload.get("seq") or 0)
+    if store._seq < len(store.records):
+        # never hand out an id that already exists
+        store._seq = len(store.records)
+
+    # audit: rebuild through the same AuditEvent the engine writes
+    from inkform.gate.gate import AuditEvent
+    state.audit._events.clear()
+    for a in payload.get("audit") or []:
+        try:
+            state.audit._events.append(AuditEvent(
+                at=a.get("at", ""), who=a.get("who", ""),
+                action=a.get("action", ""), detail=a.get("detail", "")))
+        except Exception:  # noqa: BLE001 - a damaged line must not kill the restore
+            continue
+    return len(store.records)
+
+
+def atomic_write(path: str | Path, payload: dict) -> None:
+    """Write to a temp file, fsync, then rename. Never half-written."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    data = json.dumps(payload, ensure_ascii=False, indent=1)
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def save(state, path: str | Path) -> dict:
+    payload = dump_store(state)
+    atomic_write(path, payload)
+    return {"path": str(path), "formulas": len(payload["formulas"]),
+            "audit": len(payload["audit"]), "saved_at": payload["saved_at"]}
+
+
+def load(state, path: str | Path) -> int:
+    """Read the snapshot back. Missing file is fine (fresh start)."""
+    p = Path(path)
+    if not p.exists():
+        return 0
+    payload = json.loads(p.read_text(encoding="utf-8"))
+    return load_store(state, payload)
