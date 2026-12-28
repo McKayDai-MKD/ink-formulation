@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>inkformulation — 开源的油墨配方系统（地基）</title>
 <meta name="description" content="不是 AI 产品，是配方系统的地基：料号、配方、规则与计算、实验反馈。AI 只提建议，判定来自规则和计算。当前档位 D1×G1（研究数据 + GB 38507），187 个测试。">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#fbfaf7">
 <link rel="canonical" href="https://inkformulation.dev/">
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/">inkformulation</a>
+    <a class="brand" href="/"><i></i>inkformulation</a>
     <nav>
+      <a class="nav-home" href="/">首页</a>
       <a href="/docs/">文档</a>
       <a href="/api/">API</a>
       <a href="/import/">导入</a>
-      <a href="/guides/">指南</a><a href="/spec/">规格</a>
+      <a href="/guides/">指南</a>
+      <a href="/spec/">规格</a>
       <a href="#limits">做不到</a>
-      <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a>
+      <a class="nav-cta" href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a>
     </nav>
   </div>
 </header>
@@ -29,7 +31,11 @@
     <p class="kicker">开源的油墨配方系统 · 地基阶段</p>
     <h1>不是 AI 产品，<br>是配方系统的地基。</h1>
     <p class="lead">料号档案 → 配方对象 → 规则与计算 → 实验反馈。AI 只提建议，判定来自规则和计算——<b>关掉 AI，判决照样能跑。</b></p>
-    <p class="wip">当前档位 <b>D1 × G1（单厂档）</b>：用公开来源研究数据 + GB 38507 当起点，
+    <div class="hero-actions">
+      <a class="btn primary" href="#verify">5 分钟跑一遍</a>
+      <a class="btn ghost" href="https://github.com/McKayDai-MKD/ink-formulation">去 GitHub 看代码</a>
+    </div>
+    <p class="wip"><span class="dot"></span>当前档位 <b>D1 × G1（单厂档）</b>：用公开来源研究数据 + GB 38507 当起点，
        <b>187 个测试</b>全绿（料号模型、规则引擎、判定门禁、审计、API、MCP、分档、导入、持久化、管理端）。
        真实工厂数据 / 企标来源 / 模型地址仍是<b>外部输入</b>，没接上之前 <b>不可用于生产</b>。</p>
   </section>
@@ -72,7 +78,7 @@
   <section id="tiers">
     <h2>分档：数据成熟度 × 治理强度</h2>
     <p class="note">按「装几台机器」分档是错的——配方系统的硬约束是数据与治理。两个轴各自独立，不能互相顶替。</p>
-    <table>
+    <div class="table-wrap"><table>
       <thead><tr><th>形态</th><th>D×G</th><th>谁用</th><th>能做什么</th></tr></thead>
       <tbody>
         <tr><td><b>试用档</b></td><td>D0 × G0</td><td>一个人一台电脑，只看流程</td><td>全流程跑通，<b>每条判定盖「不可信」水印</b></td></tr>
@@ -80,7 +86,7 @@
         <tr><td>规范档</td><td>D2 × G2</td><td>有合规要求的厂</td><td>有出处、有审计；拒绝 / 告警能留证</td></tr>
         <tr><td>开放档</td><td>D3 × G3</td><td>要接 ERP / LLM 的厂</td><td>AI 协同 + 可编程，调用进审计</td></tr>
       </tbody>
-    </table>
+    </table></div>
     <p class="note">升级不是换版本，是「补数据 / 加治理」。</p>
   </section>
 
