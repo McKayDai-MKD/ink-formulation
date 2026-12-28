@@ -169,6 +169,78 @@ const PublishAction = (props: any) => {
   };
 };
 
+const VersionsAction = (props: any) => {
+  const [result, setResult] = React.useState<any>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState('');
+
+  const run = async () => {
+    setBusy(true); setError(''); setResult(null);
+    try {
+      const docId = props?.documentId;
+      if (!docId) throw new Error('请先保存这份配方');
+      const r = await fetch(`/api/formulas/${docId}`, { headers: authHeaders() });
+      const d = await r.json();
+      const entry = d?.data ?? {};
+      const fid = entry.formula_id;
+      if (!fid) throw new Error('这条配方还没有内核记录（先跑一次校验/发布）');
+      const res = await fetch(`/api/inkform/versions/${encodeURIComponent(fid)}`, { headers: authHeaders() });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j?.error?.message || JSON.stringify(j));
+      setResult({ fid, ...j });
+    } catch (e: any) {
+      setError(msgOf(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return {
+    label: busy ? '读取版本…' : '看版本历史',
+    position: 'panel' as const,
+    variant: 'secondary' as const,
+    disabled: busy,
+    onClick: run,
+    dialog: {
+      type: 'modal' as const,
+      title: 'inkform 版本历史 / 逐行对比',
+      content: (
+        <div style={{ padding: 16, minWidth: 480, maxWidth: 720 }}>
+          {error && <div style={{ color: '#c53030', fontSize: 13 }}>读取失败：{error}</div>}
+          {result && (
+            <div>
+              <div style={{ fontSize: 13, marginBottom: 8 }}>
+                内核记录 <b>{result.fid}</b> · 共 {Array.isArray(result.versions) ? result.versions.length : 0} 个版本
+                {result.from_version ? ` · 对比 v${result.from_version} → v${result.to_version}` : ''}
+              </div>
+              {Array.isArray(result.diff) && result.diff.length > 0 ? (
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                  <thead><tr style={{ textAlign: 'left', color: '#64748b' }}><th>料号</th><th>变化</th><th>从</th><th>到</th></tr></thead>
+                  <tbody>
+                    {result.diff.map((x: any, i: number) => (
+                      <tr key={i} style={{ borderTop: '1px solid #e2e8f0' }}>
+                        <td>{x.code}</td><td>{x.change}</td><td>{x.from ?? '—'}</td><td>{x.to ?? '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <div style={{ fontSize: 13, color: '#64748b' }}>{result.note || '两个版本之间行级没有变化'}</div>
+              )}
+              {Array.isArray(result.versions) && result.versions.length > 0 && (
+                <pre style={{ fontSize: 11, whiteSpace: 'pre-wrap', maxHeight: 180, overflow: 'auto', background: '#f8fafc', padding: 8, borderRadius: 6, marginTop: 8 }}>
+                  {JSON.stringify(result.versions, null, 2)}
+                </pre>
+              )}
+            </div>
+          )}
+          {!result && !error && <div style={{ fontSize: 13, color: '#64748b' }}>还没有结果</div>}
+        </div>
+      ),
+    },
+  };
+};
+
 export default {
   config: {},
   bootstrap(app: StrapiApp) {
@@ -188,7 +260,7 @@ export default {
     const cm: any = app.getPlugin('content-manager' as any) as any;
     const api = cm?.apis;
     if (api?.addDocumentAction) {
-      api.addDocumentAction([ValidateAction, PublishAction]);
+      api.addDocumentAction([ValidateAction, PublishAction, VersionsAction]);
     } else {
       console.warn('[inkform] content-manager 没有 addDocumentAction，配方编辑页不会有动作按钮');
     }
