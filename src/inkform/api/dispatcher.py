@@ -560,9 +560,16 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
                      "index": len(state.imports) - 1}
 
     if method == "GET" and path == "/api/imports":
-        return 200, {"data": [{"name": x["proposal"].name, "decision": x["decision"],
-                               "reason": x["reason"], "confirmed_by": x["confirmed_by"]}
-                              for x in (getattr(state, "imports", None) or [])]}
+        out = []
+        for i, x in enumerate(getattr(state, "imports", None) or []):
+            pr = x["proposal"]
+            out.append({"index": i, "name": pr.name, "code": getattr(pr, "code", ""),
+                        "fields": dict(getattr(pr, "fields", {}) or {}),
+                        "supplier": getattr(pr, "supplier", ""),
+                        "source_doc": getattr(pr, "source_doc", ""),
+                        "decision": x["decision"], "reason": x["reason"],
+                        "confirmed_by": x["confirmed_by"]})
+        return 200, {"data": out}
 
     if method == "POST" and path.startswith("/api/imports/") and path.endswith("/confirm"):
         who = body.get("who", "")
