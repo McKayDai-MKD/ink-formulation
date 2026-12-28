@@ -98,6 +98,18 @@ Strapi 后台（`cms/`）加了三样东西（都在 `cms/src/admin/` 与 `cms/s
 > 注意：这些端点 `auth: false` 是故意的（否则 Strapi 的 users-permissions 会在进控制器
 > 之前就 401），鉴权在控制器里自己用管理后台会话做。
 
+## 持久化（配方与审计不随重启丢）
+
+- `inkform serve --store data/store.json`（或环境变量 `INKFORM_STORE`）：
+  **启动时读回快照，之后每次 POST 成功就写一次**（临时文件 + fsync + 改名，不半写）。
+  写失败直接 500，不吞——审计线索丢了必须响。
+- 快照里存：配方记录（id/name/state/verdict/validation/versions/formula/bom/
+  signatures/history）+ 审计日志（who/action/detail/at）；重启后 `F-xxxx` 编号
+  也不复用。
+- Strapi 配方加了 `formula_id`：发布/校验时把内核记录号（`F-0003`）和判定写回
+  配方，运营台列表能看到「内核记录」一列；以后按编号在两套库里对得上。
+- 测试：`tests/test_persist.py`（6 条，全量 155 passed）。
+
 ## 下一步
 
 按 [ROADMAP.md](ROADMAP.md)：**P0~P3 全部交付**；剩的是外部输入（企标、真实 TDS、模型地址）。见 [ARCHITECTURE-DETAIL.md](ARCHITECTURE-DETAIL.md) 的「还差什么」。
