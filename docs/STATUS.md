@@ -59,7 +59,7 @@ AI 只是这一层：**读懂一句话需求、起草候选配方、解释为什
 
 ```bash
 git clone https://github.com/McKayDai-MKD/ink-formulation
-cd ink-formulation && pip install -e . pytest && python -m pytest tests -q    # 期望：141 passed
+cd ink-formulation && pip install -e . pytest && python -m pytest tests -q    # 期望：155 passed
 
 # 一条命令走完整链路（建→校验→阻断项→BOM→签名→发布→解释），全程不碰模型
 python -m inkform.cli demo                    # 期望：verdict=pass，state=published
