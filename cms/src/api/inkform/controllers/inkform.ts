@@ -169,6 +169,16 @@ export default {
     ctx.body = r.body;
   },
 
+  // B-02 版本历史 / 逐行对比（给配方编辑页的「版本」动作与运营台用）
+  async versions(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const fid = ctx.params && (ctx.params.fid || ctx.params.id);
+    if (!fid) return ctx.badRequest('missing formula id');
+    const r = await getInkform(`/api/formulas/${encodeURIComponent(fid)}/versions`);
+    ctx.status = r.status;
+    ctx.body = r.body;
+  },
+
   // 导入暂存：一份 datasheet -> 待确认区（绝不直连档案）
   async importStage(ctx: any) {
     if (!(await requireAdmin(ctx))) return;
