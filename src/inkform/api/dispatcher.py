@@ -709,13 +709,23 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
             "ms": round((_t.time() - _t0) * 1000, 1),
         })
         del runs[:-200]  # keep the log bounded (last 200 runs)
+        # E-04: computed properties follow the same field policy (cost is owner-only)
+        role = body.get("role") or getattr(state, "role", "owner")
+        props = res.properties
+        try:
+            from inkform.api.roles import redact_properties
+            if role != "owner":
+                props = redact_properties(props, role)
+        except Exception:  # noqa: BLE001
+            pass
         return 200, {
             "verdict": res.verdict,
             "coverage_pct": res.coverage_pct,
             "unverified": res.unverified,
             "findings": [f.__dict__ for f in res.findings],
             "snapshot": res.snapshot,
-            "properties": res.properties,
+            "properties": props,
+            "role": role,
         }
 
     if method == "POST" and path == "/api/publish":
