@@ -3,6 +3,7 @@
 > **现在是什么状态、下一步做什么** → [docs/STATUS.md](docs/STATUS.md)
 > **分档与模块（D×G）** → [docs/MODULES.md](docs/MODULES.md)
 > **路线图与逐模块诚实标注** → [docs/ROADMAP.md](docs/ROADMAP.md)
+> **决策记录（为什么这样定）** → [decisions/README.md](decisions/README.md)
 > **架构（四层五铁律）** → [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 > **架构细图（每层完成项/缺失项）** → [docs/ARCHITECTURE-DETAIL.md](docs/ARCHITECTURE-DETAIL.md)
 > **做不到什么** → [docs/LIMITS.md](docs/LIMITS.md)
