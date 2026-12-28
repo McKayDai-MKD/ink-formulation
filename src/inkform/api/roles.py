@@ -86,3 +86,30 @@ def redact_material(mat_dict: dict, role: str) -> dict:
     d = dict(mat_dict)
     d["tds"] = redact_tds(d.get("tds") or {}, role)
     return d
+
+
+# ---------------------------------------------------------------------------
+# E-04 (part 2): the same policy applies to computed properties
+# ---------------------------------------------------------------------------
+
+# Which computed properties each role may see (cost is like price: owner only).
+PROPERTY_POLICY = {
+    "owner": None,
+    "reviewer": {"solids_pct", "density", "voc_g_per_l", "voc_pct", "cannot_compute"},
+    "submitter": {"solids_pct", "density", "voc_g_per_l", "voc_pct", "cannot_compute"},
+    "viewer": {"solids_pct", "voc_pct", "cannot_compute"},
+}
+
+
+def redact_properties(props: dict, role: str) -> dict:
+    """Filter the `properties` dict by role; hidden keys are marked, not dropped."""
+    allow = PROPERTY_POLICY.get(role, PROPERTY_POLICY["viewer"])
+    if allow is None:
+        return dict(props or {})
+    out = {}
+    for k, v in (props or {}).items():
+        if k in allow:
+            out[k] = v
+        else:
+            out[k] = {"hidden": True, "role": role}
+    return out
