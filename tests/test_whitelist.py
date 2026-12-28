@@ -77,3 +77,22 @@ def test_poller_imports_each_file_once(tmp_path):
     assert p.once()["imported"] == 0
     p2 = Poller(inbox, interval=999, state_file=tmp_path / "seen.json")
     assert len(p2.seen) == 2 and p2.once()["imported"] == 0
+
+
+def test_poller_stages_into_the_live_state(tmp_path):
+    """A polled file must land in state.imports (what /api/imports shows)."""
+    from inkform.api.dispatcher import State
+    from inkform.modules.poller import run_once
+
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    (inbox / "c.txt").write_text("产品名称：树脂C\n固含：60%\nVOC：40%\n密度：1.02\n", encoding="utf-8")
+    st = State(maturity="D1")
+    out = run_once(str(inbox), {}, evidence_dir=str(tmp_path / "ev"), mutate=True, state=st)
+    assert out["imported"] == 1 and out["files"] == ["c.txt"]
+    assert len(st.imports) == 1
+    row = st.imports[0]
+    assert row["proposal"].name == "树脂C" and row["decision"] == "new"
+    # and the API sees it
+    code, got = dispatch(st, "GET", "/api/imports")
+    assert code == 200 and got["data"][0]["name"] == "树脂C"
