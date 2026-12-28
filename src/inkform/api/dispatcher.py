@@ -37,6 +37,7 @@ class State:
     profile: object = None                             # profiles.Profile, set by the caller
     async_source_url: str = ""                        # where to re-read the catalogue (Strapi)
     evidence_dir: str = ""                           # L-06: original datasheet archive (content-addressed)
+    whitelist: list = field(default_factory=list)       # L-10: trusted suppliers (name list)
     async_source_token: str = ""
     async_last: str = ""
 
@@ -97,21 +98,25 @@ class State:
         return self._formulas
 
 
-_REDACT = ("price",)          # E-04: fields non-owner roles cannot see
+_REDACT = ("price",)          # E-04: kept for backward compat (owner-only field)
 
 
 def m_code(state, proposal):
     return {}
 
 
-def _mat_json(m: Material, *, role: str = "owner") -> dict:
-    tds = {}
-    for k, v in m.tds.items():
-        if role != "owner" and k in _REDACT:
-            continue
-        tds[k] = {"value": v.value, "unit": v.unit, "source_page": v.source_page,
-                  "audited_by": v.audited_by, "audited_at": v.audited_at}
-    return {
+def _mat_json(m: Material, *, role: str = "owner", redact: bool = True) -> dict:
+    """Material JSON. `role` drives the E-04 field policy.
+
+    Backward compat: with the old behaviour, viewer/submitter lost `price`
+    entirely. Now every role gets the full shape but hidden fields are marked
+    {"hidden": true, "role": ...} (so a consumer can tell "not allowed" from
+    "no data"). `redact=False` returns everything (internal use).
+    """
+    tds = {k: {"value": v.value, "unit": v.unit, "source_page": v.source_page,
+               "audited_by": v.audited_by, "audited_at": v.audited_at}
+           for k, v in m.tds.items()}
+    out = {
         "code": m.code, "name": m.name, "supplier": m.supplier,
         "tags": list(m.tags), "aliases": list(m.aliases),
         "status": m.status,
@@ -120,6 +125,13 @@ def _mat_json(m: Material, *, role: str = "owner") -> dict:
         "evidence": m.evidence, "evidence_hash": m.evidence_hash,
         "history": list(getattr(m, "history", []) or []),
     }
+    if redact:
+        from inkform.api.roles import redact_material
+        # legacy behaviour: non-owner roles never see price (stripped), and the
+        # field policy marks the remaining out-of-policy fields as hidden.
+        if role != "owner":
+            out = redact_material(out, role)
+    return out
 
 
 def _rule_json(r: Rule) -> dict:
@@ -546,9 +558,38 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
                                       "modules": {m: v.module_enabled(m)
                                                   for m in v.modules}} for k, v in default_profiles().items()}}
 
+    if method == "GET" and path == "/api/roles/policy":
+        from inkform.api.roles import FIELD_POLICY
+        return 200, {"policy": {k: (sorted(v) if v is not None else "all")
+                                for k, v in FIELD_POLICY.items()}}
+
     if method == "GET" and path == "/api/roles/permissions":
         from inkform.api.roles import PERMISSIONS
         return 200, {"roles": PERMISSIONS, "current": getattr(state, "role", "viewer")}
+
+    # --- L-10 supplier whitelist ------------------------------------------------
+    if method == "GET" and path == "/api/whitelist":
+        return 200, {"data": list(getattr(state, "whitelist", None) or [])}
+
+    if method == "POST" and path == "/api/whitelist":
+        sup = (body.get("supplier") or "").strip()
+        if not sup:
+            return 400, {"error": "missing `supplier`"}
+        who = str(body.get("who") or "api")
+        wl = list(getattr(state, "whitelist", None) or [])
+        if sup not in wl:
+            wl.append(sup)
+            state.whitelist = wl
+            state.audit.record(who, "whitelist.add", sup)
+        return 200, {"ok": True, "data": wl}
+
+    if method == "DELETE" and path == "/api/whitelist":
+        sup = (body.get("supplier") or "").strip()
+        who = str(body.get("who") or "api")
+        wl = [x for x in (getattr(state, "whitelist", None) or []) if x != sup]
+        state.whitelist = wl
+        state.audit.record(who, "whitelist.remove", sup)
+        return 200, {"ok": True, "data": wl}
 
     # --- L-09 imports API (REST counterpart of the MCP tool) ------------------
     if method == "POST" and path == "/api/imports":
@@ -573,11 +614,16 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
             except Exception as e:  # noqa: BLE001 - archive failure must be visible
                 return 500, {"error": f"evidence archive failed: {type(e).__name__}: {e}"}
         st = decide(proposal, state.materials)
+        # L-10：白名单供应商的 new/revision 免复核（conflict 仍必须人工确认）
+        from inkform.model.importing import whitelist as _wl
+        _wl(getattr(state, "whitelist", None) or [], [st])
         if not hasattr(state, "imports") or state.imports is None:
             state.imports = []
         state.imports.append({"proposal": proposal, "decision": st.decision,
-                              "reason": st.reason, "confirmed_by": ""})
+                              "reason": st.reason, "confirmed_by": "",
+                              "whitelisted": st.status == "whitelisted"})
         return 200, {"staged": True, "decision": st.decision, "reason": st.reason,
+                     "whitelisted": st.status == "whitelisted",
                      "index": len(state.imports) - 1}
 
     if method == "GET" and path == "/api/imports":
@@ -589,7 +635,8 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
                         "supplier": getattr(pr, "supplier", ""),
                         "source_doc": getattr(pr, "source_doc", ""),
                         "decision": x["decision"], "reason": x["reason"],
-                        "confirmed_by": x["confirmed_by"]})
+                        "confirmed_by": x["confirmed_by"],
+                        "whitelisted": bool(x.get("whitelisted"))})
         return 200, {"data": out}
 
     if method == "POST" and path.startswith("/api/imports/") and path.endswith("/confirm"):
@@ -611,7 +658,16 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
             state.audit.record(who, f"material.field.{k}", f"{m.code}: {v}")
         return 200, {"ok": True, "code": m.code, "name": m.name}
 
+    if method == "GET" and path == "/api/runs":
+        return 200, {"data": list(getattr(state, "runs", None) or [])}
+
+    if method == "GET" and path == "/api/runs/last":
+        runs = getattr(state, "runs", None) or []
+        return 200, {"data": runs[-1] if runs else None}
+
     if method == "POST" and path == "/api/validate":
+        import time as _t
+        _t0 = _t.time()
         fdata = body.get("formula") or {}
         sols = fdata.get("solutions") or []
         formula = Formula(
@@ -635,6 +691,24 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
             coverage_threshold=body.get("coverage_threshold", 60.0),
             corrections=getattr(state, "corrections", None),
         )
+        # C-03 运行日志：每次计算留一条（谁/何时/输入指纹/判定/引擎版本）
+        import time as _t
+        runs = getattr(state, "runs", None)
+        if runs is None:
+            runs = []
+            state.runs = runs
+        runs.append({
+            "at": _t.strftime("%Y-%m-%dT%H:%M:%SZ", _t.gmtime()),
+            "who": str(body.get("who") or "api"),
+            "name": formula.name or "",
+            "verdict": res.verdict,
+            "coverage_pct": res.coverage_pct,
+            "input_hash": (res.snapshot or {}).get("input_hash", ""),
+            "rules_version": (res.snapshot or {}).get("rules_version", ""),
+            "engine_version": (res.snapshot or {}).get("engine_version", ""),
+            "ms": round((_t.time() - _t0) * 1000, 1),
+        })
+        del runs[:-200]  # keep the log bounded (last 200 runs)
         return 200, {
             "verdict": res.verdict,
             "coverage_pct": res.coverage_pct,
