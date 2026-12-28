@@ -34,7 +34,7 @@
 - **实验反馈**：接口在（`/api/experiments`、`/api/feedback`），但没有真实试产数据回流——系统**不会「越用越准」**。
 - **资料导入**：CSV/JSON/文本/**文本层 PDF** + 目录批量 + 人工确认有；**扫描件要 OCR 后端**（`INKFORM_OCR_ENDPOINT`，没配就明说）。
 - **AI 层**：**契约侧完成**（澄清/核对/溯源/纠偏/拒否抑制/版本化）；**真调模型没接**（`INKFORM_LLM_ENDPOINT` 不配 → 503）。
-- **REST / MCP**：60+ 路由 + 11 工具都在，**MCP 挂在真 HTTP 上（`POST /mcp`）**。
+- **REST / MCP**：48 条路由 + 11 工具都在，**MCP 挂在真 HTTP 上（`POST /mcp`）**。
 - **D×G 档位**：`Profile` 四档进代码 + `/api/profiles` + publish 按档位拦（G0 403）。
 
 ## 4. AI 的事，说清楚
