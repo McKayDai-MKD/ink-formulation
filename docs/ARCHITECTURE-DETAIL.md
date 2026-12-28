@@ -2,7 +2,8 @@
 
 > 这是 [ARCHITECTURE.md](ARCHITECTURE.md) 的**细图版**：每一层现在有什么、缺什么，对着需求清单 A~L / I 逐条标。
 > 口径同 `docs/ink-formulation-需求对照-2026-12-24.md`（同一套数据，别改一个忘另一个）。
-> **更新：2026-12-24 · 108 个测试 · CI 绿**
+> **更新：2026-12-28 · 155 个测试 · CI 绿**
+> 想要「蓝图 vs 现在」一张总图，看 [ARCHITECTURE-BLUEPRINT.md](ARCHITECTURE-BLUEPRINT.md)。
 
 ---
 
@@ -23,9 +24,9 @@ flowchart TB
       C["C 规格与约束<br/>C-01 ✓ C-02 ✓ C-04 ✓ ｜ C-03 完整快照 ⚠"]
       D["D 确定性计算<br/>D-01~05 ✓ · 算不了 → 未校验"]
       E["E 判定与门禁<br/>E-01 ✓ E-02 ✓ E-03 ✓ E-05 ✓ ｜ E-04 字段级 ⚠"]
-      F["F AI 协同（契约侧）<br/>F-02/03/04/05/06/07/09 ✓ ｜ F-01 ⚠ F-08 ✗"]
+      F["F AI 协同（契约侧）<br/>F-03/04/05/06/07/08/09 ✓ ｜ F-01 ⚠ F-02 ⚠"]
       G["G 实验与反馈<br/>G-01~05 ✓ · 无真实数据回流"]
-      H["H 对外 · 可编程<br/>REST 60+ 路由 · MCP 11 工具 · HTTP POST /mcp"]
+      H["H 对外 · 可编程<br/>REST 48 路由 · MCP 11 工具 · HTTP POST /mcp"]
     end
 
     AI -->|"提案（只提建议）"| F
@@ -85,7 +86,7 @@ flowchart TB
 | 编号 | 需求 | 状态 | 说明 |
 |---|---|---|---|
 | A-01 | 料号档案 | ⚠️ | 模型 + 料号 + 别名 + TDS + 标签 + status；**缺**版本历史 |
-| A-02 | TDS 落档（数值/单位/来源/录入人/时间） | ⚠️ | value/unit/source_page/tds_version；**缺**录入人/时间 |
+| A-02 | TDS 落档（数值/单位/来源/录入人/时间） | ✅ | value/unit/source_page/tds_version + **audited_by/audited_at**（导入确认时写）；**陈旧条目回填**没做 |
 | A-03 | 别名归一化 | ✅ | 全半角/空格/括号/破折号折叠 |
 | A-04 | 原料状态（新增/停用/替代/禁用） | ✅ | `Lifecycle`：retire / replace(replaced_by) / reinstate，必须 who |
 | A-05 | 字典（基材/印刷/标签/工序） | ✅ | `Dictionary` + 别名；未知标签 → warning |
@@ -94,7 +95,7 @@ flowchart TB
 | 编号 | 需求 | 状态 | 说明 |
 |---|---|---|---|
 | B-01 | 配方结构化 + 归一 100% + 多层级 | ✅ | stage / range / normalized / premixes.expand |
-| B-02 | 配方版本与对比 | ⚠️ | versions（n+verdict）；**缺**逐行 diff |
+| B-02 | 配方版本与对比 | ✅ | `compare_versions`（逐行 added/removed/changed）+ `GET /api/formulas/<id>/versions`；**界面没露出**（管理端只显示编号） |
 | B-03 | 两套视图（研发/生产） | ✅ | `to_production(solution, batch_kg, loss_pct)` |
 | B-04 | 配方↔BOM 映射 | ✅ | `bom_from_solution` + `diff`；缺 BOM 进阻断项 |
 | B-05 | 状态机 | ✅ | draft→designing→validating→reviewing→published→frozen→retired |
@@ -136,7 +137,7 @@ flowchart TB
 | F-05 | AI 溯源 | ✅ | provenance（model/prompt_version/snippets） |
 | F-06 | 纠偏（改名→料号） | ✅ | 接进 validate / import / 候选核对 |
 | F-07 | 反馈纠偏 | ✅ | `/api/feedback` apply=true |
-| F-08 | 负面偏好学习 | ❌ | 未做 |
+| F-08 | 负面偏好学习 | ✅ | `RejectionLog` + `suggestions` 抑制（多次被否决的候选会被压掉）；阈值 2 |
 | F-09 | 建议版本化 | ✅ | `SuggestionLog` |
 
 ### G 实验与反馈层
@@ -151,7 +152,7 @@ flowchart TB
 ### H / I / L
 | 编号 | 需求 | 状态 | 说明 |
 |---|---|---|---|
-| H-01 | REST API | ✅ | 60+ 路由 |
+| H-01 | REST API | ✅ | 48 条路由 |
 | H-02 | 校验 API | ✅ | `/api/validate`、`/api/formulas/<id>/validate` |
 | H-03 | AI 调用 API | ✅ | `/api/ai/clarify|candidates|correct` |
 | H-04 | MCP Server | ✅ | 11 工具 + HTTP `POST /mcp` |
@@ -173,10 +174,22 @@ flowchart TB
 
 ---
 
-## 4. 还差的（按能否靠代码解决分）
+## 4. 2026-12-28 补上的（之前的「还差」里这几条已消）
+
+- **B-02 版本 diff**：`compare_versions` 已在一周前落地，接口 `GET /api/formulas/<id>/versions` 可查（界面未露）
+- **A-02 录入人/时间**：`TdsValue.audited_by / audited_at` 在导入确认时写入
+- **F-08 负面偏好**：`RejectionLog` + 候选抑制（阈值 2 次否决即压掉）
+- **Strapi 管理端**：运营台页 + 配方编辑页两个动作 + 带管理后台会话校验的转发端点
+- **持久化**：`store.json` 快照（`serve --store`），重启不丢；`formula_id` 回写把两边对上
+- **`serve --governance`**：G0 一律 403、G1 可发布（之前 CLI 没暴露）
+- **`/api/config`、`/api/settings/async`**：内核自报档位/数据量/数据源
+- **承印物提示去重**：同一条 GB 限值不再吐 19 条一样的「needs substrate」
+- 测试：**149 → 155**（+6 个持久化测试）
+
+## 5. 还差的（按能否靠代码解决分）
 
 **能靠代码补的（小）**
-- F-08 负面偏好学习；字段级保密（E-04/I-04）；B-02 版本 diff；C-03 完整快照（算法/运行日志）；A-01/A-02 版本历史与录入人/时间；L-04 工作台 GUI；L-06 原件留档；L-08 定时拉取
+- 字段级保密（E-04/I-04）；C-03 完整快照（算法/运行日志）；A-01 料号版本历史；L-04 工作台 GUI；L-06 原件留档；L-08 定时拉取；**管理端还是简化页**（料号下拉写死，没从档案动态读）
 
 **必须外部依赖（不是代码问题）**
 - **企标 / 合同条款来源** —— 没有来源的规则按设计不投票（现在只有 GB 38507）
