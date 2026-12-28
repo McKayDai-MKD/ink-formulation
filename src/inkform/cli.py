@@ -188,6 +188,8 @@ def main(argv=None) -> int:
     impd.add_argument("directory")
     impd.add_argument("--confirm", metavar="WHO", default="")
     impd.add_argument("--catalogue", default="")
+    impd.add_argument("--evidence-dir", default="",
+                      help="L-06: archive the source files here (content-addressed by sha256)")
 
     imp = sub.add_parser("import", help="stage datasheets (json/csv) and classify")
     imp.add_argument("path", help="datasheets json or csv")
@@ -241,8 +243,10 @@ def main(argv=None) -> int:
 
     if args.cmd == "import-dir":
         from inkform.modules.import_flow import import_directory
-        print(json.dumps(import_directory(args.directory, who=args.confirm,
-                                          catalogue_path=args.catalogue), ensure_ascii=False, indent=2))
+        print(json.dumps(import_directory(
+            args.directory, who=args.confirm, catalogue_path=args.catalogue,
+            evidence_dir=args.evidence_dir or os.environ.get("INKFORM_EVIDENCE_DIR", "")),
+            ensure_ascii=False, indent=2))
         return 0
 
     if args.cmd == "demo":
