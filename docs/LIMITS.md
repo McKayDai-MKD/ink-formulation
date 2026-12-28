@@ -57,7 +57,7 @@
 
 ```bash
 # ① 核心包测试全绿（不需要模型、不需要服务器）
-python -m pytest tests -q                      # 期望：141 passed
+python -m pytest tests -q                      # 期望：155 passed
 
 # ② 确定性计算能跑，且算不了的会说「算不了」
 python -m inkform.cli validate fixtures/validate-d1.json --maturity D1 \
