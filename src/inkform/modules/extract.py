@@ -49,13 +49,16 @@ class Extraction:
     fields: dict = field(default_factory=dict)     # k -> ExtractedField
     warnings: list = field(default_factory=list)
 
-    def to_proposal(self, *, source_doc: str = "", source_page: str = "") -> ImportProposal:
+    def to_proposal(self, *, source_doc: str = "", source_page: str = "",
+                    evidence: str = "", evidence_hash: str = "") -> ImportProposal:
         return ImportProposal(
             name=self.name,
             fields={k: v.value for k, v in self.fields.items()},
             supplier=self.supplier,
             source_doc=source_doc,
             source_page=source_page,
+            evidence=evidence,
+            evidence_hash=evidence_hash,
         )
 
 
