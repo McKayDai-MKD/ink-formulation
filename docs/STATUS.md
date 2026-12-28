@@ -85,10 +85,11 @@ python -m inkform.cli mcp-serve --port 8799 --research data/materials-researched
 
 ## 管理端（Strapi）怎么用
 
-> 运营台页（`/admin/plugins/inkform`）现在多了两块：**料号下拉从 `/api/inkform/materials` 动态读**
+> 运营台页（`/admin/plugins/inkform`）现在多了三块：**料号下拉从 `/api/inkform/materials` 动态读**
 > （不再写死 9 个料号）；**导入确认工作台**（L-04）：填 datasheet → 暂存到待确认区 →
 > 点「确认入档」才写进料号档案（确认人 = 管理后台会话的账号）。导入暂存（`state.imports`）
-> 也进了 `store.json` 快照，重启不丢。
+> 也进了 `store.json` 快照，重启不丢；**版本**（B-02）：配方编辑页多了「看版本历史」动作，
+> 运营台记录列表显示 `v×N` 与「N 行变动」。
 
 
 内核 `inkform serve` 现在带两个新端点：`GET /api/config`（当前档位与数据量）；
