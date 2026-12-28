@@ -68,3 +68,25 @@ def test_import_with_evidence_path_archives_it(tmp_path):
     # unknown hash -> 404 (原件未留档), not a crash
     code, miss = dispatch(st, "GET", "/api/evidence/" + "f" * 64)
     assert code == 404
+
+
+def test_import_directory_archives_every_source_file(tmp_path):
+    """L-06: a folder batch also keeps its originals (txt + csv)."""
+    from inkform.modules.evidence import EvidenceArchive
+    from inkform.modules.import_flow import import_directory
+
+    src = tmp_path / "datasheets"
+    src.mkdir()
+    (src / "a.txt").write_text("产品名称：树脂A\n固含：60%\nVOC：40%\n密度：1.02\n", encoding="utf-8")
+    (src / "b.csv").write_text(
+        "code,name,supplier,solids,density,voc,price,source_doc,source_page\n"
+        "B1,树脂B,厂,0.5,1.1,0.5,20,x.pdf,p1\n", encoding="utf-8")
+    ev = tmp_path / "ev"
+    out = import_directory(str(src), evidence_dir=str(ev))
+    assert len(out["staged"]) == 2
+    arch = EvidenceArchive(ev)
+    assert arch.size() == 2  # both source files archived, content-addressed
+    for name in ("a.txt", "b.csv"):
+        data = (src / name).read_bytes()
+        got = arch.get(sha256_bytes(data))
+        assert got is not None and got["tampered"] is False and got["file_name"] == name
