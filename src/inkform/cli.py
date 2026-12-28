@@ -235,9 +235,10 @@ def main(argv=None) -> int:
         if (args.inbox or "").strip():
             from inkform.modules.poller import Poller
             poller = Poller(args.inbox, interval=args.poll_interval,
-                            evidence_dir=(args.evidence_dir or "").strip())
+                            evidence_dir=(args.evidence_dir or "").strip(), state=st)
+            print(f"inkform poller: watching {args.inbox} every {args.poll_interval}s "
+                  f"(seen={len(poller.seen)})", flush=True)
             poller.start()
-            print(f"inkform poller: watching {args.inbox} every {args.poll_interval}s")
         # 注意：store 的读取放在 serve_http 里（在 research/specs 之后），
         # 这样快照里的 materials 才会盖过文件加载的那份（导入确认过的新料不丢）。
         print(f"inkform REST: http://{args.host}:{args.port}  (materials={len(st.materials)} "
