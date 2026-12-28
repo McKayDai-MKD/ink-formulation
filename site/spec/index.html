@@ -9,16 +9,26 @@
 <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <a class="brand" href="/">inkformulation</a>
-  <nav><a href="/docs/">文档</a><a href="/api/">API</a><a href="/import/">导入</a><a href="/guides/">指南</a><a href="/spec/">规格</a><a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a></nav>
-</div></header>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><i></i>inkformulation</a>
+    <nav>
+      <a class="nav-home" href="/docs/">文档</a>
+      <a href="/api/">API</a>
+      <a href="/import/">导入</a>
+      <a href="/guides/">指南</a>
+      <a href="/spec/">规格</a>
+      <a href="#limits">做不到</a>
+      <a class="nav-cta" href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a>
+    </nav>
+  </div>
+</header>
 <main class="wrap">
   <section class="hero"><p class="kicker">规格 · 可验收</p><h1>规格（当前实现）</h1>
   <p class="lead">这一页是仓库当前实现的接口清单：REST 路由、MCP 工具、数据模型字段、规则种类。改代码必须同步改这里。</p></section>
 
   <section><h2>REST 路由（按前缀）</h2>
-  <table><thead><tr><th>前缀</th><th>做什么</th></tr></thead><tbody>
+  <div class="table-wrap"><table><thead><tr><th>前缀</th><th>做什么</th></tr></thead><tbody>
   <tr><td><code>/api/materials</code></td><td>料号列表 / 详情 / 新增；停用、替代、恢复（需要人名）</td></tr>
   <tr><td><code>/api/imports</code></td><td>资料暂存、列表、<code>&lt;idx&gt;/confirm</code>（需要人名）</td></tr>
   <tr><td><code>/api/validate</code></td><td>校验一条配方（四件套：verdict / coverage / unverified / snapshot）</td></tr>
@@ -28,7 +38,7 @@
   <tr><td><code>/api/ai/*</code></td><td>clarify / candidates / correct / reject（F 层契约侧，可 <code>use_llm</code> 接模型）</td></tr>
   <tr><td><code>/api/lineage</code> <code>/api/webhooks</code> <code>/api/benchmark</code></td><td>批次谱系、事件回调、性能基准</td></tr>
   <tr><td><code>/api/profiles</code> <code>/api/audit</code> <code>/api/roles/permissions</code></td><td>D×G 档位、审计（含 <code>/api/audit/&lt;subject&gt;</code> 过滤）、权限表</td></tr>
-  </tbody></table></section>
+  </tbody></table></div></section>
 
   <section><h2>MCP 工具（11 个）</h2>
   <p class="note">读：<code>list_materials</code> <code>get_material</code> <code>search_rules</code> <code>list_recipes</code> <code>get_audit_trail</code> <code>validate_formula</code><br>
