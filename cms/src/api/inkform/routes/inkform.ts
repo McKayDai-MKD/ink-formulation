@@ -27,5 +27,23 @@ export default {
       handler: 'inkform.materials',
       config: { policies: [], middlewares: [], auth: false },
     },
+    {
+      method: 'GET',
+      path: '/inkform/imports',
+      handler: 'inkform.imports',
+      config: { policies: [], middlewares: [], auth: false },
+    },
+    {
+      method: 'POST',
+      path: '/inkform/imports/stage',
+      handler: 'inkform.importStage',
+      config: { policies: [], middlewares: [], auth: false },
+    },
+    {
+      method: 'POST',
+      path: '/inkform/imports/confirm',
+      handler: 'inkform.importConfirm',
+      config: { policies: [], middlewares: [], auth: false },
+    },
   ],
 };
