@@ -47,3 +47,18 @@ def test_policy_is_exposed_by_api():
     code, out = dispatch(st, "GET", "/api/roles/policy")
     assert code == 200 and out["policy"]["owner"] == "all"
     assert "solids" in out["policy"]["viewer"]
+
+
+def test_validate_properties_follow_the_role_policy():
+    st = _st()
+    body = {"formula": {"name": "f", "solutions": [
+        {"title": "s", "lines": [{"material_code": "M1", "parts": 100}]}]}}
+    st.role = "viewer"
+    code, out = dispatch(st, "POST", "/api/validate", body)
+    props = out["properties"]
+    assert props["solids_pct"] == 100.0
+    assert props["cost_per_kg"] == {"hidden": True, "role": "viewer"}
+
+    st.role = "owner"
+    code, out2 = dispatch(st, "POST", "/api/validate", body)
+    assert "cost_per_kg" in out2["properties"]
