@@ -120,7 +120,13 @@ Strapi 后台（`cms/`）加了三样东西（都在 `cms/src/admin/` 与 `cms/s
   也不复用。
 - Strapi 配方加了 `formula_id`：发布/校验时把内核记录号（`F-0003`）和判定写回
   配方，运营台列表能看到「内核记录」一列；以后按编号在两套库里对得上。
-- 测试：`tests/test_persist.py`（6 条，全量 155 passed）。
+- 测试：`tests/test_persist.py`（7 条，全量 165 passed）。
+
+## 导入确认工作台 / 版本 / 原件留档（2026-12-28 新增）
+
+- 运营台新增「导入确认工作台」卡片：datasheet → 暂存 → 待确认区 → 人工确认入档（L-04）。
+- 配方编辑页「看版本历史」动作 + 运营台版本列（B-02）。
+- 原件留档（L-06）：`serve --evidence-dir data/evidence`；`GET /api/evidence/<sha256>` 查原件/篡改。
 
 ## 下一步
 
