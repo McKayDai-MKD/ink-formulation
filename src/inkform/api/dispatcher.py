@@ -36,6 +36,7 @@ class State:
     _formulas: object = None                           # FormulaStore, set lazily
     profile: object = None                             # profiles.Profile, set by the caller
     async_source_url: str = ""                        # where to re-read the catalogue (Strapi)
+    evidence_dir: str = ""                           # L-06: original datasheet archive (content-addressed)
     async_source_token: str = ""
     async_last: str = ""
 
@@ -201,6 +202,19 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
 
     if method == "GET" and path == "/api/audit":
         return 200, {"data": [e.__dict__ for e in state.audit.events()]}
+
+    if method == "GET" and path.startswith("/api/evidence/"):
+        digest = path.split("/api/evidence/", 1)[1].strip("/")
+        from inkform.modules.evidence import EvidenceArchive
+        archive_dir = getattr(state, "evidence_dir", "") or ""
+        if not archive_dir:
+            return 503, {"error": "evidence archive not configured (--evidence-dir)"}
+        if not digest or any(c not in "0123456789abcdef" for c in digest.lower()):
+            return 400, {"error": "sha256 expected"}
+        info = EvidenceArchive(archive_dir).get(digest)
+        if info is None:
+            return 404, {"error": "原件未留档", "sha256": digest}
+        return 200, info
 
     # --- formulas: the gate lives on THIS path ----------------------------
     if method == "POST" and path == "/api/formulas":
@@ -546,11 +560,18 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
                                   source_doc=p.get("source_doc", ""),
                                   source_page=p.get("source_page", ""))
         if p.get("evidence_path"):
-            import hashlib as _hl
-            with open(p["evidence_path"], "rb") as fh:
-                raw = fh.read()
-            proposal.evidence = os.path.basename(p["evidence_path"])
-            proposal.evidence_hash = _hl.sha256(raw).hexdigest()
+            # L-06 原件留档：存进 evidence 目录（内容寻址），不只是记文件名
+            try:
+                from inkform.modules.evidence import EvidenceArchive, sha256_bytes
+                raw = open(p["evidence_path"], "rb").read()
+                digest = sha256_bytes(raw)
+                archive_dir = getattr(state, "evidence_dir", "") or ""
+                if archive_dir:
+                    EvidenceArchive(archive_dir).put(raw, file_name=os.path.basename(p["evidence_path"]))
+                proposal.evidence = os.path.basename(p["evidence_path"])
+                proposal.evidence_hash = digest
+            except Exception as e:  # noqa: BLE001 - archive failure must be visible
+                return 500, {"error": f"evidence archive failed: {type(e).__name__}: {e}"}
         st = decide(proposal, state.materials)
         if not hasattr(state, "imports") or state.imports is None:
             state.imports = []
