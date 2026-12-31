@@ -39,6 +39,9 @@ def test_confirm_update_appends_material_history_with_who():
     assert s.decision == "conflict"
     m = confirm(s, who="bob", catalog=cat)
     assert m.tds["solids"].value == 0.9 and m.tds["solids"].audited_by == "bob"
-    assert m.history and m.history[-1]["field"] == "solids"
-    assert m.history[-1]["from"] == 0.5 and m.history[-1]["to"] == 0.9
-    assert m.history[-1]["by"] == "bob" and m.history[-1]["source"] == "tds-v2.pdf"
+    # 版本 bump 也会追加一条 kind="tds_version"（field="*"）；字段改动找 solids 那条
+    fields = [h for h in m.history if h.get("field") == "solids"]
+    assert fields, f"没找到 solids 字段改动: {m.history}"
+    assert fields[-1]["from"] == 0.5 and fields[-1]["to"] == 0.9
+    assert fields[-1]["by"] == "bob" and fields[-1]["source"] == "tds-v2.pdf"
+    assert m.history[-1].get("kind") == "tds_version" and m.tds_version != ""
