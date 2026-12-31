@@ -32,9 +32,13 @@ function Line({ label, value, mono }: { label: string; value: any; mono?: boolea
 
 function adminToken(): string {
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('jwtToken') : '';
-    if (!raw) return '';
-    try { return JSON.parse(raw); } catch { return raw; }
+    // Strapi 5: token 在 cookie `jwtToken` 里（不再是 localStorage）；老版在 localStorage
+    const ls = typeof localStorage !== 'undefined' ? localStorage.getItem('jwtToken') : '';
+    if (ls) { try { return JSON.parse(ls); } catch { return ls; } }
+    const cookie = (typeof document !== 'undefined' ? document.cookie : '') || '';
+    const m = cookie.match(/(?:^|;)\s*jwtToken=([^;]+)/);
+    if (m) return decodeURIComponent(m[1]);
+    return '';
   } catch { return ''; }
 }
 
