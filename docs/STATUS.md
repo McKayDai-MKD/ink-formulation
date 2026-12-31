@@ -29,9 +29,9 @@
   - `engine/blockers.py`：阻断项清单 + 规则体检；`engine/explain.py`：可解释 + `replay()`；`engine/trial.py`：规则试算 + 条件表达式
   - `gate/`：**只有 `pass` 能进正式历史**（其余 422 + reason + blockers）；**G0 档位一律 403**；状态机；只增不改的审计日志
   - `model/bom.py` + `formula.to_production`：配方↔BOM 映射、研发/生产两视图（含损耗）
-  - `api/dispatcher.py`：**REST 48 条路由**；`api/formulas.py`：带门禁的配方存储（版本 diff、blockers、explain、sign）
+  - `api/dispatcher.py`：**REST 55+ 条路由**；`api/formulas.py`：带门禁的配方存储（版本 diff、blockers、explain、sign）；`api/lifecycle.py`：freeze / withdraw / revise / rollback；`modules/rule_import.py`：企标规则录入口（`POST /api/rules/import`，无 source 整批拒）
   - `mcp/server.py` + `mcp/http.py`：**11 个 MCP 工具**走同一 dispatcher；读写分离、写要授权、调用进审计（`mcp:<caller>`）；`POST /mcp`
-  - `modules/ai.py`：AI 契约层（澄清 / 候选核对 / 溯源 / 纠偏 / 拒否抑制 / 版本化）；`modules/llm.py`：**模型地址接缝**（`INKFORM_LLM_ENDPOINT`，不配 → 503 不假装）
+  - `modules/ai.py`：AI 契约层（澄清 / 候选核对 / 溯源 / 纠偏 / 拒否抑制 / 版本化）；`modules/llm.py`：**模型地址接缝**（`INKFORM_LLM_ENDPOINT`；已实测接 DeepSeek `deepseek-chat`，不配 → 503 不假装）
   - `modules/extract.py`：文本抽取；**文本层 PDF 自己能抽**；OCR 接缝（`INKFORM_OCR_ENDPOINT`，没配就明说）
   - `modules/import_flow.py`：导入暂存 → 人工确认（**必须人名**）→ 入档；`import_directory` 目录批量
   - `profiles/profile.py`：**D×G 档位进代码**（trial / single-factory / regulated / open）+ `/api/profiles`；publish 按档位拦
@@ -42,7 +42,8 @@
 
 ## 现在缺什么（按能否靠代码解决分）
 
-**能靠代码补的**（能力已有、还是弱）：A-01 料号版本历史、C-03 算法/运行日志、L-04 无 GUI、L-08 无定时、L-10 白名单、I-01 模型版本
+**能靠代码补的**（能力已有、还是弱）：C-03 算法/运行日志、L-04 无 GUI、L-08 无定时、L-10 白名单、I-01 模型版本
+（A-01 料号版本历史已补：TDS 改版写 history + tds_version，判定快照记当时依据的 TDS 版本 —— 见 `engine/validate.py` 的 `inputs.tds_versions`）
 
 **必须外部给的（不是代码）**：
 - ❌ **企标 / 合同条款的来源** —— 现在只有国标 GB 38507 有来源；其余规则**按设计不投票**（填 `data/enterprise-standard-example.json` 那个形状往里加）
