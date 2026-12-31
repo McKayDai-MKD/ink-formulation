@@ -35,25 +35,11 @@
 
   <section>
     <h2>分层图</h2>
-    <pre class="diagram">                 ┌────────────────── 反馈层（改档案）──────────────────┐
-                 │  通过 → 上产线 / 打样 → 结果（成功 / 失败 / 微调）     │
-                 │  → 改「料号 / 规则」→ 带版本、可审计地写回去            │
-                 └────────────────────────────────────────────────────┘
-                                    ↑
-┌────────────────────┐   ┌────────────────────────┐   ┌──────────────────────┐
-│ 数据层（D 轴）       │   │ 计算层（确定性）          │   │ 判定层（G 轴）         │
-│ 料号档案 · TDS       │──▶│ 固含 / 密度 / VOC / 成本 │──▶│ gate：状态机 · 门禁    │
-│ 标签 · 规格 / 规则   │   │ 覆盖率 · 未校验项 · 求解器 │   │ 审计（只增不改）       │
-└────────────────────┘   └────────────────────────┘   └──────────────────────┘
-        ↑                           ↑                           │
-        │ 核对（料号是否存在）        │                           │ 输出
-        │                           │                           ▼
-┌───────┴────────────┐              │                ┌────────────────────────┐
-│ AI 层（可拔掉）      │──────────────┘                │ Result：判定 + 依据 +   │
-│ 只提建议，不判定     │                               │ 快照（能回放到输入/规则/ │
-│ 不判错、不算数值     │                               │ 算法版本）               │
-└────────────────────┘                               └────────────────────────┘</pre>
-    <p class="note">五条铁律全文见仓库 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a>。</p>
+    <figure class="fig">
+  <img src="/assets/diagram-architecture.png" alt="四层架构图：数据层、计算层、判定层、反馈层与 AI 层" width="1120" loading="lazy">
+    <p class="figcap">四层架构 · 五条铁律见 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a></p>
+</figure>
+
   </section>
 
   <section>
@@ -117,74 +103,28 @@
 
   <section>
     <h2>数据怎么流（一次校验）</h2>
-<pre class="code">POST /api/formulas  { formula: { solutions: [ { lines: [ {material_code, parts} ] } ] } }
-        │
-        ├─ ① 料号是否存在 → 对不上：未建档、不参与计算
-        ├─ ② 确定性计算：固含 / 密度 / VOC（g/L + 质量%）/ 成本
-        ├─ ③ 六类规则 + GB 38507 禁用溶剂 → 判定
-        ├─ ④ 覆盖率 + 未校验清单（粘度 / 附着力…算不了的：明说算不了）
-        └─ ⑤ 产出：verdict (pass | warn | reject | advisory) + 阻断项 + 快照
-
-只有 pass 能过 POST /api/formulas/{id}/publish（否则 422 + reason + blockers）
-状态机：draft → designing → validating → reviewing → published → frozen → retired
-每个动作进审计（只增不改）：formula.create / validate / publish / freeze / withdraw …</pre>
+<figure class="fig">
+  <img src="/assets/diagram-flow.png" alt="数据流图：一次校验从 POST /api/formulas 到 verdict 与快照" width="1120" loading="lazy">
+  <p class="figcap">一次校验：料号核对 → 确定性计算 → 六类规则 + GB 38507 → 覆盖率 → verdict + 快照（右：门禁与状态机）</p>
+</figure>
   </section>
 
   <section>
     <h2>部署架构</h2>
-    <pre class="diagram">┌─────────────────────────────────────────────────────────────┐
-│                     浏览器（管理端）                            │
-│         Strapi Admin：inkform 运营台 / 配方编辑页 / 导入工作台   │
-└───────────────────────────┬─────────────────────────────────┘
-                            │ HTTPS + 管理后台会话（角色只来自会话）
-┌───────────────────────────▼─────────────────────────────────┐
-│                  ink-strapi（Strapi 5）                        │
-│   只做界面 + 转发：校验 / 发布 / 导入 / 白名单 一律转发给内核       │
-│   不判定、不下结论                                              │
-└───────────────────────────┬─────────────────────────────────┘
-                            │ HTTP  X-Inkform-Role（角色头）
-┌───────────────────────────▼─────────────────────────────────┐
-│              inkform-rest（Python，零依赖标准库）               │
-│   dispatcher 48+ 路由 · 计算 · 规则 · 门禁 · 状态机 · 审计         │
-│   store.json（重启不丢）· evidence/（sha256 原件）· inbox/（轮询）  │
-│   MCP：独立进程 mcp-serve，POST /mcp（11 工具，写要授权）           │
-└───────────────────────────┬─────────────────────────────────┘
-                            │ 可选接缝（不配就 503，不假装）
-                    ┌───────┴────────┐
-                    ▼                ▼
-              LLM 端点          OCR 端点
-        （DeepSeek 等）      （扫描件才需要）
-        只提建议 / 给解释        只在扫描件导入时</pre>
+    <figure class="fig">
+  <img src="/assets/diagram-deploy.png" alt="部署架构图：浏览器 → Strapi → inkform-rest → 可选 LLM/OCR 接缝" width="1120" loading="lazy">
+  <p class="figcap">部署架构：Strapi 只做界面 + 转发，判定永远在 inkform-rest；LLM / OCR 是可拔掉的接缝</p>
+</figure>
     <p class="note">一个 4 核 8G 的小机器足够；内核是纯 Python 零第三方依赖，SQLite/文件存储。</p>
   </section>
 
   <section>
     <h2>用例图</h2>
     <p class="lead">谁在用这个系统、能做哪些事、每一步守的是什么规矩。正向（提交 → 校验 → 发布）与逆向（改版 / 撤回 / 冻结 / 回滚）都在里面。</p>
-    <pre class="diagram">┌────────────────────── 系统边界（inkformulation）──────────────────────┐
-│                                                                        │
-│   ┌── 料号与规则 ──────────────┐   ┌── 配方 ───────────────────────┐     │
-│   │ 导入厂家资料（暂存→确认）    │   │ 建配方（料号必在档案）          │     │
-│   │ 维护料号档案（停用/替代/恢复）│   │ 校验（确定性计算 + 六类规则）    │     │
-│   │ 录入规则（企标/合同，带来源）  │   │ 看阻断项 / 可解释性            │     │
-│   │                           │   │ 审批签名（具名，角色来自会话）    │     │
-│   └───────────────────────────┘   └──────────────┬────────────────┘     │
-│                                                    │                    │
-│   ┌── 判定与发布（门禁）──────────┐   ┌── 逆向与异常 ───────────────┐     │
-│   │ 发布（只有 pass 能进正式历史）  │   │ 改版（published→新草稿）      │     │
-│   │ 冻结（上产线锁定）             │   │ 撤回（→retired，要理由）      │     │
-│   │ 查审计 / 证据（只增不改，可回放）│   │ 回滚（回历史版本开新草稿）      │     │
-│   └───────────────────────────┘   │ 试产反馈（→改料号/改规则）      │     │
-│                                    └──────────────────────────┘     │
-│   ┌── AI 与对外编程 ─────────────┐                                     │
-│   │ 一句话需求 → 候选（AI 只提建议） │                                     │
-│   │ 纠偏（改名→料号，记住下次生效）   │                                     │
-│   │ 外部程序调用（REST / MCP，进审计）│                                     │
-│   └───────────────────────────┘                                     │
-└────────────────────────────────────────────────────────────────────────┘
-   ▲                  ▲                    ▲                    ▲
-配方工程师        评审人 / owner          系统（软件）        外部程序 / LLM 客户端
-（submitter）   （reviewer / owner）   （校验·门禁·审计）      （API / MCP）</pre>
+    <figure class="fig">
+  <img src="/assets/diagram-usecase.png" alt="用例图：配方工程师、评审人、系统、外部程序与系统边界内的用例" width="1120" loading="lazy">
+    <p class="figcap">用例图：实线椭圆 = 用例 · 虚线圆角框 = 系统边界 · 人形 = 参与者</p>
+</figure>
 
     <h3>角色 × 用例（权限矩阵）</h3>
     <div class="table-wrap"><table>
