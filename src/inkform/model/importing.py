@@ -160,7 +160,15 @@ def confirm(staging: ImportStaging, *, who: str, catalog: list[Material]) -> Mat
             })
         existing.evidence = staging.proposal.evidence or existing.evidence
         existing.evidence_hash = staging.proposal.evidence_hash or existing.evidence_hash
-    existing.tds_version = (existing.tds_version or "imported") + "+" + (staging.proposal.source_doc or "import")
+    # A-01 / E6: 每次确认改版都 bump tds_version（可追溯「这条判定依据哪版 TDS」）
+    prev_ver = existing.tds_version or "imported"
+    existing.tds_version = prev_ver + "+" + (staging.proposal.source_doc or "import")
+    if not hasattr(existing, "history") or existing.history is None:
+        existing.history = []
+    existing.history.append({
+        "field": "*", "from": prev_ver, "to": existing.tds_version, "by": who,
+        "at": _now(), "source": staging.proposal.source_doc or "", "kind": "tds_version",
+    })
     staging.status = "confirmed"
     staging.confirmed_by = who
     return existing
