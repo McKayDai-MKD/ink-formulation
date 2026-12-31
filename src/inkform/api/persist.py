@@ -96,8 +96,15 @@ def dump_store(state) -> dict:
             "status": getattr(m, "status", "active"),
             "replaced_by": getattr(m, "replaced_by", ""),
         })
+    # ruleset (P1 规则录入口): 没有它重启后 /api/rules 归零、录的规则全丢
+    rs = getattr(state, "ruleset", None)
+    ruleset = {
+        "version": getattr(rs, "version", "") if rs is not None else "",
+        "rules": [asdict(r) for r in (getattr(rs, "rules", None) or [])],
+    }
     return {"seq": store._seq, "formulas": recs, "audit": audit,
             "imports": imports, "materials": materials,
+            "ruleset": ruleset,
             "whitelist": list(getattr(state, "whitelist", None) or []),
             "runs": list(getattr(state, "runs", None) or [])[-200:],
             "saved_at": _now()}
@@ -183,6 +190,28 @@ def load_store(state, payload: dict) -> int:
     if "whitelist" in payload:
         try:
             state.whitelist = [str(x) for x in (payload.get("whitelist") or [])]
+        except Exception:  # noqa: BLE001
+            pass
+
+    # ruleset: restore rules + version (P1 rule import must survive a restart)
+    rset = payload.get("ruleset")
+    if isinstance(rset, dict):
+        try:
+            from inkform.model.rule import Rule, RuleSet
+            rules = []
+            for r in (rset.get("rules") or []):
+                try:
+                    rules.append(Rule(
+                        rule_id=r.get("rule_id", ""), kind=r.get("kind", ""),
+                        when=r.get("when", ""), then=r.get("then", ""),
+                        message=r.get("message", ""), source=r.get("source", ""),
+                        version=r.get("version", ""),
+                        severity=r.get("severity", "warning"),
+                        limit=r.get("limit"),
+                    ))
+                except Exception:  # noqa: BLE001 - one bad rule must not kill the restore
+                    continue
+            state.ruleset = RuleSet(version=rset.get("version", ""), rules=rules)
         except Exception:  # noqa: BLE001
             pass
 
