@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>inkformulation — 开源的油墨配方系统（地基）</title>
-<meta name="description" content="不是 AI 产品，是配方系统的地基：料号、配方、规则与计算、实验反馈。AI 只提建议，判定来自规则和计算。当前档位 D1×G1（研究数据 + GB 38507），247 个测试。">
+<meta name="description" content="不是 AI 产品，是配方系统的地基：料号、配方、规则与计算、实验反馈。AI 只提建议，判定来自规则和计算。当前档位 D1×G1（研究数据 + GB 38507），250 个测试。">
 <meta name="theme-color" content="#0a0b0e">
 <link rel="canonical" href="https://inkformulation.dev/">
 <link rel="stylesheet" href="assets/site.css">
@@ -39,7 +39,7 @@
       <a class="btn ghost" href="https://github.com/McKayDai-MKD/ink-formulation">去 GitHub 看代码</a>
     </div>
     <p class="wip"><span class="dot"></span>当前档位 <b>D1 × G1（单厂档）</b>：用公开来源研究数据 + GB 38507 当起点，
-       <b>247 个测试</b>全绿（料号模型、规则引擎、判定门禁、审计、API、MCP、分档、导入、持久化、管理端）。
+       <b>250 个测试</b>全绿（料号模型、规则引擎、判定门禁、审计、API、MCP、分档、导入、持久化、管理端）。
        真实工厂数据 / 企标来源 / 模型地址仍是<b>外部输入</b>，没接上之前 <b>不可用于生产</b>。</p>
   </section>
 
@@ -60,7 +60,7 @@
           <li>实验 / 试产反馈 / 批次谱系；角色权限 + <b>字段级脱敏</b>（price / cost 仅 owner）</li>
           <li>D×G 分档机制（profile 进代码）+ AI 契约层（澄清/候选核对/纠偏/否决抑制/版本化）；真调模型未接</li>
           <li><b>管理端</b>（Strapi 运营台 / 配方编辑页动作 / 导入确认工作台）+ <b>持久化</b>（store.json 重启不丢）</li>
-          <li>247 个测试（单元 + 契约 + 不变量）+ 可复现命令</li>
+          <li>250 个测试（单元 + 契约 + 不变量）+ 可复现命令</li>
         </ul>
       </div>
       <div class="col no">
@@ -118,7 +118,7 @@
   <section id="verify">
     <h2>5 分钟验证</h2>
 <pre class="code"># ① 测试（不需要模型、不需要服务器）
-pip install -e . pytest &amp;&amp; python -m pytest tests -q    # 期望：247 passed
+pip install -e . pytest &amp;&amp; python -m pytest tests -q    # 期望：250 passed
 
 # ② 冒烟：示例数据 → 不可信（D0 水印）
 python -m inkform.cli validate fixtures/sample.json
@@ -140,7 +140,7 @@ python -m inkform.cli gate --verdict advisory</pre>
 </main>
 
 <footer class="wrap">
-  <p>MIT · <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a> · 本页随工程进度更新（当前：D1×G1，247 passed）</p>
+  <p>MIT · <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a> · 本页随工程进度更新（当前：D1×G1，250 passed）</p>
 </footer>
 </body>
 </html>
