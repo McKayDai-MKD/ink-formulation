@@ -1,0 +1,64 @@
+# -*- coding: utf-8 -*-
+"""L2 契约：门禁（只有 pass 能进 published）+ 状态迁移 + 审计。**
+
+这是系统最值钱的一条承诺：
+    「不满足就不许进正式历史；被拒要给出 reason 和 blockers。」
+契约测试守的就是「这个承诺在 HTTP 上真的成立」。
+"""
+from __future__ import annotations
+
+import pytest
+
+from tests.conftest import make_formula
+
+
+def _create(client, formula=None):
+    code, body = client.post("/api/formulas", formula or make_formula())
+    assert code == 200, f"建配方失败: {code} {body}"
+    return body.get("id") or body.get("data", {}).get("id") or "F-0001"
+
+
+def test_good_formula_publishes(client):
+    """干净配方：建 → 校验 pass → 发布 200。"""
+    fid = _create(client)
+    code, body = client.post(f"/api/formulas/{fid}/publish", {"who": "boss"})
+    assert code == 200, f"好配方发布失败: {code} {body}"
+    assert body.get("state") == "published"
+
+
+def test_banned_solvent_is_rejected_not_published(client):
+    """含 GB 38507 禁用溶剂（二甲苯）→ reject → 发布必须 422 + blockers。"""
+    f = make_formula("含二甲苯", lines=[("XYL", 40.0), ("RES", 60.0)])
+    code, body = client.post("/api/formulas", f)
+    assert code == 200, f"建配方失败: {code} {body}"
+    fid = body.get("id") or body.get("data", {}).get("id")
+    assert body.get("verdict") == "reject", f"应判 reject，实际: {body.get('verdict')}"
+
+    code, pub = client.post(f"/api/formulas/{fid}/publish", {"who": "boss"})
+    assert code == 422, f"reject 配方竟然能发布: {code} {pub}"
+    assert pub.get("blockers"), "被拒必须给 blockers"
+    assert pub.get("reason"), "被拒必须给 reason"
+
+
+def test_non_pass_never_enters_published(client):
+    """不变量（HTTP 层）：任何 verdict != pass 的配方，publish 后状态不能是 published。"""
+    f = make_formula("含二甲苯-2", lines=[("XYL", 30.0), ("RES", 70.0)])
+    code, body = client.post("/api/formulas", f)
+    fid = body.get("id") or body.get("data", {}).get("id")
+    code, pub = client.post(f"/api/formulas/{fid}/publish", {"who": "boss"})
+    assert code != 200 or pub.get("state") != "published"
+
+
+def test_publish_audit_records_event(client):
+    """发布成功必须进审计（只增不改）。"""
+    fid = _create(client)
+    client.post(f"/api/formulas/{fid}/publish", {"who": "auditor"})
+    code, body = client.get("/api/audit")
+    assert code == 200
+    events = body.get("data") or body.get("events") or []
+    assert any("publish" in str(e) for e in events), f"审计里没有 publish 事件: {events[-5:]}"
+
+
+def test_unknown_formula_publish_is_404(client):
+    code, body = client.post("/api/formulas/F-9999/publish", {"who": "x"})
+    assert code == 404
