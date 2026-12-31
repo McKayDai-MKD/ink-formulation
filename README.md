@@ -1,163 +1,148 @@
-# InkFormulation（ink-formulation）
+<div align="center">
 
-官网 **https://inkformulation.dev** · [状态](https://inkformulation.dev/docs/) · [架构](https://inkformulation.dev/architecture/) · [安装](https://inkformulation.dev/install/)
+# InkFormulation
 
-> **现在是什么状态、下一步做什么** → [docs/STATUS.md](docs/STATUS.md)
-> **分档与模块（D×G）** → [docs/MODULES.md](docs/MODULES.md)
-> **路线图与逐模块诚实标注** → [docs/ROADMAP.md](docs/ROADMAP.md)
-> **决策记录（为什么这样定）** → [decisions/README.md](decisions/README.md)
-> **架构（四层五铁律）** → [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-> **架构细图（每层完成项/缺失项）** → [docs/ARCHITECTURE-DETAIL.md](docs/ARCHITECTURE-DETAIL.md)
-> **做不到什么** → [docs/LIMITS.md](docs/LIMITS.md)
-> **什么叫「做完了」** → [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
-> **厂家资料导入** → [docs/IMPORT.md](docs/IMPORT.md)
-> **MCP / REST 调用** → [docs/MCP.md](docs/MCP.md)
-> **从 D0 走到 D1** → [docs/guides/from-d0-to-d1.md](docs/guides/from-d0-to-d1.md)
+**开源的油墨配方系统 —— 判定只来自规则和计算，AI 只提建议。**
 
-**这个项目不是 AI 产品，是配方系统的地基。** AI 只提建议，判定来自规则和计算。
+[![tests](https://img.shields.io/badge/tests-250%20passed-3fb950)](#status)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![site](https://img.shields.io/badge/site-inkformulation.dev-ff5a3c)](https://inkformulation.dev)
+[![python](https://img.shields.io/badge/python-3.11%2B-3572A5)](pyproject.toml)
 
-一个油墨配方系统该有的四件东西：**料号档案**（原料从哪来、数据从哪来）、**配方对象**（组成 + 工艺 + 版本）、**规则与计算**（判定只能来自这里）、**实验反馈**（越用越准）。模型只是其中一层——它提议，软件核对，人拍板。**关掉 AI，判决照样能跑。**
+[**官网**](https://inkformulation.dev) ·
+[架构](https://inkformulation.dev/architecture/) ·
+[安装](https://inkformulation.dev/install/) ·
+[文档](https://inkformulation.dev/docs/) ·
+[API / MCP](https://inkformulation.dev/api/) ·
+[做不到什么](https://inkformulation.dev/#limits)
 
-现在这个仓库是这四件东西的**骨架**：材料库（Strapi）、一句话需求 → 两套配方的草稿流程（Dify 工作流，AI 层）、一个把配方数字算出来的计算服务（`calc-service`）、以及把它们连起来的插件。**它不是成品，也不该被当成 AI 驱动的系统来读**——AI 那一层是可拔掉的；真正要长起来的是另外三件。
+</div>
 
-**2026-12 起，另起了核心包 `src/inkform`（250 个测试）**：料号档案 / 配方 / 规则六类 / 确定性计算 / 门禁 / 状态机 / 审计 / 导入确认 / 原件留档 / REST（55+ 路由）/ MCP（11 工具）/ D×G 分档 / D0 水印；AI 层已实测接 DeepSeek（`deepseek-chat`，`INKFORM_LLM_ENDPOINT` 可配）。旧的 `calc-service` / `cms` / `dify` 保留为「现状」，核心包稳了再决定收编或退役。
+---
 
-This is a skeleton, not a product. No real formula ever went through it, and the
-materials in it are invented.
+## 这是什么
 
-```
-calc-service/   calculation engine + HTTP API       Python, 16 tests
-cms/            Strapi 5: catalogue, rule library, run logs   + seed/ example data
-dify/           the workflow (22 nodes) + its tool plugin
-infra/          docker compose for the CMS side
-```
+一个给油墨/涂料配方用的**地基系统**，不是 AI 产品。
 
-## How it fits together
+一句话需求进来，模型可以提议两套配方草稿；但**草稿只是提议，不是结论**。能不能用，由四件事决定：
 
-```mermaid
-flowchart LR
-    U["User: one line of<br/>requirements"] --> W["Dify workflow<br/>dify/ink-formula-workflow.yml"]
-    S[("Strapi<br/>cms/")]
-    LLM["Hosted LLM<br/>7 calls per run"]
-    W -->|"4 HTTP GETs"| S
-    W --> LLM
-    LLM -->|"technical spec,<br/>two drafted formulas"| W
-    W -->|"3 tool calls"| P["Dify plugin<br/>dify/plugin"]
-    P -->|"run logs"| S
-    W --> O["Output: the two formulas,<br/>as written by the model"]
-    K["calc-service<br/>/calc-formula"]
-    P -->|"invoke-calc"| K
-```
-
-Each run of the workflow:
-
-1. reads substrates, print types, materials and tags from Strapi;
-2. asks a model to write the target technical spec from the requirement;
-3. asks the model to draft two formulas — one free to go beyond the catalogue, one
-   mainly from it;
-4. asks the model to format them as JSON;
-5. saves the prompts, the answers and the JSON to Strapi.
-
-Steps 2 to 4 are model output. The only deterministic component is `calc-service`,
-which computes solids, density, VOC and cost from parts by weight and says whether the
-result passes a limit. The workflow calls it through the plugin's `invoke-calc` tool
-between the formatting step and the save step. **What the model wrote is a
-submission, not a verdict — the verdict comes from the calculator and the rules.**
-
-## The pieces
-
-### `calc-service` — the calculation core
-
-Parts by weight in; solids, density, VOC and cost out; constraint checks; and a
-solver that reports the VOC floor a resin cannot cross instead of inventing a
-dilution that does not work.
-
-```bash
-cd calc-service && pip install -r requirements.txt && python -m pytest -q   # 16 tests
-python app.py        # http://localhost:5000
-```
-
-Detail and a worked example: [calc-service/README.md](calc-service/README.md).
-
-### `cms` — Strapi 5
-
-Ten content types: six for the catalogue (materials, chemical categories, material
-types, tags, substrates, print types), one for the rule library (`property-rule`,
-with six kinds of tag-based rule), three for run logs. The schemas are in the
-repository; the records are not, so `cms/seed/` provides a fictional example
-catalogue and a script that loads it.
-
-```bash
-cd cms && npm install && npm install better-sqlite3 && cp .env.example .env
-npm run develop      # http://localhost:1337/admin
-python seed/seed.py --base-url http://localhost:1337 --token <api-token>
-```
-
-Detail: [cms/README.md](cms/README.md).
-
-### `dify` — the workflow and the plugin
-
-The workflow needs Dify 1.21.0 and a DeepSeek API key; its seven LLM nodes call
-`deepseek-v4-flash` through the official `langgenius/deepseek` plugin (thinking
-mode off — see `dify/README.md`). The plugin has four tools: three save results to
-Strapi, one checks a formula with the calculator (and the workflow calls it
-between the formatting step and the save step).
-
-```bash
-cd dify/plugin && python -m pytest -q tests          # 25 tests
-dify plugin package . -o ink-formulation-system.difypkg
-```
-
-Import steps and a node-by-node explanation: [dify/README.md](dify/README.md).
-
-### `infra` — compose for the CMS side
-
-nginx + Strapi + MySQL + Redis + the calculator. Dify is not included; it has its own
-compose file upstream. Detail: [infra/README.md](infra/README.md).
-
-## What is wired, and what is not
-
-| Piece | State |
+| | |
 |---|---|
-| 核心包 `src/inkform` | **250 tests 全绿**；REST 55+ 路由、MCP 11 工具、门禁/状态机/审计/导入/持久化 |
-| 规则库（企标 / 合同） | **已可录**：`POST /api/rules/import`，无 source 整批拒；没有来源的规则不投票 |
-| 真实模型 | **已接 DeepSeek**（`inkform modules/llm.py`，`INKFORM_LLM_ENDPOINT` 可配）；只提建议，不判对错 |
-| AI 契约层 | 澄清 / 候选核对 / 纠偏 / 拒否抑制 / 版本化 |
-| 旧件 `calc-service` / `cms` / `dify` | 保留为「现状」；核心包稳了再决定收编或退役 |
-| Workflow → Strapi reads and writes | wired; needs `STRAPI_TOKEN` set after import |
-| Plugin save tools | wired; fail loudly when Strapi rejects a write |
-| Plugin `invoke-calc` → calculator | wired into the workflow; verdict advisory, not a gate |
-| Run logs | written by the three save tools; nothing reads them |
+| **料号档案** | 每个原料的数据从哪来、谁审过、哪一版 TDS |
+| **配方对象** | 组成 + 工艺 + 版本，可改版、可回滚 |
+| **规则与计算** | 固含 / 密度 / VOC / 成本 是确定性算式；六类规则 + GB 38507 禁用溶剂 |
+| **实验反馈** | 反馈改回档案，带版本历史 |
 
-## What is not in the repository
+**关掉 AI，判定照样能跑。**
 
-- **No fine-tuned model.** The workflow calls a hosted model through its provider.
-  The three run-log collections record every call — prompt in, answer out — which is
-  the shape of a fine-tuning dataset, but no trained weights are part of this.
-- **No optimisation.** Nothing searches for a formula that meets a set of targets;
-  the model proposes, the calculator checks.
-- **No real materials.** Every material, range and rule in `cms/seed/` and
-  `calc-service/data/` is invented.
+```
+料号档案 → 配方草稿 → 校验（计算 + 规则）→ 门禁 → 发布 → 反馈 → 回到料号档案
+```
 
-## Why four parts instead of one monolith
+## 30 秒看到它凭什么可信
 
-The split is about who edits what:
+```bash
+git clone https://github.com/McKayDai-MKD/ink-formulation && cd ink-formulation
+pip install -e . pytest
+python -m pytest tests -q          # 250 passed
+python -m inkform.cli demo         # 整条链路：建 → 校验 → 阻断 → 签名 → 发布
+```
 
-| Component | Who changes it | How often |
-|---|---|---|
-| `cms` | the formulator | whenever a material is added |
-| `dify` | whoever owns the prompts | while tuning |
-| `calc-service` | a developer | when a regulation changes |
-| `infra` | whoever runs the box | rarely |
+或者只看一次校验：
 
-A single service would push all four into one deploy, and the formulator would be
-waiting on a developer to add a resin.
+```bash
+python -m inkform.cli validate fixtures/sample.json
+# → verdict + 固含 / 密度 / VOC / 成本 + 覆盖率 + 未校验清单 + 快照
+```
+
+想连界面点：`python -m inkform.cli serve`（REST，8800）或接 Strapi 管理端，见 [安装页](https://inkformulation.dev/install/)。
+
+## 五条铁律
+
+1. **判定只来自规则和计算** —— 算不了的（粘度、附着力、干燥时间）明说「未校验」，不判过。
+2. **AI 是提交物，不是结论** —— 模型输出的料名必须回料号档案核对；对不上标「未建档」，不参与计算。
+3. **没来源的规则不投票** —— 没有 source 的规则只进 unverified，不改变 verdict；规则录入口整批拒。
+4. **只有 pass 能进正式历史** —— 门禁 422 带 reason 和 blockers；每个动作进审计（只增不改）。
+5. **每个结果都能回放** —— 判定快照记下当时的规则版本、引擎版本、TDS 版本。
+
+## 现在能用的能力
+
+- **料号档案** + TDS 版本历史（改版写 history、bump `tds_version`，判定快照记当时依据的版本）
+- **六类规则**（互斥 / 依赖 / 条件 / 比例 / 用量 / 无上限）+ GB 38507 禁用溶剂
+- **规则录入口** `POST /api/rules/import` —— 企标 / 合同条款，**必须带 source**，重复 id / 非法 kind 整批 400
+- **状态机七态**：draft → designing → validating → reviewing → published → frozen → retired
+- **生命周期动作**：freeze / withdraw（要 who + reason）/ revise（已发布开新稿）/ rollback（回历史版本）
+- **审批**：角色只来自会话，请求体里的 `role` 一律忽略；无会话 401
+- **乐观锁**：`POST /api/formulas/{id}/validate` 带 `if_rev`，版本不符 409
+- **REST 55+ 路由** + **MCP 11 工具**（只读默认，写要显式开）
+- **导入确认**：暂存 → 人工确认（要名字）→ 入档，不直连档案
+- **审计** + **原件留档**（sha256 内容寻址）
+- **AI 层**：澄清 / 候选 / 纠偏 / 拒否抑制 / 版本化；已实测接 DeepSeek（`deepseek-chat`，可配）
+
+## 架构（四层，AI 在判定之外）
+
+![四层架构：数据层、计算层、判定层、反馈层与 AI 层](https://inkformulation.dev/assets/diagram-architecture.png)
+
+- **数据层** 料号档案 / TDS / 规则 / 导入暂存
+- **计算层** 固含、密度、VOC、成本；覆盖率与未校验清单
+- **判定层** 六类规则 + GB 38507 → verdict + 阻断项 + 快照（唯一能产生结论的地方）
+- **反馈层** 实验反馈 → 版本历史 → 回到档案
+- **AI 层**（虚线，可拔掉）提议、解释，不参与判定
+
+更多图：[用例图](https://inkformulation.dev/architecture/)、[数据流](https://inkformulation.dev/assets/diagram-flow.png)、[部署](https://inkformulation.dev/assets/diagram-deploy.png)。
+
+## 仓库结构
+
+```
+src/inkform/        核心包（250 tests）：料号 / 配方 / 规则 / 计算 / 门禁 / 状态机 / 审计 / 导入 / REST / MCP
+tests/              测试金字塔（L0 静态 · L1 单元 · L2 契约 · L3 不变量 · L4 e2e）
+site/               官网（inkformulation.dev）
+docs/               STATUS / ROADMAP / ARCHITECTURE / LIMITS / ACCEPTANCE / IMPORT / MCP …
+calc-service/       旧的计算服务（保留为现状）
+cms/                Strapi 5 管理端（料号档案 / 规则库 / 运行日志）
+dify/               工作流与插件（AI 层，独立）
+infra/              compose
+```
+
+## 它不做的事（先说清楚）
+
+- **不是 AI 产品**：AI 只提建议、给解释；判定来自规则与计算。
+- **没有真实工厂 TDS**：仓库里的研究数据是公开来源典型值。
+- **不做性能预测 / 配方最优化**；不替代 ERP / MES；不承诺「自动出可生产配方」。
+- **企标 / 合同条款要你自己录**（没 source 不投票）。
+
+完整边界：[docs/LIMITS.md](docs/LIMITS.md)
+
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [docs/STATUS.md](docs/STATUS.md) | 现在是什么状态、下一步做什么 |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 四层架构、五条铁律 |
+| [docs/MODULES.md](docs/MODULES.md) | D×G 分档与模块清单 |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | 路线图 + 逐模块诚实标注 |
+| [docs/LIMITS.md](docs/LIMITS.md) | 做不到什么 |
+| [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) | 什么叫「做完了」 |
+| [docs/IMPORT.md](docs/IMPORT.md) | 厂家资料导入（暂存 → 确认 → 入档） |
+| [docs/MCP.md](docs/MCP.md) | MCP / REST 调用 |
+| [docs/guides/from-d0-to-d1.md](docs/guides/from-d0-to-d1.md) | 从 D0 走到 D1 |
+| [decisions/](decisions/) | 决策记录（为什么这样定） |
+
+## 状态
+
+```
+tests      250 passed · 测试金字塔 L0~L3 全绿
+engine     0.2.0
+规则版本    v1+1（企标 Q-1 为示例）
+档位       D1 × G1
+```
+
+真实配方还没跑过；研究数据是公开来源典型值。**这个仓库是骨架和地基，不是成熟成品。**
 
 ## Provenance
 
-`calc-service` was written for this publication; the original calculation service
-was a stub that returned `"OK"`. `cms/`, `dify/` and `infra/` come from the original
-project, with internal hostnames and credentials removed and the read and write
-tools repaired.
+`src/inkform/` 是 2026-12 另起的核心包；旧的 `calc-service/` 是当年为公开发布重写（原来的计算服务是个 `return "OK"` 的空壳），`cms/` `dify/` `infra/` 来自原项目，去掉了内部主机名和凭据、修好了读写工具。
 
-MIT.
+## License
+
+[MIT](LICENSE)
