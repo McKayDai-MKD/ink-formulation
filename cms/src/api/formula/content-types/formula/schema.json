@@ -20,10 +20,14 @@
       "unique": false
     },
     "solutions": {
-      "type": "json"
+      "type": "component",
+      "repeatable": true,
+      "component": "inkformula.solution"
     },
     "process": {
-      "type": "json"
+      "type": "component",
+      "repeatable": true,
+      "component": "inkformula.process-step"
     },
     "premixes": {
       "type": "json"
