@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>架构 — inkformulation</title>
+<meta name="description" content="inkformulation 的四层架构（数据 → 计算 → 判定 → 反馈）、五条铁律、模块清单与装配方式：判定只来自规则与计算，AI 挂在计算层外。">
+<link rel="canonical" href="https://inkformulation.dev/architecture/">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><i></i>inkformulation</a>
+    <nav>
+      <a class="nav-home" href="/">首页</a>
+      <a href="/docs/">文档</a>
+      <a href="/architecture/">架构</a>
+      <a href="/install/">安装</a>
+      <a href="/api/">API</a>
+      <a href="/import/">导入</a>
+      <a href="/guides/">指南</a>
+      <a href="/spec/">规格</a>
+      <a class="nav-cta" href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="kicker">ARCHITECTURE</p>
+    <h1>四层架构，AI 在<em>判定</em>外面。</h1>
+    <p class="lead">数据 → 计算 → 判定 → 反馈。<b>判定只由规则与计算产生</b>；AI 给建议、给理由，永远不判对错、不算数值、不下结论。</p>
+  </section>
+
+  <section>
+    <h2>分层图</h2>
+    <pre class="diagram">                 ┌────────────────── 反馈层（改档案）──────────────────┐
+                 │  通过 → 上产线 / 打样 → 结果（成功 / 失败 / 微调）     │
+                 │  → 改「料号 / 规则」→ 带版本、可审计地写回去            │
+                 └────────────────────────────────────────────────────┘
+                                    ↑
+┌────────────────────┐   ┌────────────────────────┐   ┌──────────────────────┐
+│ 数据层（D 轴）       │   │ 计算层（确定性）          │   │ 判定层（G 轴）         │
+│ 料号档案 · TDS       │──▶│ 固含 / 密度 / VOC / 成本 │──▶│ gate：状态机 · 门禁    │
+│ 标签 · 规格 / 规则   │   │ 覆盖率 · 未校验项 · 求解器 │   │ 审计（只增不改）       │
+└────────────────────┘   └────────────────────────┘   └──────────────────────┘
+        ↑                           ↑                           │
+        │ 核对（料号是否存在）        │                           │ 输出
+        │                           │                           ▼
+┌───────┴────────────┐              │                ┌────────────────────────┐
+│ AI 层（可拔掉）      │──────────────┘                │ Result：判定 + 依据 +   │
+│ 只提建议，不判定     │                               │ 快照（能回放到输入/规则/ │
+│ 不判错、不算数值     │                               │ 算法版本）               │
+└────────────────────┘                               └────────────────────────┘</pre>
+    <p class="note">五条铁律全文见仓库 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a>。</p>
+  </section>
+
+  <section>
+    <h2>五条铁律</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>铁律</th><th>意味着什么</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>判定只能来自规则与计算</b></td><td>任何「通过」都不是模型说的；关掉 AI 系统仍能出判定</td></tr>
+        <tr><td>2</td><td><b>AI 产出是「提交物」不是「结论」</b></td><td>模型给的原料名必须回料号档案核对，对不上就标「未建档」、不参与计算</td></tr>
+        <tr><td>3</td><td><b>数据没到，判定要盖「不可信」水印</b></td><td>D0 时每条判定带 <code>unverified_demo: true</code>，下游不可引用</td></tr>
+        <tr><td>4</td><td><b>导入不直连档案</b></td><td>外部资料一律进待确认区，人工确认才是唯一入口</td></tr>
+        <tr><td>5</td><td><b>每个结果都能回放</b></td><td>输入快照 + 规则版本 + 算法版本 + 模型版本 + 提示词版本</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>模块介绍（核心 + 可选）</h2>
+    <p class="lead">核心三件永远在，与 D×G 无关地跑同一套判定逻辑；可选模块只增不减核心判定。</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>模块</th><th>内容</th><th>在哪</th></tr></thead>
+      <tbody>
+        <tr><td><b>core</b>（核心）</td><td>料号 / 配方 / 规则的数据模型；别名归一化；生命周期</td><td><code>src/inkform/model/</code></td></tr>
+        <tr><td><b>engine</b>（核心）</td><td>确定性计算 + 校验 + 覆盖率 + 未校验清单 + 禁用溶剂硬规则</td><td><code>src/inkform/engine/</code></td></tr>
+        <tr><td><b>gate</b>（核心）</td><td>判定 + 状态机 + 门禁（只有 pass 能发布）+ 只增不改的审计</td><td><code>src/inkform/gate/</code></td></tr>
+        <tr><td><b>mod-import</b></td><td>厂家资料导入：字段字典 / 抽取 / 暂存 → 人工确认 / 新料改版 / 溯源</td><td><code>src/inkform/modules/import_*</code></td></tr>
+        <tr><td><b>mod-eln</b></td><td>实验记录（ELN 最小版）</td><td><code>/api/experiments</code></td></tr>
+        <tr><td><b>mod-feedback</b></td><td>试产反馈回填 → 改档案（改料号 / 改规则）</td><td><code>/api/feedback</code></td></tr>
+        <tr><td><b>mod-ai</b></td><td>LLM 层 + 纠偏（澄清 / 候选核对 / 拒否抑制 / 版本化）</td><td><code>src/inkform/modules/ai.py</code> <code>llm.py</code></td></tr>
+        <tr><td><b>mod-mcp</b></td><td>REST API + MCP Server（11 工具，读写分离、写要授权、调用进审计）</td><td><code>src/inkform/api/</code> <code>mcp/</code></td></tr>
+        <tr><td><b>mod-bom</b></td><td>配方 ↔ BOM 映射、研发/生产两视图</td><td><code>model/bom.py</code></td></tr>
+        <tr><td><b>mod-compliance</b></td><td>合规库 / SDS（外置数据源接入）</td><td>specs + 规则库</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>分档：数据成熟度 D × 治理强度 G</h2>
+    <div class="cols">
+      <div class="col ok">
+        <h3>D · 数据成熟度</h3>
+        <ul>
+          <li><b>D0</b> 示例 / 演示 —— 每条判定盖「不可信」水印</li>
+          <li><b>D1</b> 自有料号 + TDS —— 确定性计算可信</li>
+          <li><b>D2</b> 每条规则带来源 —— 「拒绝 / 告警」可信、能留证</li>
+          <li><b>D3</b> 实验 / 试产反馈回流 —— 越用越准</li>
+        </ul>
+      </div>
+      <div class="col no">
+        <h3>G · 治理强度</h3>
+        <ul>
+          <li><b>G0</b> 单人 —— 一个人用，无审批</li>
+          <li><b>G1</b> 有审批 —— 门禁立起来、有人拍板</li>
+          <li><b>G2</b> 有审计 —— 审计追踪 + 权限 + 电子记录</li>
+          <li><b>G3</b> 对外编程 —— API / MCP 可被外部程序调用，且同样进审计</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">当前档位：<b>D1 × G1</b>（单厂档）。两个轴各自独立，不能互相顶替。分档与装配见 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/MODULES.md">docs/MODULES.md</a>。</p>
+  </section>
+
+  <section>
+    <h2>数据怎么流（一次校验）</h2>
+<pre class="code">POST /api/formulas  { formula: { solutions: [ { lines: [ {material_code, parts} ] } ] } }
+        │
+        ├─ ① 料号是否存在 → 对不上：未建档、不参与计算
+        ├─ ② 确定性计算：固含 / 密度 / VOC（g/L + 质量%）/ 成本
+        ├─ ③ 六类规则 + GB 38507 禁用溶剂 → 判定
+        ├─ ④ 覆盖率 + 未校验清单（粘度 / 附着力…算不了的：明说算不了）
+        └─ ⑤ 产出：verdict (pass | warn | reject | advisory) + 阻断项 + 快照
+
+只有 pass 能过 POST /api/formulas/{id}/publish（否则 422 + reason + blockers）
+状态机：draft → designing → validating → reviewing → published → frozen → retired
+每个动作进审计（只增不改）：formula.create / validate / publish / freeze / withdraw …</pre>
+  </section>
+
+  <section>
+    <h2>部署架构</h2>
+    <pre class="diagram">┌─────────────────────────────────────────────────────────────┐
+│                     浏览器（管理端）                            │
+│         Strapi Admin：inkform 运营台 / 配方编辑页 / 导入工作台   │
+└───────────────────────────┬─────────────────────────────────┘
+                            │ HTTPS + 管理后台会话（角色只来自会话）
+┌───────────────────────────▼─────────────────────────────────┐
+│                  ink-strapi（Strapi 5）                        │
+│   只做界面 + 转发：校验 / 发布 / 导入 / 白名单 一律转发给内核       │
+│   不判定、不下结论                                              │
+└───────────────────────────┬─────────────────────────────────┘
+                            │ HTTP  X-Inkform-Role（角色头）
+┌───────────────────────────▼─────────────────────────────────┐
+│              inkform-rest（Python，零依赖标准库）               │
+│   dispatcher 48+ 路由 · 计算 · 规则 · 门禁 · 状态机 · 审计         │
+│   store.json（重启不丢）· evidence/（sha256 原件）· inbox/（轮询）  │
+│   MCP：独立进程 mcp-serve，POST /mcp（11 工具，写要授权）           │
+└───────────────────────────┬─────────────────────────────────┘
+                            │ 可选接缝（不配就 503，不假装）
+                    ┌───────┴────────┐
+                    ▼                ▼
+              LLM 端点          OCR 端点
+        （DeepSeek 等）      （扫描件才需要）
+        只提建议 / 给解释        只在扫描件导入时</pre>
+    <p class="note">一个 4 核 8G 的小机器足够；内核是纯 Python 零第三方依赖，SQLite/文件存储。</p>
+  </section>
+
+  <section>
+    <h2>下一步</h2>
+    <p><a href="/install/">→ 安装与启动</a> &nbsp;·&nbsp; <a href="/api/">→ API / MCP</a> &nbsp;·&nbsp; <a href="/docs/">→ 全部文档</a></p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>MIT · <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a> · 本页随工程进度更新</p>
+</footer>
+</body>
+</html>
