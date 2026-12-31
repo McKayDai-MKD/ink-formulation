@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>安装 — inkformulation</title>
+<meta name="description" content="inkformulation 安装与启动：pip 安装核心包、跑测试、起 REST 服务、起 MCP、docker 部署，逐条可复现。">
+<link rel="canonical" href="https://inkformulation.dev/install/">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><i></i>inkformulation</a>
+    <nav>
+      <a class="nav-home" href="/">首页</a>
+      <a href="/docs/">文档</a>
+      <a href="/architecture/">架构</a>
+      <a href="/install/">安装</a>
+      <a href="/api/">API</a>
+      <a href="/import/">导入</a>
+      <a href="/guides/">指南</a>
+      <a href="/spec/">规格</a>
+      <a class="nav-cta" href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="kicker">INSTALL</p>
+    <h1>五分钟，跑起来。</h1>
+    <p class="lead">核心包是纯 Python，零第三方依赖（除测试要 pytest）。<b>不需要模型、不需要服务器</b> 就能跑完整条链路。</p>
+  </section>
+
+  <section>
+    <h2>1 · 装核心包</h2>
+<pre class="code">git clone https://github.com/McKayDai-MKD/ink-formulation
+cd ink-formulation
+pip install -e . pytest
+python -m pytest tests -q        # 期望：247 passed</pre>
+    <p class="note">Python 3.10+。`pip install -e .` 会装出 `inkform` 命令。</p>
+  </section>
+
+  <section>
+    <h2>2 · 跑一遍（不碰模型）</h2>
+<pre class="code"># 示例数据 → 不可信（D0 水印）
+python -m inkform.cli validate fixtures/sample.json
+# 期望：verdict = advisory，snapshot.unverified_demo = true
+
+# 研究数据当 D1 起点 → 可信
+python -m inkform.cli validate fixtures/validate-d1.json --maturity D1 \
+  --catalogue data/materials-researched.json --specs data/rules-from-gb38507.json
+# 期望：verdict = pass，coverage = 100，unverified_demo = false
+
+# 一条命令走完整链路：建→校验→阻断项→BOM→签名→发布→解释
+python -m inkform.cli demo
+
+# 门禁：advisory 不许发布（退出码 1）
+python -m inkform.cli gate --verdict advisory</pre>
+  </section>
+
+  <section>
+    <h2>3 · 起 REST 服务</h2>
+<pre class="code">python -m inkform.cli serve \
+  --host 0.0.0.0 --port 8800 \
+  --maturity D1 --governance G1 \
+  --research data/materials-researched.json \
+  --specs data/rules-from-gb38507.json \
+  --store data/store.json \
+  --evidence-dir data/evidence \
+  --inbox data/inbox --poll-interval 60</pre>
+    <table>
+      <thead><tr><th>参数</th><th>是什么</th></tr></thead>
+      <tbody>
+        <tr><td><code>--maturity</code> / <code>--governance</code></td><td>D×G 档位（D0 盖水印；G0 不许发布）</td></tr>
+        <tr><td><code>--specs</code></td><td>GB 38507 等带来源的规格</td></tr>
+        <tr><td><code>--store</code></td><td>store.json：重启不丢（配方/料号/规则/审计）</td></tr>
+        <tr><td><code>--evidence-dir</code></td><td>原件留档（sha256 内容寻址）</td></tr>
+        <tr><td><code>--inbox</code></td><td>定时拉取资料（每 N 秒扫一次）</td></tr>
+        <tr><td><code>--token</code></td><td>可选：配了就要带 <code>Authorization: Bearer</code></td></tr>
+      </tbody>
+    </table>
+    <p class="note">起来后验证：<code>curl http://127.0.0.1:8800/api/health</code> → <code>{"ok": true, ...}</code></p>
+  </section>
+
+  <section>
+    <h2>4 · 起 MCP（给 LLM 客户端用）</h2>
+<pre class="code">python -m inkform.cli mcp-serve --host 127.0.0.1 --port 8799
+# 默认只读；要写加 --allow-write（写调用进审计）</pre>
+    <p class="note">协议是 JSON over POST /mcp：<code>initialize</code> / <code>tools/list</code> / <code>tools/call</code>。详见 <a href="/api/">API / MCP 页</a>。</p>
+  </section>
+
+  <section>
+    <h2>5 · Docker 部署（含管理端）</h2>
+<pre class="code"># 内核（单容器；data 目录挂载）
+docker run -d --name inkform-rest -p 8800:8800 \
+  -v /path/to/inkform-serve:/app \
+  python:3.12-slim sh -c "pip install -e /app && python -m inkform.cli serve ..."
+
+# 管理端（Strapi 5，只做界面 + 转发）
+# 见仓库 cms/ 与 infra/ 的 compose，INKFORM_URL 指向内核</pre>
+    <p class="note">生产上还要配：<code>INKFORM_LLM_ENDPOINT / KEY / MODEL</code>（可选接缝，不配 → 503 不假装）。</p>
+  </section>
+
+  <section>
+    <h2>6 · 接真模型（可选）</h2>
+<pre class="code">export INKFORM_LLM_ENDPOINT=https://api.deepseek.com/v1/chat/completions
+export INKFORM_LLM_KEY=sk-...
+export INKFORM_LLM_MODEL=deepseek-chat</pre>
+    <p class="note">AI 只提建议：候选必须回料号档案核对，对不上标「未建档」。关掉 AI，判定照样能跑。</p>
+  </section>
+
+  <section>
+    <h2>7 · 下一步</h2>
+    <p><a href="/guides/">→ 从 D0 走到 D1（没有厂也能走）</a> &nbsp;·&nbsp; <a href="/api/">→ API 调用示例</a> &nbsp;·&nbsp; <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/STATUS.md">→ STATUS（现状）</a></p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>MIT · <a href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a> · 本页随工程进度更新</p>
+</footer>
+</body>
+</html>
