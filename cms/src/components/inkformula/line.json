@@ -1,0 +1,17 @@
+{
+  "collectionName": "components_formula_lines",
+  "info": {
+    "displayName": "配方行",
+    "description": "一行：料号 + 份数"
+  },
+  "options": {},
+  "attributes": {
+    "material_code": {
+      "type": "string",
+      "required": true
+    },
+    "parts": {
+      "type": "decimal"
+    }
+  }
+}
