@@ -33,6 +33,7 @@ class FormulaRecord:
     bom: dict = field(default_factory=dict)          # optional BOM (B-04)
     signatures: list[str] = field(default_factory=list)
     history: list = field(default_factory=list)      # [(n, body, verdict)] for version diff
+    parent: str = ""                                 # P2: revise/rollback 的新记录指回原记录
 
 
 @dataclass
