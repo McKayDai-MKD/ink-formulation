@@ -37,7 +37,8 @@ def build_candidates_prompt(requirement: dict, materials: list) -> str:
     """A prompt that asks for the contract shape and nothing else."""
     names = ", ".join(f"{m.code}={m.name}" for m in materials[:80])
     return (
-        "You are proposing ink formula candidates. Answer ONLY with JSON:/n"
+        "You are proposing ink formula candidates. Answer ONLY with JSON:"
+        "\n"
         '{"candidates":[{"title":"...","lines":[{"name":"<one of the catalogue names>","parts":<number>}],'
         '"rationale":"..."}]}\n'
         "Never invent a material name. Use only the catalogue below.\n"
