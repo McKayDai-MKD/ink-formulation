@@ -99,3 +99,34 @@ def test_audit_is_append_only(tmp_path):
     assert len(saved.get("audit", [])) >= n_before
     # 写完后 audit 文件仍在（不会被清空/覆盖）
     assert saved.get("audit"), "审计被清空了"
+
+
+def test_ruleset_survives_restart(tmp_path):
+    """P1 规则录入口录的规则，重启后还在（ruleset 持久化）。"""
+    store = tmp_path / "store.json"
+    port = free_port()
+    st = State(materials=make_materials(), maturity="D1")
+    srv = serve(st, "127.0.0.1", port, as_thread=True, store_path=str(store))
+    cli = _TinyClient(f"http://127.0.0.1:{port}")
+    try:
+        code, body = cli.post("/api/rules/import", {
+            "source": "企标 Q/PERSIST-001", "who": "alice",
+            "rules": [{"rule_id": "Q-P1", "kind": "quantity", "when": "溶剂",
+                       "limit": 60, "message": "溶剂 ≤60%", "severity": "blocker"}],
+        })
+        assert code == 200, body
+    finally:
+        srv.shutdown()
+
+    # 重启：新 State 读回同一份 store，规则还在
+    port2 = free_port()
+    st2 = State(materials=make_materials(), maturity="D1")
+    srv2 = serve(st2, "127.0.0.1", port2, as_thread=True, store_path=str(store))
+    cli2 = _TinyClient(f"http://127.0.0.1:{port2}")
+    try:
+        code, rules = cli2.get("/api/rules")
+        assert code == 200
+        ids = [r.get("rule_id") for r in rules.get("data", [])]
+        assert "Q-P1" in ids, f"重启后规则丢了: {ids}"
+    finally:
+        srv2.shutdown()
