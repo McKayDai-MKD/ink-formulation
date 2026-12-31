@@ -40,14 +40,14 @@ def free_port() -> int:
 def make_materials() -> list[Material]:
     """三料最小配方：树脂 + 溶剂 + 助剂。足够校验固含 / 密度 / VOC / 成本。"""
     return [
-        Material(code="RES", name="丙烯酸树脂", category="树脂",
+        Material(code="RES", name="丙烯酸树脂", category="树脂", tags=["树脂"],
                  tds={"solids": Tds(0.6), "density": Tds(1.05), "voc": Tds(0.4)}),
-        Material(code="SOL", name="乙酸乙酯", category="溶剂",
+        Material(code="SOL", name="乙酸乙酯", category="溶剂", tags=["溶剂"],
                  tds={"solids": Tds(0.0), "density": Tds(0.9), "voc": Tds(1.0), "price": Tds(9.5)}),
-        Material(code="ADD", name="分散剂", category="助剂",
+        Material(code="ADD", name="分散剂", category="助剂", tags=["助剂"],
                  tds={"solids": Tds(0.4), "density": Tds(1.0), "voc": Tds(0.5), "price": Tds(28.0)}),
         # 故意给一个 GB 38507 禁用溶剂（二甲苯）：门禁契约要能拦住它
-        Material(code="XYL", name="二甲苯", category="溶剂",
+        Material(code="XYL", name="二甲苯", category="溶剂", tags=["溶剂"],
                  tds={"solids": Tds(0.0), "density": Tds(0.86), "voc": Tds(1.0), "price": Tds(7.0)}),
     ]
 
