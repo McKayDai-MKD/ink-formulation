@@ -34,17 +34,10 @@
   </section>
 
   <section><h2>它怎么走</h2>
-<pre class="diagram">一份资料（CSV 模板 / JSON / TDS 文本）
-     │
-     ├─ extract（.txt/.md 才用）: 抽字段、归一单位、缺字段警告
-     ▼
-  ImportProposal
-     │  decide
-     ▼
-  new | revision | conflict
-     │  人看分类（conflict 必须人拍板）
-     ▼
-  confirm(who=…)  ──▶  写进目录（TDS 值 + 来源页 + 版本）+ 记下谁确认的</pre>
+<figure class="fig">
+  <img src="/assets/diagram-import.png" alt="导入链：一份资料 → 分类 → 暂存区 → 人工确认 → 入料号档案" width="1120" loading="lazy">
+  <p class="figcap">导入不直连档案：暂存 → 人工确认（要名字）→ 入档</p>
+</figure>
     <p class="note">看图：最多停三步——分类 → 人拍板 → 入档。下面照顺序读即可。</p>
     <p class="note">对应需求清单 <code>L</code> 段。实现见仓库 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/IMPORT.md">docs/IMPORT.md</a>。</p>
   </section>
