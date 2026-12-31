@@ -1,0 +1,20 @@
+{
+  "collectionName": "components_formula_process_steps",
+  "info": {
+    "displayName": "工艺步骤",
+    "description": "一条工艺：阶段 + 参数 + 备注"
+  },
+  "options": {},
+  "attributes": {
+    "stage": {
+      "type": "string",
+      "required": true
+    },
+    "params": {
+      "type": "json"
+    },
+    "note": {
+      "type": "text"
+    }
+  }
+}
