@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>inkformulation — 开源的油墨配方系统（地基）</title>
 <meta name="description" content="不是 AI 产品，是配方系统的地基：料号、配方、规则与计算、实验反馈。AI 只提建议，判定来自规则和计算。当前档位 D1×G1（研究数据 + GB 38507），246 个测试。">
-<meta name="theme-color" content="#fbfaf7">
+<meta name="theme-color" content="#0a0b0e">
 <link rel="canonical" href="https://inkformulation.dev/">
 <link rel="stylesheet" href="assets/site.css">
   <meta name="msvalidate.01" content="v4g21BbBdrssZht8fMDGYy31O65K3MFj0BNjeddoWWU" />
@@ -64,12 +64,12 @@
       <div class="col no">
         <h3>现在没有的（等外部输入）</h3>
         <ul>
-          <li><b>真调模型</b>（<code>INKFORM_LLM_ENDPOINT</code> 没配 → 503，不假装有模型）；AI 契约层已就位</li>
+          <li><b>真调模型已接</b>（DeepSeek <code>deepseek-chat</code>；候选生成全链已实测：AI 只提建议，料名回料号档案核对）；<b>企标规则录入口</b>（<code>POST /api/rules/import</code>，没 source 不投票）与<b>状态走全</b>（freeze / withdraw / revise / rollback）已补齐</li>
           <li>真实工厂 TDS（研究数据只是公开来源典型值）</li>
           <li>规则来源的企标 / 合同条款（GB 38507 只有国标）</li>
           <li><b>扫描件 OCR</b>（<code>INKFORM_OCR_ENDPOINT</code> 没配；文本层 PDF 能读）</li>
           <li>真实数据回流（实验/反馈模型在，缺真实数据）</li>
-          <li>独立的域名/站点发布（<code>site/</code> 已写好，待注册域名）</li>
+          <li><s>独立的域名/站点发布</s> —— 已上线 <b>inkformulation.dev</b>（本页）</li>
         </ul>
       </div>
     </div>
