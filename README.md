@@ -1,4 +1,6 @@
-# ink-formulation
+# InkFormulation（ink-formulation）
+
+官网 **https://inkformulation.dev** · [状态](https://inkformulation.dev/docs/) · [架构](https://inkformulation.dev/architecture/) · [安装](https://inkformulation.dev/install/)
 
 > **现在是什么状态、下一步做什么** → [docs/STATUS.md](docs/STATUS.md)
 > **分档与模块（D×G）** → [docs/MODULES.md](docs/MODULES.md)
@@ -17,6 +19,8 @@
 一个油墨配方系统该有的四件东西：**料号档案**（原料从哪来、数据从哪来）、**配方对象**（组成 + 工艺 + 版本）、**规则与计算**（判定只能来自这里）、**实验反馈**（越用越准）。模型只是其中一层——它提议，软件核对，人拍板。**关掉 AI，判决照样能跑。**
 
 现在这个仓库是这四件东西的**骨架**：材料库（Strapi）、一句话需求 → 两套配方的草稿流程（Dify 工作流，AI 层）、一个把配方数字算出来的计算服务（`calc-service`）、以及把它们连起来的插件。**它不是成品，也不该被当成 AI 驱动的系统来读**——AI 那一层是可拔掉的；真正要长起来的是另外三件。
+
+**2026-12 起，另起了核心包 `src/inkform`（250 个测试）**：料号档案 / 配方 / 规则六类 / 确定性计算 / 门禁 / 状态机 / 审计 / 导入确认 / 原件留档 / REST（55+ 路由）/ MCP（11 工具）/ D×G 分档 / D0 水印；AI 层已实测接 DeepSeek（`deepseek-chat`，`INKFORM_LLM_ENDPOINT` 可配）。旧的 `calc-service` / `cms` / `dify` 保留为「现状」，核心包稳了再决定收编或退役。
 
 This is a skeleton, not a product. No real formula ever went through it, and the
 materials in it are invented.
@@ -115,10 +119,14 @@ compose file upstream. Detail: [infra/README.md](infra/README.md).
 
 | Piece | State |
 |---|---|
+| 核心包 `src/inkform` | **250 tests 全绿**；REST 55+ 路由、MCP 11 工具、门禁/状态机/审计/导入/持久化 |
+| 规则库（企标 / 合同） | **已可录**：`POST /api/rules/import`，无 source 整批拒；没有来源的规则不投票 |
+| 真实模型 | **已接 DeepSeek**（`inkform modules/llm.py`，`INKFORM_LLM_ENDPOINT` 可配）；只提建议，不判对错 |
+| AI 契约层 | 澄清 / 候选核对 / 纠偏 / 拒否抑制 / 版本化 |
+| 旧件 `calc-service` / `cms` / `dify` | 保留为「现状」；核心包稳了再决定收编或退役 |
 | Workflow → Strapi reads and writes | wired; needs `STRAPI_TOKEN` set after import |
 | Plugin save tools | wired; fail loudly when Strapi rejects a write |
-| Plugin `invoke-calc` → calculator | wired into the workflow (2026-12-19); its verdict is advisory, not a gate |
-| Rule library (`property-rule`) | schema and two example rule sets; nothing reads it |
+| Plugin `invoke-calc` → calculator | wired into the workflow; verdict advisory, not a gate |
 | Run logs | written by the three save tools; nothing reads them |
 
 ## What is not in the repository
