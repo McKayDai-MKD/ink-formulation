@@ -95,18 +95,10 @@
 
   <section id="arch">
     <h2>架构：四层，AI 在计算层外</h2>
-    <pre class="diagram">数据层（料号 / TDS / 规则，带来源与版本）
-        │
-        ▼
-计算层（确定性：固含 / 密度 / VOC / 成本 + 覆盖率 + 未校验项）
-        │
-        ▼
-判定层（通过 → 能进正式历史；警告 → 待审；拒绝 → 退回）
-        │
-        ▼
-反馈层（试产结果 → 改料号 / 改规则）   ← 闭环回数据层
-
-AI 层（可拔掉）：只提建议、给解释；它给的原料名必须回料号档案核对。</pre>
+    <figure class="fig">
+  <img src="/assets/diagram-architecture.png" alt="inkformulation 四层架构图：数据层、计算层、判定层、反馈层与 AI 层" width="1120" loading="lazy">
+    <p class="figcap">四层架构：数据 → 计算 → 判定 → 反馈；AI 在判定之外（<a href="/assets/diagram-architecture.svg">矢量版</a>）</p>
+</figure>
     <p class="note">五条铁律见 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a>。</p>
   </section>
 
