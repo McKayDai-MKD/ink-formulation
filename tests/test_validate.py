@@ -41,12 +41,9 @@ def test_result_contract_has_all_four_fields():
     assert res.verdict in ("pass", "warn", "reject", "advisory")
     assert isinstance(res.coverage_pct, float)
     assert isinstance(res.unverified, list)
-    assert set(res.snapshot) == {
-        "input_hash",
-        "rules_version",
-        "engine_version",
-        "unverified_demo",
-    }
+    assert {"input_hash", "rules_version", "engine_version", "unverified_demo"} <= set(res.snapshot)
+    # E6：判定快照必须记「当时依据的 TDS 版本」（inputs.tds_versions），旧判定可回放
+    assert "inputs" in res.snapshot and "tds_versions" in res.snapshot["inputs"]
 
 
 def test_full_coverage_with_d1_data_is_pass():
