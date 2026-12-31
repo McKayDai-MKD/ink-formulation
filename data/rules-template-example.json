@@ -1,0 +1,30 @@
+{
+  "source": "企标 Q/INK-002（示例）",
+  "who": "rule-author",
+  "reason": "示例：把企业内控标准录进规则库",
+  "rules": [
+    {
+      "rule_id": "Q-1",
+      "kind": "quantity",
+      "when": "溶剂",
+      "limit": 65,
+      "message": "溶剂占比不得超过 65%（企标 Q/INK-002 §4.2）",
+      "severity": "blocker"
+    },
+    {
+      "rule_id": "Q-2",
+      "kind": "quantity",
+      "when": "",
+      "limit": 10,
+      "message": "未打标签的原料合计不得超过 10%",
+      "severity": "warning"
+    },
+    {
+      "rule_id": "Q-3",
+      "kind": "conditional",
+      "when": "voc_pct > 75",
+      "message": "VOC 质量分数超过 75%（企标）",
+      "severity": "blocker"
+    }
+  ]
+}
