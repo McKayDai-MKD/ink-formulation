@@ -1,6 +1,6 @@
 # Roadmap & current state
 
-> 最后更新：2026-12-28（**165 个测试**）。所有日期均为 2026 年。
+> 最后更新：2026-12-31（**232 个测试**）。所有日期均为 2026 年。
 > 「当前」= 今天真做完了什么；「路线图」= 接下来按什么顺序做。
 > ★ 没验证过的写「没测过」，不写「支持」。
 
@@ -57,7 +57,7 @@
 | 决策快照 / 可复算 | ✅ | ✅ | `snapshot.inputs` + `replay()` |
 | BOM / 两视图 | ✅ | ✅ | `bom_from_solution` + `diff`；`to_production` |
 
-**测试**：165 个（core 包 / 导入 / 规则 / 门禁 / MCP / AI 层 / 条件表达式 / 档位 / 端到端 / 持久化 / 原件留档）。
+**测试**：232 个（core 包 / 导入 / 规则 / 门禁 / MCP / AI 层 / 条件表达式 / 档位 / 端到端 / 持久化 / 原件留档）。
 
 ---
 
@@ -133,7 +133,7 @@
 
 ```bash
 # ① 测试全绿（不需要模型、不需要服务器）
-python -m pytest tests -q                 # 期望：165 passed
+python -m pytest tests -q                 # 期望：232 passed
 
 # ② 一条命令走完：建→校验→阻断项→BOM→签名→发布→解释
 python -m inkform.cli demo                 # 期望：verdict=pass，state=published
