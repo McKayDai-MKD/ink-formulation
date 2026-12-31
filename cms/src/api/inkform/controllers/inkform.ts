@@ -41,6 +41,8 @@ async function requireAdmin(ctx: any): Promise<boolean> {
     return deny(ctx, '无法校验管理后台会话');
   }
   ctx.state.adminUser = me?.data?.email || me?.data?.id || 'admin';
+  // 角色：owner 映射到管理后台；其余账号按 submitter（可再细化）
+  ctx.state.councilRole = String(me?.data?.email || '').startsWith('admin') ? 'owner' : 'submitter';
   return true;
 }
 
@@ -76,10 +78,12 @@ async function getInkform(path: string) {
   return { status: res.status, body };
 }
 
-async function callInkform(path: string, payload: any) {
+async function callInkform(path: string, payload: any, role = '') {
+  const h: any = { 'Content-Type': 'application/json' };
+  if (role) h['X-Inkform-Role'] = role;
   const res = await fetch(INKFORM_URL + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: h,
     body: JSON.stringify(payload),
   });
   const text = await res.text();
@@ -152,7 +156,7 @@ export default {
     let stamped: any = null;
     let fid = body.formula_id || '';
     if (!fid && body.entry) {
-      const created = await callInkform('/api/formulas', { ...body, who: `admin:${ctx.state.adminUser || 'unknown'}` });
+      const created = await callInkform('/api/formulas', { ...body, who: `admin:${ctx.state.adminUser || 'unknown'}` }, ctx.state.councilRole || 'submitter');
       if (created.status === 200 && created.body?.id) {
         fid = created.body.id;
         stamped = await stampFormula(body.entry, fid, {
@@ -160,7 +164,7 @@ export default {
         });
       }
     }
-    const r = await callInkform('/api/validate', body);
+    const r = await callInkform('/api/validate', body, ctx.state.councilRole || 'submitter');
     ctx.status = r.status;
     ctx.body = { ...r.body, formula_id: fid || undefined, stamped: stamped || undefined };
   },
@@ -173,14 +177,14 @@ export default {
     }
     const who = `admin:${ctx.state.adminUser || 'unknown'}`;
     // 门禁走 inkform 的完整链：建配方（当场算 verdict）-> 发布（只有 pass 能过）
-    const created = await callInkform('/api/formulas', { ...body, who });
+    const created = await callInkform('/api/formulas', { ...body, who }, ctx.state.councilRole || 'submitter');
     if (created.status !== 200 || !created.body || !created.body.id) {
       ctx.status = created.status || 500;
       ctx.body = created.body;
       return;
     }
     const fid = created.body.id;
-    const pub = await callInkform('/api/formulas/' + fid + '/publish', { who });
+    const pub = await callInkform('/api/formulas/' + fid + '/publish', { who }, ctx.state.councilRole || 'submitter');
     // 记回 Strapi：这条配方对应内核哪条记录（F-xxxx）+ 当前判定
     const stamped = await stampFormula(body.entry, fid, {
       verdict: created.body.verdict,
