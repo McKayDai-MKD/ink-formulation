@@ -46,6 +46,8 @@ def dump_store(state) -> dict:
             "formula": r.formula or {},
             "bom": r.bom or {},
             "signatures": list(r.signatures or []),
+            "rev": int(getattr(r, "rev", 0) or 0),
+            "parent": getattr(r, "parent", "") or "",
             # history is [(n, body, verdict)] in memory -> list of dicts on disk
             "history": [
                 {"n": h[0], "formula": h[1], "verdict": h[2]}
@@ -127,6 +129,8 @@ def load_store(state, payload: dict) -> int:
             formula=d.get("formula") or {},
             bom=d.get("bom") or {},
             signatures=list(d.get("signatures") or []),
+            rev=int(d.get("rev") or 0),
+            parent=d.get("parent", ""),
             history=[(h["n"], h.get("formula") or {}, h.get("verdict", ""))
                      for h in (d.get("history") or [])],
         )
