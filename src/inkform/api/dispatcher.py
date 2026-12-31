@@ -155,8 +155,13 @@ def _mat_from_json(d: dict) -> Material:
                     aliases=d.get("aliases", []), tds=tds)
 
 
-def dispatch(state: State, method: str, path: str, body: dict | None = None):
-    """Route one request. Returns (status_code, payload)."""
+def dispatch(state: State, method: str, path: str, body: dict | None = None, *, session_role: str = ""):
+    """Route one request. Returns (status_code, payload).
+
+    `session_role` is the role carried by the authenticated session (from the
+    HTTP layer). It is the ONLY trusted source of identity: a `role` inside the
+    request body is ignored for permission decisions (2026-12-31 auth bug).
+    """
     method = (method or "GET").upper()
     body = body or {}
 
@@ -546,8 +551,11 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None):
     # --- E-04 minimal roles / permissions ------------------------------------
     if method == "POST" and path == "/api/formulas/approve":
         from inkform.api.roles import approve_formula
+        # identity comes from the session; body.role is never trusted
+        if not session_role:
+            return 401, {"ok": False, "reason": "approval needs an authenticated session (role from session)"}
         code, out = approve_formula(state, body.get("fid", ""), who=body.get("who", ""),
-                                    role=body.get("role", ""))
+                                    role=session_role)
         return code, out
 
     if method == "GET" and path == "/api/profiles":
