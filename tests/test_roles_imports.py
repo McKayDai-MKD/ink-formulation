@@ -18,11 +18,15 @@ def test_only_reviewer_or_owner_approves():
     code, out = dispatch(st, "POST", "/api/formulas", {"formula": {"name": "f", "solutions": [
         {"title": "s", "lines": [{"material_code": "M1", "parts": 100}]}]}})
     fid = out["id"]
-    code, r = dispatch(st, "POST", "/api/formulas/approve", {"fid": fid, "who": "bob",
-                                                              "role": "submitter"})
+    # 身份来自会话（session_role），请求体里的 role 不可信
+    code, r = dispatch(st, "POST", "/api/formulas/approve", {"fid": fid, "who": "bob"},
+                       session_role="submitter")
     assert code == 403
     code, r = dispatch(st, "POST", "/api/formulas/approve", {"fid": fid, "who": "bob",
-                                                              "role": "reviewer"})
+                                                              "role": "submitter"})
+    assert code == 401
+    code, r = dispatch(st, "POST", "/api/formulas/approve", {"fid": fid, "who": "bob"},
+                       session_role="reviewer")
     assert code == 200 and r["signatures"] == ["bob"]
     assert can("reviewer", "approve") and not can("viewer", "approve")
 
