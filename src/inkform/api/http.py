@@ -43,13 +43,28 @@ def _make_handler(state: State, token: str = "", store_path: str = ""):
                 return
             persist.save(state, store_path)
 
+        def _cors(self) -> None:
+            """开源自托管：允许静态页面（如 inkformulation.dev/console/）跨域调内核。
+
+            只放行 Bearer / X-Inkform-Role 头；是否放行写操作由 token 与角色决定。"""
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Inkform-Role, X-MCP-Token")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+
         def _send(self, code: int, payload) -> None:
             data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
+            self._cors()
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
+
+        def do_OPTIONS(self) -> None:  # noqa: N802 - CORS preflight
+            self.send_response(204)
+            self._cors()
+            self.send_header("Content-Length", "0")
+            self.end_headers()
 
         def _authorized(self) -> bool:
             if not token:
