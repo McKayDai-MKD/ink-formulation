@@ -58,7 +58,19 @@ def apply_feedback(fb: Feedback, materials: list, ruleset: RuleSet,
             raise ValueError(f"feedback points at an unknown material: {fb.target_id}")
         if not field_name or value is None:
             raise ValueError("material feedback needs field_name and value")
-        mat.tds[field_name] = TdsValue(float(value))
+        old_tv = mat.tds.get(field_name)
+        old_val = old_tv.value if old_tv is not None else None
+        mat.tds[field_name] = TdsValue(float(value), audited_by=fb.by, audited_at=fb.at)
+        # A-01 / E6: 反馈改档案也要写版本历史（who / from / to / source）
+        if not hasattr(mat, "history") or mat.history is None:
+            mat.history = []
+        mat.history.append({
+            "field": field_name, "from": old_val, "to": float(value),
+            "by": fb.by or "", "at": fb.at or "", "source": fb.experiment_id or "",
+            "kind": "feedback",
+        })
+        prev_ver = mat.tds_version or "imported"
+        mat.tds_version = prev_ver + "+fb"
         return f"{mat.code}.{field_name} = {value}"
 
     if fb.target_kind == TARGET_RULE:
