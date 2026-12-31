@@ -191,6 +191,13 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None, *, 
         return 200, {"version": state.ruleset.version,
                      "history": [getattr(h, "__dict__", h) for h in hist]}
 
+    if method == "POST" and path == "/api/rules/import":
+        # P1 规则录入口：企标 / 合同条款 → 规则库（必须带 source 才投票）
+        from inkform.modules.rule_import import import_rules
+        code, out = import_rules(state, body.get("rules", []), source=body.get("source", ""),
+                                 who=body.get("who", ""), reason=body.get("reason", ""))
+        return code, out
+
     if method == "POST" and path == "/api/rules/change":
         from inkform.modules.import_flow import apply_rule_changes
         from inkform.model.rule import Rule
@@ -248,6 +255,31 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None, *, 
         from inkform.api.formulas import publish_formula
         fid = path.split("/api/formulas/", 1)[1].rsplit("/publish", 1)[0].strip("/")
         return publish_formula(state, state.formulas, fid, who=str(body.get("who", "api")))
+
+    # --- P2 lifecycle: freeze / withdraw / revise / rollback ---------------- #
+    if method == "POST" and path.startswith("/api/formulas/") and path.endswith("/freeze"):
+        from inkform.api.lifecycle import freeze_formula
+        fid = path.split("/api/formulas/", 1)[1].rsplit("/freeze", 1)[0].strip("/")
+        return freeze_formula(state, state.formulas, fid, who=str(body.get("who", "")),
+                              role=session_role)
+
+    if method == "POST" and path.startswith("/api/formulas/") and path.endswith("/withdraw"):
+        from inkform.api.lifecycle import withdraw_formula
+        fid = path.split("/api/formulas/", 1)[1].rsplit("/withdraw", 1)[0].strip("/")
+        return withdraw_formula(state, state.formulas, fid, who=str(body.get("who", "")),
+                                reason=str(body.get("reason", "")), role=session_role)
+
+    if method == "POST" and path.startswith("/api/formulas/") and path.endswith("/revise"):
+        from inkform.api.lifecycle import revise_formula
+        fid = path.split("/api/formulas/", 1)[1].rsplit("/revise", 1)[0].strip("/")
+        return revise_formula(state, state.formulas, fid, body, who=str(body.get("who", "")),
+                              role=session_role)
+
+    if method == "POST" and path.startswith("/api/formulas/") and path.endswith("/rollback"):
+        from inkform.api.lifecycle import rollback_formula
+        fid = path.split("/api/formulas/", 1)[1].rsplit("/rollback", 1)[0].strip("/")
+        return rollback_formula(state, state.formulas, fid, body, who=str(body.get("who", "")),
+                                role=session_role)
 
     if method == "POST" and path.startswith("/api/formulas/") and path.endswith("/validate"):
         from inkform.api.formulas import validate_formula
