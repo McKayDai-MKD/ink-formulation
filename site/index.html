@@ -19,7 +19,6 @@
       <a href="/docs/">文档</a>
       <a href="/architecture/">架构</a>
       <a href="/install/">安装</a>
-      <a href="/console/">操作台</a>
       <a href="/api/">API</a>
       <a href="/import/">导入</a>
       <a href="/guides/">指南</a>
@@ -36,8 +35,7 @@
     <h1>让判定<em style="font-style:normal;color:var(--acc)">算出来</em>，<br>不靠人拍脑袋。</h1>
     <p class="lead">料号档案 → 配方 → 规则与计算 → 实验反馈。<b>判定只来自规则和计算</b>——AI 只提建议，关掉它，判决照样能跑。</p>
     <div class="hero-actions">
-      <a class="btn primary" href="/console/">进操作台（浏览器里点完）</a>
-      <a class="btn ghost" href="/install/">5 分钟装起来</a>
+      <a class="btn primary" href="/install/">5 分钟装起来</a>
       <a class="btn ghost" href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a>
     </div>
     <div class="hero-stats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:26px;max-width:640px">
@@ -82,21 +80,21 @@
     <h2>不用装，先看一眼</h2>
     <div class="cols">
       <div class="col ok">
-        <h3>操作台（纯静态页）</h3>
+        <h3>5 分钟命令行走一遍</h3>
         <ul>
-          <li>连你自己的内核：<code>python -m inkform.cli serve</code></li>
-          <li>建配方 → 校验 → 发布 → 冻结 / 撤回 / 回滚</li>
-          <li>料号档案 · 规则录入 · 审计，四个 tab 一屏看全</li>
-          <li><a href="/console/">打开操作台 →</a></li>
+          <li><code>pip install -e . pytest</code> → 250 passed</li>
+          <li><code>python -m inkform.cli demo</code> → 整条链路（建→校验→阻断→BOM→签名→发布→解释）</li>
+          <li><code>python -m inkform.cli validate fixtures/sample.json</code> → D0 水印</li>
+          <li><a href="/install/">完整安装步骤 →</a></li>
         </ul>
       </div>
       <div class="col no">
-        <h3>5 分钟命令行验证</h3>
+        <h3>管理端（Strapi）</h3>
         <ul>
-          <li><code>pip install -e . pytest</code> → 250 passed</li>
-          <li><code>python -m inkform.cli demo</code> → 整条链路</li>
-          <li><code>python -m inkform.cli validate fixtures/sample.json</code> → D0 水印</li>
-          <li><a href="/install/">完整安装步骤 →</a></li>
+          <li>配方校验 / 发布门禁 / 导入确认工作台 —— 在管理后台里点</li>
+          <li>内核是独立的 <code>inkform serve</code>，Strapi 只做界面 + 转发</li>
+          <li>部署：<a href="/install/#docker">docker / compose 步骤 →</a></li>
+          <li>接口：<a href="/api/">REST + MCP →</a></li>
         </ul>
       </div>
     </div>
