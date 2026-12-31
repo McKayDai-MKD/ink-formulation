@@ -204,6 +204,14 @@ def validate(
 
     solution = formula.solutions[0]
     index = build_index(materials)
+    # E6 / A-01: 判定快照要记「当时依据的 TDS 版本」——料号改版后旧判定仍可回放。
+    # 不管调用方传不传 inputs，都补上这个字典（键 = material_code）。
+    tds_versions = {}
+    for line in solution.lines:
+        mat = _resolve(line, index)
+        if mat is not None and mat.code not in tds_versions:
+            tds_versions[mat.code] = getattr(mat, "tds_version", "") or ""
+    inputs = {**(inputs or {}), "tds_versions": tds_versions}
 
     known_parts = 0.0
     unknown_parts = 0.0
