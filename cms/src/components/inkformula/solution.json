@@ -1,0 +1,18 @@
+{
+  "collectionName": "components_formula_solutions",
+  "info": {
+    "displayName": "配方方案",
+    "description": "配方的一个方案（标题 + 物料行）"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "lines": {
+      "type": "component",
+      "repeatable": true,
+      "component": "inkformula.line"
+    }
+  }
+}
