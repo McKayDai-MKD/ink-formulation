@@ -159,6 +159,80 @@
   </section>
 
   <section>
+    <h2>用例图</h2>
+    <p class="lead">谁在用这个系统、能做哪些事、每一步守的是什么规矩。正向（提交 → 校验 → 发布）与逆向（改版 / 撤回 / 冻结 / 回滚）都在里面。</p>
+    <pre class="diagram">┌────────────────────── 系统边界（inkformulation）──────────────────────┐
+│                                                                        │
+│   ┌── 料号与规则 ──────────────┐   ┌── 配方 ───────────────────────┐     │
+│   │ 导入厂家资料（暂存→确认）    │   │ 建配方（料号必在档案）          │     │
+│   │ 维护料号档案（停用/替代/恢复）│   │ 校验（确定性计算 + 六类规则）    │     │
+│   │ 录入规则（企标/合同，带来源）  │   │ 看阻断项 / 可解释性            │     │
+│   │                           │   │ 审批签名（具名，角色来自会话）    │     │
+│   └───────────────────────────┘   └──────────────┬────────────────┘     │
+│                                                    │                    │
+│   ┌── 判定与发布（门禁）──────────┐   ┌── 逆向与异常 ───────────────┐     │
+│   │ 发布（只有 pass 能进正式历史）  │   │ 改版（published→新草稿）      │     │
+│   │ 冻结（上产线锁定）             │   │ 撤回（→retired，要理由）      │     │
+│   │ 查审计 / 证据（只增不改，可回放）│   │ 回滚（回历史版本开新草稿）      │     │
+│   └───────────────────────────┘   │ 试产反馈（→改料号/改规则）      │     │
+│                                    └──────────────────────────┘     │
+│   ┌── AI 与对外编程 ─────────────┐                                     │
+│   │ 一句话需求 → 候选（AI 只提建议） │                                     │
+│   │ 纠偏（改名→料号，记住下次生效）   │                                     │
+│   │ 外部程序调用（REST / MCP，进审计）│                                     │
+│   └───────────────────────────┘                                     │
+└────────────────────────────────────────────────────────────────────────┘
+   ▲                  ▲                    ▲                    ▲
+配方工程师        评审人 / owner          系统（软件）        外部程序 / LLM 客户端
+（submitter）   （reviewer / owner）   （校验·门禁·审计）      （API / MCP）</pre>
+
+    <h3>角色 × 用例（权限矩阵）</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>用例</th><th>viewer</th><th>submitter</th><th>reviewer</th><th>owner</th><th>谁拍板 / 约束</th></tr></thead>
+      <tbody>
+        <tr><td>读配方 / 读料号（脱敏后）</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>price 仅 owner 可见</td></tr>
+        <tr><td>建配方 / 校验</td><td>—</td><td>✓</td><td>✓</td><td>✓</td><td>校验结果由引擎算，不认请求体结论</td></tr>
+        <tr><td>审批签名 / 发布</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td><b>角色只来自会话</b>（请求体 role 忽略）</td></tr>
+        <tr><td>冻结 / 撤回 / 回滚 / 改版</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>要具名 who；撤回还要 reason</td></tr>
+        <tr><td>导入确认</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>共指：暂存≠入档，确认要人名</td></tr>
+        <tr><td>录入规则（企标 / 合同）</td><td>—</td><td>—</td><td>—</td><td>✓</td><td><b>没 source 不投票、整批拒</b></td></tr>
+        <tr><td>看审计 / 证据</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>只增不改，任何角色都能查</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>每类用例守的一条规矩</h3>
+    <div class="cols">
+      <div class="col ok">
+        <h3>正向（主流程）</h3>
+        <ul>
+          <li><b>建配方</b>：料号名必须能回料号档案，对不上就「未建档」、不参与计算</li>
+          <li><b>校验</b>：固含 / 密度 / VOC / 成本来自确定性算式；算不了的列「未校验」，不判过</li>
+          <li><b>发布</b>：只有 <code>pass</code> 能进正式历史；否则 <b>422</b> + reason + blockers</li>
+        </ul>
+      </div>
+      <div class="col no">
+        <h3>逆向与异常</h3>
+        <ul>
+          <li><b>改版</b>：已发布配方开新草稿，旧版保持 published</li>
+          <li><b>撤回</b>：要理由 + 人名；<b>回滚</b>：回某个历史版本开新草稿</li>
+          <li><b>越权 / 未登录</b>：401/403（会话缺失或角色不够）；非法迁移 <b>409</b></li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>技术用例（系统内部的两条链）</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>链</th><th>步骤</th><th>落在哪个接口</th></tr></thead>
+      <tbody>
+        <tr><td><b>资料导入链</b>（mod-import）</td><td>资料进来 → 分类（新料 / 改版 / 冲突）→ 暂存 → <b>人工确认</b> → 入料号档案</td><td><code>POST /api/imports</code> → <code>/confirm</code></td></tr>
+        <tr><td><b>AI 候选链</b>（mod-ai）</td><td>一句话需求 → 澄清 → 候选（AI 提议）→ 料名回档案核对（未建档标注）→ 送校验</td><td><code>/api/ai/clarify</code> → <code>/candidates</code> → <code>/validate</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <p class="note">图例：✓ 允许 ｜ — 不允许 ｜ 粗体 = 门禁处的硬约束。这张图与 <code>docs/ARCHITECTURE.md</code> 的第 3 节（五个铁律）一致。</p>
+  </section>
+
+  <section>
     <h2>下一步</h2>
     <p><a href="/install/">→ 安装与启动</a> &nbsp;·&nbsp; <a href="/api/">→ API / MCP</a> &nbsp;·&nbsp; <a href="/docs/">→ 全部文档</a></p>
   </section>
