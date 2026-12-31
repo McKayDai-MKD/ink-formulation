@@ -34,6 +34,7 @@ class FormulaRecord:
     signatures: list[str] = field(default_factory=list)
     history: list = field(default_factory=list)      # [(n, body, verdict)] for version diff
     parent: str = ""                                 # P2: revise/rollback 的新记录指回原记录
+    rev: int = 0                                     # E9: 乐观锁版本号（每次写操作 +1）
 
 
 @dataclass
@@ -182,6 +183,7 @@ def validate_formula(state: State, store: FormulaStore, body: dict, *, who: str 
         rec.verdict = res.verdict
         rec.validation = out
         rec.formula = body
+        rec.rev = int(getattr(rec, "rev", 0) or 0) + 1
         rec.versions.append({"n": len(rec.versions) + 1, "verdict": res.verdict})
         rec.history.append((len(rec.versions), body, res.verdict))
         state.audit.record(who, "formula.validate", f"{fid} verdict={res.verdict}")
