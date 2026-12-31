@@ -109,12 +109,19 @@ curl -s -X POST http://127.0.0.1:8799/mcp -H 'Content-Type: application/json' \
         <tr><td><code>GET /api/formulas/&lt;id&gt;</code></td><td>详情（含 validation / versions）</td></tr>
         <tr><td><code>POST /api/formulas/&lt;id&gt;/validate</code></td><td>复核（可带 <code>maturity</code>），版本 +1</td></tr>
         <tr><td><code>POST /api/formulas/&lt;id&gt;/publish</code></td><td><b>门禁</b>：verdict=pass 才 → <code>published</code>；否则 <b>422 带 reason</b>，状态停 <code>reviewing</code></td></tr>
+        <tr><td><code>POST /api/formulas/&lt;id&gt;/freeze</code></td><td>上产线锁定：published → frozen（要具名 <code>who</code>）</td></tr>
+        <tr><td><code>POST /api/formulas/&lt;id&gt;/withdraw</code></td><td>撤回 / 作废：published / frozen → retired（要 <code>who</code> + <code>reason</code>）</td></tr>
+        <tr><td><code>POST /api/formulas/&lt;id&gt;/revise</code></td><td>改版：已发布配方开一张新草稿，旧版保持 published</td></tr>
+        <tr><td><code>POST /api/formulas/&lt;id&gt;/rollback</code></td><td>回滚：回到某个历史版本开一张新草稿（<code>to_version</code>）</td></tr>
+        <tr><td><code>POST /api/rules/import</code></td><td>规则录入口：企标 / 合同条款 → 规则库（<b>必须带 source，否则 400</b>）</td></tr>
+        <tr><td><code>POST /api/formulas/approve</code></td><td>审批签名：<b>角色只来自会话</b>，请求体里的 <code>role</code> 一律忽略（无会话 401）</td></tr>
       </tbody>
     </table></div>
     <ul class="limits">
       <li>状态机：<code>draft → designing → validating → reviewing → published → frozen → retired</code></li>
       <li>只有 <code>published</code> 的配方算「正式历史」</li>
-      <li>每条动作进审计：<code>formula.create / validate / publish / publish-refused</code></li>
+      <li>每条动作进审计：<code>formula.create / validate / publish / publish-refused / freeze / withdraw / revise / rollback</code></li>
+      <li>规则录入门槛：<b>没有 source 的规则不投票、也不入库</b>（POST /api/rules/import 整批拒绝）</li>
     </ul>
   </section>
 
