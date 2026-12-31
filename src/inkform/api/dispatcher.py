@@ -245,6 +245,7 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None, *, 
         from inkform.api.formulas import create_formula
         rec = create_formula(state, state.formulas, body, who=str(body.get("who", "api")))
         return 200, {"id": rec.id, "state": rec.state, "verdict": rec.verdict,
+                     "rev": int(getattr(rec, "rev", 0) or 0),
                      "validation": rec.validation}
 
     if method == "GET" and path == "/api/formulas":
@@ -284,6 +285,12 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None, *, 
     if method == "POST" and path.startswith("/api/formulas/") and path.endswith("/validate"):
         from inkform.api.formulas import validate_formula
         fid = path.split("/api/formulas/", 1)[1].rsplit("/validate", 1)[0].strip("/")
+        # E9 乐观锁：带着 if_rev 来 → 与当前 rev 不一致就 409（防止覆盖别人的编辑）
+        if body.get("if_rev") is not None and fid:
+            rec = state.formulas.get(fid)
+            if rec is not None and int(body["if_rev"]) != int(getattr(rec, "rev", 0) or 0):
+                return 409, {"ok": False, "reason": "stale base version (if_rev != current rev)",
+                             "current_rev": int(getattr(rec, "rev", 0) or 0)}
         return validate_formula(state, state.formulas, body, who=str(body.get("who", "api")), fid=fid)
 
     # --- E-02 blockers / E-05 explain / E-04 signature --------------------
@@ -364,7 +371,9 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None, *, 
             return 404, {"error": "formula not found", "id": fid}
         return 200, {"id": rec.id, "name": rec.name, "state": rec.state,
                      "verdict": rec.verdict, "validation": rec.validation,
-                     "versions": rec.versions}
+                     "versions": rec.versions,
+                     "rev": int(getattr(rec, "rev", 0) or 0),
+                     "parent": getattr(rec, "parent", "") or ""}
 
     # --- F-06 corrections --------------------------------------------------
     if method == "GET" and path == "/api/corrections":
@@ -407,7 +416,9 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None, *, 
                       target_kind=body.get("target_kind", ""),
                       target_id=body.get("target_id", ""),
                       change=body.get("change", ""), detail=body.get("detail", ""),
-                      by=body.get("who", ""), at="")
+                      by=body.get("who", ""),
+                      at=body.get("at", "") or __import__("datetime").datetime.now(
+                          __import__("datetime").timezone.utc).isoformat(timespec="seconds"))
         # must point at a real target
         if fb.target_kind == "material" and not any(m.code == fb.target_id for m in state.materials):
             return 404, {"error": f"unknown material {fb.target_id}"}
