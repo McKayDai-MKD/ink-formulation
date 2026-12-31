@@ -17,7 +17,7 @@ ALLOWED_TRANSITIONS = {
     "designing": {"validating"},
     "validating": {"reviewing", "retired"},
     "reviewing": {"published", "retired"},
-    "published": {"frozen"},
+    "published": {"frozen", "retired"},
     "frozen": {"retired"},
     "retired": set(),
 }
