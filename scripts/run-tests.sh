@@ -34,6 +34,7 @@ run_layer "L2 契约（持久化）" tests/pyramid/test_contract_persist.py || r
 run_layer "L2 契约（MCP）"    tests/pyramid/test_contract_mcp.py     || rc=1
 run_layer "L2 契约（规则录入）" tests/pyramid/test_contract_rules.py   || rc=1
 run_layer "L2 契约（生命周期）" tests/pyramid/test_contract_lifecycle.py || rc=1
+run_layer "L2 契约（版本化）" tests/pyramid/test_contract_versions.py  || rc=1
 run_layer "L3 不变量"         tests/pyramid/test_invariant_domain.py || rc=1
 echo ""
 echo "=== L1 单元（全部） ==="
