@@ -32,6 +32,11 @@ def _stub(state: State) -> dict:
 
 def _make_handler(state: State, token: str = "", store_path: str = ""):
     class Handler(BaseHTTPRequestHandler):
+        def _session_role(self) -> str:
+            """会话角色：来自登录会话（测试替身头 X-Inkform-Role），不是请求体。
+            REST 无会话时返回 ""，由 dispatcher 决定 401/403。"""
+            return (self.headers.get("X-Inkform-Role") or "").strip()
+
         def _persist(self) -> None:
             """下单后立刻落盘。写失败要响（500），不能吞。"""
             if not store_path:
@@ -65,7 +70,7 @@ def _make_handler(state: State, token: str = "", store_path: str = ""):
                 return self._send(200, _config(state))
             if path == "/api/settings/async":
                 return self._send(200, _async_get(state))
-            code, body = dispatch(state, "GET", path)
+            code, body = dispatch(state, "GET", path, session_role=self._session_role())
             self._send(code, body)
 
         def do_POST(self) -> None:  # noqa: N802
@@ -81,7 +86,7 @@ def _make_handler(state: State, token: str = "", store_path: str = ""):
             if path == "/api/settings/async":
                 code, out = _async_post(state, body)
                 return self._send(code, out)
-            code, out = dispatch(state, "POST", path, body)
+            code, out = dispatch(state, "POST", path, body, session_role=self._session_role())
             # any POST that succeeded may have changed the store -> snapshot it
             if code < 400:
                 try:
@@ -100,7 +105,7 @@ def _make_handler(state: State, token: str = "", store_path: str = ""):
             except Exception:
                 return self._send(400, {"error": "invalid json"})
             path = urllib.parse.urlparse(self.path).path
-            code, out = dispatch(state, "DELETE", path, body)
+            code, out = dispatch(state, "DELETE", path, body, session_role=self._session_role())
             if code < 400 and store_path:
                 try:
                     self._persist()
