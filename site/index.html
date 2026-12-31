@@ -19,6 +19,7 @@
       <a href="/docs/">文档</a>
       <a href="/architecture/">架构</a>
       <a href="/install/">安装</a>
+      <a href="/console/">操作台</a>
       <a href="/api/">API</a>
       <a href="/import/">导入</a>
       <a href="/guides/">指南</a>
@@ -31,111 +32,85 @@
 
 <main class="wrap">
   <section class="hero">
-    <p class="kicker">开源的油墨配方系统 · 地基阶段</p>
-    <h1>不是 AI 产品，<br>是配方系统的地基。</h1>
-    <p class="lead">料号档案 → 配方对象 → 规则与计算 → 实验反馈。AI 只提建议，判定来自规则和计算——<b>关掉 AI，判决照样能跑。</b></p>
+    <p class="kicker">开源的油墨配方系统 · D1×G1 × 250 tests</p>
+    <h1>让判定<em style="font-style:normal;color:var(--acc)">算出来</em>，<br>不靠人拍脑袋。</h1>
+    <p class="lead">料号档案 → 配方 → 规则与计算 → 实验反馈。<b>判定只来自规则和计算</b>——AI 只提建议，关掉它，判决照样能跑。</p>
     <div class="hero-actions">
-      <a class="btn primary" href="#verify">5 分钟跑一遍</a>
-      <a class="btn ghost" href="https://github.com/McKayDai-MKD/ink-formulation">去 GitHub 看代码</a>
+      <a class="btn primary" href="/console/">进操作台（浏览器里点完）</a>
+      <a class="btn ghost" href="/install/">5 分钟装起来</a>
+      <a class="btn ghost" href="https://github.com/McKayDai-MKD/ink-formulation">GitHub</a>
     </div>
-    <p class="wip"><span class="dot"></span>当前档位 <b>D1 × G1（单厂档）</b>：用公开来源研究数据 + GB 38507 当起点，
-       <b>250 个测试</b>全绿（料号模型、规则引擎、判定门禁、审计、API、MCP、分档、导入、持久化、管理端）。
-       真实工厂数据 / 企标来源 / 模型地址仍是<b>外部输入</b>，没接上之前 <b>不可用于生产</b>。</p>
+    <div class="hero-stats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:26px;max-width:640px">
+      <div class="hs"><div class="n">250</div><div class="l">测试全绿</div></div>
+      <div class="hs"><div class="n">48+</div><div class="l">REST 路由</div></div>
+      <div class="hs"><div class="n">11</div><div class="l">MCP 工具</div></div>
+      <div class="hs"><div class="n">GB 38507</div><div class="l">硬规则（带来源）</div></div>
+    </div>
   </section>
 
-  <section id="status">
-    <h2>当前状态</h2>
-    <div class="cols">
-      <div class="col ok">
-        <h3>现在有的（「软件判」主干）</h3>
-        <ul>
-          <li>料号模型 + 别名归一化（空格 / 全半角不再失配）+ 生命周期（停用/替代/恢复，要人名）</li>
-          <li>六类规则被真读（<code>rule_load.py</code>）；<b>无来源的规则不投票</b>；条件表达式（<code>metric op value</code>）</li>
-          <li>确定性计算：固含 / 密度 / VOC（g/L 与质量%两种）/ 成本；算不了的列「未校验」；求解器 <code>reduce_solvent</code></li>
-          <li><b>GB 38507-2020 的 19 条 VOC 限值</b>（全部带 source）+ 附录A 禁用溶剂硬规则</li>
-          <li>门禁：<b>只有 pass 能进正式历史</b>（422 带 reason + 阻断项）；状态机 + 只增不改的审计；G0 档位一律 403</li>
-          <li>配方对象：两视图（研发/生产）、配方↔BOM 映射、预混料、工艺步骤、<b>版本 diff</b></li>
-          <li>导入：CSV / JSON / 文本 / 文本层 PDF → 暂存 → <b>人工确认</b>（<code>--confirm 人名</code>）→ 入档；<b>原件留档（sha256 可验篡改）</b>；<b>定时拉取</b>（inbox 每 60s）；<b>白名单免复核</b></li>
-          <li>REST 48 条路由 + <b>11 个 MCP 工具</b>（HTTP <code>POST /mcp</code>，读写分离、写要授权、调用进审计）+ Webhook</li>
-          <li>实验 / 试产反馈 / 批次谱系；角色权限 + <b>字段级脱敏</b>（price / cost 仅 owner）</li>
-          <li>D×G 分档机制（profile 进代码）+ AI 契约层（澄清/候选核对/纠偏/否决抑制/版本化）；真调模型未接</li>
-          <li><b>管理端</b>（Strapi 运营台 / 配方编辑页动作 / 导入确认工作台）+ <b>持久化</b>（store.json 重启不丢）</li>
-          <li>250 个测试（单元 + 契约 + 不变量）+ 可复现命令</li>
-        </ul>
+  <section id="flow">
+    <h2>三步，看清它凭什么可信</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="sn">01</div>
+        <h3>料和规则先进档案</h3>
+        <p>料号档案 + TDS（带来源页）+ 企标规则（<b>必须带 source 才投票</b>）。没有来源的规则，一分不计。</p>
       </div>
-      <div class="col no">
-        <h3>现在没有的（等外部输入）</h3>
-        <ul>
-          <li><b>真调模型已接</b>（DeepSeek <code>deepseek-chat</code>；候选生成全链已实测：AI 只提建议，料名回料号档案核对）；<b>企标规则录入口</b>（<code>POST /api/rules/import</code>，没 source 不投票）与<b>状态走全</b>（freeze / withdraw / revise / rollback）已补齐</li>
-          <li>真实工厂 TDS（研究数据只是公开来源典型值）</li>
-          <li>规则来源的企标 / 合同条款（GB 38507 只有国标）</li>
-          <li><b>扫描件 OCR</b>（<code>INKFORM_OCR_ENDPOINT</code> 没配；文本层 PDF 能读）</li>
-          <li>真实数据回流（实验/反馈模型在，缺真实数据）</li>
-          <li><s>独立的域名/站点发布</s> —— 已上线 <b>inkformulation.dev</b>（本页）</li>
-        </ul>
+      <div class="step">
+        <div class="sn">02</div>
+        <h3>判定只来自计算 + 规则</h3>
+        <p>固含 / 密度 / VOC / 成本 是确定性算式；GB 38507 禁用溶剂直接 reject；算不了的（粘度、附着力）<b>明说算不了</b>，不判过。</p>
+      </div>
+      <div class="step">
+        <div class="sn">03</div>
+        <h3>只有 pass 能进正式历史</h3>
+        <p>门禁 422 会给出 reason 和 blockers；每个动作进审计（只增不改）；状态机七态，冻结 / 撤回 / 回滚都有人名。</p>
       </div>
     </div>
-    <p class="note">同步源：仓库 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/STATUS.md">docs/STATUS.md</a>（本站不改写，只引用）。</p>
-  </section>
-
-  <section id="tiers">
-    <h2>分档：数据成熟度 × 治理强度</h2>
-    <p class="note">按「装几台机器」分档是错的——配方系统的硬约束是数据与治理。两个轴各自独立，不能互相顶替。</p>
-    <div class="table-wrap"><table>
-      <thead><tr><th>形态</th><th>D×G</th><th>谁用</th><th>能做什么</th></tr></thead>
-      <tbody>
-        <tr><td><b>试用档</b></td><td>D0 × G0</td><td>一个人一台电脑，只看流程</td><td>全流程跑通，<b>每条判定盖「不可信」水印</b></td></tr>
-        <tr><td>单厂档</td><td>D1 × G1</td><td>小厂 / 一个研发室</td><td>有真料号、有拍板；确定性计算可信</td></tr>
-        <tr><td>规范档</td><td>D2 × G2</td><td>有合规要求的厂</td><td>有出处、有审计；拒绝 / 告警能留证</td></tr>
-        <tr><td>开放档</td><td>D3 × G3</td><td>要接 ERP / LLM 的厂</td><td>AI 协同 + 可编程，调用进审计</td></tr>
-      </tbody>
-    </table></div>
-    <p class="note">升级不是换版本，是「补数据 / 加治理」。</p>
+    <p class="note">想看完整流程图？<a href="/architecture/">架构页</a> 有全部图（架构 · 数据流 · 部署 · 用例）。</p>
   </section>
 
   <section id="arch">
-    <h2>架构：四层，AI 在计算层外</h2>
+    <h2>四层：数据 → 计算 → 判定 → 反馈</h2>
     <figure class="fig">
-  <img src="/assets/diagram-architecture.png" alt="inkformulation 四层架构图：数据层、计算层、判定层、反馈层与 AI 层" width="1120" loading="lazy">
-    <p class="figcap">四层架构：数据 → 计算 → 判定 → 反馈；AI 在判定之外（<a href="/assets/diagram-architecture.svg">矢量版</a>）</p>
-</figure>
-    <p class="note">五条铁律见 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a>。</p>
+      <img src="/assets/diagram-architecture.png" alt="inkformulation 四层架构图：数据层、计算层、判定层、反馈层与 AI 层" width="1120" loading="lazy">
+      <figcaption class="figcap">四层架构——AI 在判定之外（<a href="/assets/diagram-architecture.svg">矢量版</a>）</figcaption>
+    </figure>
+  </section>
+
+  <section id="try">
+    <h2>不用装，先看一眼</h2>
+    <div class="cols">
+      <div class="col ok">
+        <h3>操作台（纯静态页）</h3>
+        <ul>
+          <li>连你自己的内核：<code>python -m inkform.cli serve</code></li>
+          <li>建配方 → 校验 → 发布 → 冻结 / 撤回 / 回滚</li>
+          <li>料号档案 · 规则录入 · 审计，四个 tab 一屏看全</li>
+          <li><a href="/console/">打开操作台 →</a></li>
+        </ul>
+      </div>
+      <div class="col no">
+        <h3>5 分钟命令行验证</h3>
+        <ul>
+          <li><code>pip install -e . pytest</code> → 250 passed</li>
+          <li><code>python -m inkform.cli demo</code> → 整条链路</li>
+          <li><code>python -m inkform.cli validate fixtures/sample.json</code> → D0 水印</li>
+          <li><a href="/install/">完整安装步骤 →</a></li>
+        </ul>
+      </div>
+    </div>
   </section>
 
   <section id="limits">
-    <h2>做不到什么</h2>
+    <h2>它不做的事（先说清楚）</h2>
     <ul class="limits">
-      <li><b>这个项目没有「厂」</b>——研究数据是公开来源典型值，不是任何一家厂的 TDS</li>
-      <li>粘度 / 表面张力 / 附着力 / 干燥时间<b>算不了</b>，只能标「未校验」</li>
-      <li>不做性能预测、不做最优化（没有遗传算法 / 贝叶斯优化）</li>
-      <li>AI 的契约层在（澄清/候选核对/纠偏/否决抑制），但<b>没接真模型</b>；<b>AI 永远不判对错、不算数值、不下结论</b></li>
-      <li>大厂特性：BOM/两视图/权限/Webhook <b>已做</b>；多租户、ERP/MES 集成没做</li>
-      <li>不是多租户；不替代 ERP/MES；<b>不承诺「自动出可生产配方」</b></li>
+      <li><b>不是 AI 产品</b>——AI 只提建议、给解释；判定来自规则与计算</li>
+      <li>没有真实工厂 TDS——研究数据是公开来源典型值；算不了的（粘度/附着力/干燥时间）只列「未校验」</li>
+      <li>不做性能预测、不做配方最优化；不替代 ERP/MES；不承诺「自动出可生产配方」</li>
+      <li>企标 / 合同条款要你自己录（<code>POST /api/rules/import</code>，没 source 整批拒）</li>
     </ul>
-    <p class="note">完整清单（同源 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/LIMITS.md">docs/LIMITS.md</a>）。</p>
-  </section>
-
-  <section id="verify">
-    <h2>5 分钟验证</h2>
-<pre class="code"># ① 测试（不需要模型、不需要服务器）
-pip install -e . pytest &amp;&amp; python -m pytest tests -q    # 期望：250 passed
-
-# ② 冒烟：示例数据 → 不可信（D0 水印）
-python -m inkform.cli validate fixtures/sample.json
-# 期望：verdict = advisory，coverage &lt; 100%，snapshot.unverified_demo = true
-
-# ③ 研究数据当 D1 起点 → 可信
-python -m inkform.cli validate fixtures/validate-d1.json --maturity D1 \
-  --catalogue data/materials-researched.json --specs data/rules-from-gb38507.json
-# 期望：verdict = pass，coverage = 100，unverified_demo = false
-#       unverified 里只剩 viscosity/surface_tension/adhesion/drying_time
-
-# ④ 一条命令走完整链路：建→校验→阻断项→BOM→签名→发布→解释
-python -m inkform.cli demo
-
-# ⑤ 门禁：advisory 不许发布（退出码 1）
-python -m inkform.cli gate --verdict advisory</pre>
-    <p class="note">跑不通就别信这一页。</p>
+    <p class="note">完整边界：<a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/LIMITS.md">docs/LIMITS.md</a></p>
   </section>
 </main>
 
