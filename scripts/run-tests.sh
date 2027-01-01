@@ -35,7 +35,10 @@ run_layer "L2 契约（MCP）"    tests/pyramid/test_contract_mcp.py     || rc=1
 run_layer "L2 契约（规则录入）" tests/pyramid/test_contract_rules.py   || rc=1
 run_layer "L2 契约（生命周期）" tests/pyramid/test_contract_lifecycle.py || rc=1
 run_layer "L2 契约（版本化）" tests/pyramid/test_contract_versions.py  || rc=1
+run_layer "L2 契约（求解器）" tests/pyramid/test_contract_solver.py    || rc=1
+run_layer "L1 求解器（穷举）" tests/test_solver_exhaustive.py           || rc=1
 run_layer "L3 不变量"         tests/pyramid/test_invariant_domain.py || rc=1
+run_layer "L3 不变量（接线）" tests/pyramid/test_invariant_wiring.py || rc=1
 echo ""
 echo "=== L1 单元（全部） ==="
 $PY -m pytest tests -q 2>&1 | tail -1
