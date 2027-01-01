@@ -1,6 +1,6 @@
 # Roadmap & current state
 
-> 最后更新：2026-12-31（**250 个测试**）。所有日期均为 2026 年。
+> 最后更新：2026-12-31（**284 个测试**）。所有日期均为 2026 年。
 > 「当前」= 今天真做完了什么；「路线图」= 接下来按什么顺序做。
 > ★ 没验证过的写「没测过」，不写「支持」。
 
@@ -41,7 +41,7 @@
 | 配方版本 / 对比 | ✅ | ✅ | `history` + `compare_versions`（逐行 added/removed/changed） |
 | 规则库（六类） | ✅ | ✅ | 六类真读；**没 source 不投票**；规则体检 `/api/rules/lint` |
 | 规则表达式 | ✅ | ✅ | `conditional`：`when` 写 `metric op value`，在算完属性后评估 |
-| 确定性计算 | ✅ | ✅ | 固含 / 密度 / VOC（g/L + 质量%）/ 成本；`reduce_solvent` |
+| 确定性计算 | ✅ | ✅ | 固含 / 密度 / VOC（g/L + 质量%）/ 成本；`reduce_solvent`（已接 `POST /api/formulas/<id>/reduce-voc`） |
 | 未校验清单 / 覆盖率降级 | ✅ | ✅ | 四件套；覆盖率 < 阈值 → advisory |
 | 判定 / 门禁 | ✅ | ✅ | 只 pass 发布；422 + reason + blockers；**G0 一律 403** |
 | 状态机 | ✅ | ✅ | draft→…→published→frozen→retired |
@@ -57,7 +57,7 @@
 | 决策快照 / 可复算 | ✅ | ✅ | `snapshot.inputs` + `replay()` |
 | BOM / 两视图 | ✅ | ✅ | `bom_from_solution` + `diff`；`to_production` |
 
-**测试**：250 个（core 包 / 导入 / 规则 / 门禁 / MCP / AI 层 / 条件表达式 / 档位 / 端到端 / 持久化 / 原件留档）。
+**测试**：284 个（core 包 / 导入 / 规则 / 门禁 / MCP / AI 层 / 条件表达式 / 档位 / 端到端 / 持久化 / 原件留档）。
 
 ---
 
@@ -133,7 +133,7 @@
 
 ```bash
 # ① 测试全绿（不需要模型、不需要服务器）
-python -m pytest tests -q                 # 期望：250 passed
+python -m pytest tests -q                 # 期望：284 passed
 
 # ② 一条命令走完：建→校验→阻断项→BOM→签名→发布→解释
 python -m inkform.cli demo                 # 期望：verdict=pass，state=published
