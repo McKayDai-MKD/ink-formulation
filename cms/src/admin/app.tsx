@@ -10,6 +10,7 @@ import type { StrapiApp } from '@strapi/strapi/admin';
 import React from 'react';
 import { PuzzlePiece } from '@strapi/icons';
 import InkformPage from './pages/InkformPage';
+import FormulasPage from './pages/FormulasPage';
 
 function adminToken(): string {
   try {
@@ -188,6 +189,15 @@ function registerInkform(app: any) {
       intlLabel: { id: 'inkform.menu.title', defaultMessage: 'inkform 运营台' },
       // Strapi 5 只认 `Component`（大写）；写成 component 会被静默丢弃、菜单不出现
       Component: () => Promise.resolve({ default: InkformPage }),
+    });
+    app.addMenuLink({
+      to: 'plugins/inkform-formulas',
+      id: 'inkform-formulas',
+      icon: PuzzlePiece,
+      permissions: [],
+      position: 4,
+      intlLabel: { id: 'inkform.formulas.title', defaultMessage: '配方（内核）' },
+      Component: () => Promise.resolve({ default: FormulasPage }),
     });
   } catch (e) {
     console.error('[inkform] menu registration failed', e);
