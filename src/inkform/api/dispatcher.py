@@ -299,6 +299,17 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None, *, 
         fid = path.split("/api/formulas/", 1)[1].rsplit("/versions", 1)[0].strip("/")
         return compare_versions(state.formulas, fid)
 
+    # --- D-05 求解器：VOC 达标（reduce_solvent 接到 API）-------------------
+    if method == "POST" and path.startswith("/api/formulas/") and path.endswith("/reduce-voc"):
+        from inkform.api.formulas import reduce_solvent_for_formula
+        fid = path.split("/api/formulas/", 1)[1].rsplit("/reduce-voc", 1)[0].strip("/")
+        target = body.get("target_voc_g_per_l")
+        if target is None:
+            target = body.get("target")
+        if target is None:
+            return 400, {"error": "missing target_voc_g_per_l"}
+        return reduce_solvent_for_formula(state, state.formulas, fid, target)
+
     if method == "GET" and path.startswith("/api/formulas/") and path.endswith("/blockers"):
         from inkform.api.formulas import blocking_items
         fid = path.split("/api/formulas/", 1)[1].rsplit("/blockers", 1)[0].strip("/")
