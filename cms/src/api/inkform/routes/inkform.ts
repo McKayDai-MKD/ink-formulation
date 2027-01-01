@@ -41,6 +41,12 @@ export default {
     },
     {
       method: 'GET',
+      path: '/inkform/formulas',
+      handler: 'inkform.formulas',
+      config: { policies: [], middlewares: [], auth: false },
+    },
+    {
+      method: 'GET',
       path: '/inkform/imports',
       handler: 'inkform.imports',
       config: { policies: [], middlewares: [], auth: false },
