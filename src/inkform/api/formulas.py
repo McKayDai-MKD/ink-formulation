@@ -269,3 +269,27 @@ def publish_formula(state: State, store: FormulaStore, fid: str, *, who: str = "
     rec.state = transition(rec.state, "published", who=who, log=state.audit)
     state.audit.record(who, "formula.publish", fid)
     return 200, {"ok": True, "id": fid, "state": rec.state, "verdict": rec.verdict}
+
+
+# --- D-05 求解器入口：VOC 达标（reduce_solvent 接到 API）----------------------
+def reduce_solvent_for_formula(state: State, store: FormulaStore, fid: str,
+                               target_voc_g_per_l: float) -> tuple[int, dict]:
+    """D-05: how much free solvent must be removed to hit a VOC target (g/L).
+
+    Thin wrapper around engine.compute.reduce_solvent — the engine does the
+    maths, this only resolves the stored formula and reports its answer.
+    A target below the resin's own-solvent floor comes back as
+    removed_fraction=None + floor_g_per_l (honest "not reachable").
+    """
+    from inkform.engine.compute import reduce_solvent
+
+    rec = store.get(fid)
+    if rec is None:
+        return 404, {"error": "formula not found", "id": fid}
+    formula = _formula_from_body(rec.formula if isinstance(rec.formula, dict) else {})
+    by_code = {m.code: m for m in state.materials}
+    try:
+        out = reduce_solvent(formula, by_code, float(target_voc_g_per_l))
+    except (TypeError, ValueError):
+        return 400, {"error": "target_voc_g_per_l must be a number"}
+    return 200, {"id": fid, "target_voc_g_per_l": float(target_voc_g_per_l), **out}
