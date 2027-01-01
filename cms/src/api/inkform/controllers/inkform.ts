@@ -214,6 +214,14 @@ export default {
     ctx.body = r.body;
   },
 
+  // 配方列表：直接读内核（配方只在 store.json，不镜像到 Strapi 集合 —— 避免两份数据打架）
+  async formulas(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const r = await getInkform('/api/formulas');
+    ctx.status = r.status;
+    ctx.body = r.body;
+  },
+
   // L-04 导入确认工作台：待确认清单（只读）
   async imports(ctx: any) {
     if (!(await requireAdmin(ctx))) return;
