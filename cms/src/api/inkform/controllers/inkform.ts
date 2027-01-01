@@ -103,6 +103,34 @@ async function callInkform(path: string, payload: any, role = '') {
  * create/update 权限，和 formula_id 回写同一条路）。
  * 失败不静默：返回 {ok:false, warning}。
  */
+
+// 把内核的导入暂存条目同步到 Strapi 的「导入暂存」集合（服务端 documents API，绕过 HTTP 权限）
+// 让内容管理器里也能看到待确认区（内核仍是唯一数据源）
+async function syncImportRecordToStrapi(rec: any) {
+  if (!rec || !rec.code) return { ok: false, warning: 'no code' };
+  try {
+    const all: any = (globalThis as any).strapi;
+    const docs = all?.documents?.('api::importrecord.importrecord');
+    if (!docs) return { ok: false, warning: 'strapi.documents unavailable' };
+    const data: any = {
+      code: rec.code || '', datasheet_name: rec.name || rec.code || '',
+      fields: rec.fields || {}, decision: rec.decision || 'new',
+      reason: rec.reason || '', confirmed_by: rec.confirmed_by || '',
+      source_doc: rec.source_doc || '',
+    };
+    const found = await docs.findMany({ filters: { code: data.code }, limit: 1 });
+    const existing = Array.isArray(found) ? found[0] : null;
+    if (existing && existing.documentId) {
+      const up = await docs.update({ documentId: existing.documentId, data });
+      return { ok: true, action: 'updated', documentId: up?.documentId };
+    }
+    const created = await docs.create({ data });
+    return { ok: true, action: 'created', documentId: created?.documentId };
+  } catch (e: any) {
+    return { ok: false, warning: String(e && e.message || e) };
+  }
+}
+
 async function syncMaterialToStrapi(code: string) {
   if (!code) return { ok: false, warning: 'no code' };
   const port = process.env.PORT || 1337;
@@ -256,6 +284,13 @@ export default {
     const body = ctx.request.body || {};
     if (!body.datasheet) return ctx.badRequest('missing `datasheet`');
     const r = await callInkform('/api/imports', { datasheet: body.datasheet });
+    if (r.status === 200 && r.body?.staged) {
+      // 同步到 Strapi 的「导入暂存」集合（内容管理器里也能看见）
+      const idx = r.body.index;
+      const list: any = await getInkform('/api/imports');
+      const rec = (list.body?.data || []).find((x: any) => x.index === idx) || null;
+      r.body = { ...r.body, synced: await syncImportRecordToStrapi(rec) };
+    }
     ctx.status = r.status;
     ctx.body = r.body;
   },
@@ -321,7 +356,11 @@ export default {
     if (r.status === 200 && r.body?.ok) {
       // 回写 Strapi 的 materials 档案（两边对齐）：拿内核最新这条料号
       const synced = await syncMaterialToStrapi(r.body.code);
-      r.body = { ...r.body, synced };
+      // 同步「导入暂存」集合（confirmed_by 等状态跟着更新）
+      const list: any = await getInkform('/api/imports');
+      const rec = (list.body?.data || []).find((x: any) => x.index === idx) || null;
+      const recSync = await syncImportRecordToStrapi(rec);
+      r.body = { ...r.body, synced, recordSynced: recSync };
     }
     ctx.status = r.status;
     ctx.body = r.body;
