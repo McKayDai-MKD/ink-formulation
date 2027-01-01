@@ -141,14 +141,16 @@ export default function InkformPage() {
       }
     } catch { /* 导入区拿不到不影响主页 */ }
     try {
-      const r = await get('/api/formulas?pagination[pageSize]=5&sort[0]=updatedAt:desc', { headers: authHeaders() });
-      const raw = r.data?.data ?? r.data ?? [];
-      const rows = (Array.isArray(raw) ? raw : []).map((d: any) => ({
-        id: d.documentId || d.id,
+      // 配方只在内核 store.json 里（不镜像到 Strapi 集合）：直接读内核
+      const r = await fetch('/api/inkform/formulas', { headers: authHeaders() });
+      const j = await r.json();
+      const raw = Array.isArray(j?.data) ? j.data : (Array.isArray(j) ? j : []);
+      const rows = raw.slice(0, 5).map((d: any) => ({
+        id: d.id || '',
         title: d.name || '(未命名)',
-        state: d.state || d.lifecycle_status || '',
+        state: d.state || '',
         verdict: d.verdict || '',
-        formulaId: d.formula_id || '',
+        formulaId: d.id || '',
         versionsCount: 0,
         diffCount: 0,
       }));
