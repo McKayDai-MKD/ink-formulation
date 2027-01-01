@@ -154,7 +154,11 @@ def reduce_solvent(formula, materials_by_code: dict[str, Material], target_voc_g
             mass += w
             vol += w / d
             vm += w * v
-        if vol <= 0 or mass <= 0:
+        if mass <= 1e-12:
+            # 全挥发分被去光（例如纯溶剂配方）：没有不挥发物、也没有挥发物，VOC 就是 0。
+            # 这是「无配方」的极限，不是「算不了」——floor 应报 0 而���是 cannot compute。
+            return 0.0
+        if vol <= 0:
             return None
         return (vm / vol) * 1000.0
 
