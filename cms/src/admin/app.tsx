@@ -13,6 +13,7 @@ import InkformPage from './pages/InkformPage';
 import FormulasPage from './pages/FormulasPage';
 import RequestPage from './pages/RequestPage';
 import ImportPage from './pages/ImportPage';
+import { installInkformStyles } from './pages/inkform-shared';
 
 function adminToken(): string {
   try {
@@ -228,6 +229,7 @@ function registerInkform(app: any) {
 export default {
   config: {},
   bootstrap(app: StrapiApp) {
+    try { installInkformStyles(); } catch (e) { console.warn('[inkform] inject styles failed', e); }
     registerInkform(app);
     const cm: any = app.getPlugin('content-manager' as any) as any;
     const api = cm?.apis;
