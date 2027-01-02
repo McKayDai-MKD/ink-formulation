@@ -62,3 +62,25 @@ def test_publish_audit_records_event(client):
 def test_unknown_formula_publish_is_404(client):
     code, body = client.post("/api/formulas/F-9999/publish", {"who": "x"})
     assert code == 404
+
+
+# --- 2027-01-02 P0：未声明 scope 不得给 pass ---------------------------------
+def test_scope_unclear_never_passes():
+    """spec 需要声明印刷方式/承印物才能判断，未声明时 verdict 不能是 pass。
+
+    否则新人会看到绿色「通过 PASS」，其实是「没数据可判」。
+    """
+    from inkform.engine.validate import validate
+    from inkform.model.formula import Formula, FormulaLine, FormulaSolution
+    from inkform.model.material import Material, TdsValue as Tds
+    from inkform.model.rule import Spec
+
+    mats = [Material(code="R1", name="树脂", tags=["树脂"],
+                     tds={"solids": Tds(0.6), "density": Tds(1.05), "voc": Tds(0.4)})]
+    f = Formula(solutions=[FormulaSolution("A", [FormulaLine("R1", 100)])])
+    # 这条 spec 带 scope_print_type → 没传 print_type 就没法判
+    sp = Spec(metric="voc_pct", max=5, unit="%", scope_print_type="水性柔印油墨",
+              source="GB 38507-2020 表1")
+    res = validate(f, mats, specs=[sp], data_maturity="D1")  # 故意不传 print_type
+    assert res.verdict != "pass", f"未声明 scope 竟然给了 pass: {res.verdict}"
+    assert any(u.get("metric") == "spec_scope_unclear" for u in res.unverified)
