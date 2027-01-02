@@ -70,3 +70,24 @@ def test_rule_import_rejects_bad_kind(client):
         "rules": [{"rule_id": "Q-5", "kind": "nonsense", "when": "溶剂", "limit": 50}],
     })
     assert code == 400, f"非法 kind 竟然入库: {code} {body}"
+
+
+# --- 2027-01-02：删规则（要具名 + 理由 + 审计） ------------------------------
+def test_rule_delete_needs_who_and_reason(client):
+    code, body = client.post("/api/rules/import", {
+        "source": "企标 T", "who": "alice",
+        "rules": [{"rule_id": "TD-1", "kind": "quantity", "when": "溶剂",
+                   "limit": 50, "message": "x", "severity": "warning"}]})
+    assert code == 200, body
+    code, b = client.post("/api/rules/delete", {"rule_id": "TD-1", "who": "", "reason": "r"})
+    assert code == 400, b
+    code, b = client.post("/api/rules/delete", {"rule_id": "TD-1", "who": "alice", "reason": ""})
+    assert code == 400, b
+    code, b = client.post("/api/rules/delete", {"rule_id": "TD-1", "who": "alice", "reason": "重复"})
+    assert code == 200 and b.get("deleted") == "TD-1", b
+    # 删完不在列表里
+    code, rs = client.get("/api/rules")
+    assert not any(r.get("rule_id") == "TD-1" for r in rs.get("data", [])), rs
+    # 再删 404
+    code, b = client.post("/api/rules/delete", {"rule_id": "TD-1", "who": "alice", "reason": "x"})
+    assert code == 404, b
