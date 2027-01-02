@@ -234,6 +234,15 @@ export default {
     }
   },
 
+  // D-06 求解器：给定指标上限/类目/权重 → 反推配比（转发内核 /api/solve）
+  async solve(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const body = ctx.request.body || {};
+    const r = await callInkform('/api/solve', body, ctx.state.councilRole || 'submitter');
+    ctx.status = r.status;
+    ctx.body = r.body;
+  },
+
   // 给运营台下拉用：料号档案活在内核里，页面不再写死一份
   async materials(ctx: any) {
     if (!(await requireAdmin(ctx))) return;
