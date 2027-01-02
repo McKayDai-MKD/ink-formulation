@@ -2,8 +2,7 @@
 """需求翻译层单元测试（req_to_specs）—— 守住 4 个真实修复。"""
 import sys, os
 from pathlib import Path
-_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(_ROOT / "config"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "config"))
 import req_to_specs as R
 
 
@@ -45,3 +44,29 @@ def test_food_packaging_hits_non_absorbent():
 def test_voc_low_intent():
     o = R.translate_to_clarify("在PET薄膜上丝网印图案，VOC要低")
     assert o["targets"].get("voc_pct", 0) >= 0.2, o["targets"]
+
+
+def test_curing_uv_recognized():
+    o = R.translate_to_clarify("铝罐上UV印刷，要耐高温")
+    assert o.get("curing") == ["uv"], o.get("curing")
+    # UV 是固化方式，不当作印刷工艺
+    assert o["print_type"] == "", o["print_type"]
+    # 提示用户还欠印刷工艺
+    assert any("固化方式" in p and "印刷工艺" in p for p in o.get("pending", [])), o.get("pending")
+
+
+def test_curing_bake_recognized():
+    o = R.translate_to_clarify("铝箔上烘烤")
+    assert o.get("curing") == ["bake"], o.get("curing")
+
+
+def test_curing_empty_when_not_mentioned():
+    o = R.translate_to_clarify("纸箱上印字，要便宜")
+    assert o.get("curing") == [], o.get("curing")
+
+
+def test_curing_and_process_coexist():
+    """UV + 丝网：固化方式和印刷工艺都能识别，不互相吞。"""
+    o = R.translate_to_clarify("PET薄膜上UV丝网印刷")
+    assert o.get("curing") == ["uv"]
+    assert o["print_type"] == "网印油墨"
