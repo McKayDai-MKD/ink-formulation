@@ -37,8 +37,8 @@
   <section>
     <h2>分层图</h2>
     <figure class="fig">
-  <img src="/assets/diagram-architecture.png" alt="四层架构图：数据层、计算层、判定层、反馈层与 AI 层" width="1120" loading="lazy">
-    <p class="figcap">四层架构 · 五条铁律见 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a></p>
+  <img src="/assets/diagram-architecture.png" alt="当前实现架构图：界面层 4 页 → Strapi 转发层 → Python 内核（需求翻译/求解器/计算判定/规则料号库/生成级反馈/审计）→ store.json" width="1120" loading="lazy">
+    <p class="figcap">当前实现：4 页界面经 Strapi 转发到 Python 内核；判定只来自内核（compute + gate），模型不参与下结论。五条铁律见 <a href="https://github.com/McKayDai-MKD/ink-formulation/blob/main/docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a></p>
 </figure>
 
   </section>
@@ -103,6 +103,15 @@
   </section>
 
   <section>
+    <h2>一句话到发布（关键流程）</h2>
+    <p class="lead">主链 6 步：一句话需求 → 需求翻译 → 带到配方门禁 → 求解并填入 → 校验判定 → 提交发布（门禁）。另有三条旁路与三种异常分支。</p>
+    <figure class="fig">
+  <img src="/assets/diagram-flow-request.png" alt="关键流程图：一句话需求 → 需求翻译 → 带到配方门禁 → 求解并填入 → 校验判定 → 提交发布；含导入确认、白名单、生成级反馈三条旁路与异常流程" width="1120" loading="lazy">
+  <p class="figcap">一句话到发布：主链 6 步 · 旁路 3 条（导入确认 / 供应商白名单 / 生成级反馈）· 异常（不可行报违约项、未知料号软警告、内核离线红标）</p>
+</figure>
+  </section>
+
+  <section>
     <h2>数据怎么流（一次校验）</h2>
 <figure class="fig">
   <img src="/assets/diagram-flow.png" alt="数据流图：一次校验从 POST /api/formulas 到 verdict 与快照" width="1120" loading="lazy">
@@ -123,8 +132,8 @@
     <h2>用例图</h2>
     <p class="lead">谁在用这个系统、能做哪些事、每一步守的是什么规矩。正向（提交 → 校验 → 发布）与逆向（改版 / 撤回 / 冻结 / 回滚）都在里面。</p>
     <figure class="fig">
-  <img src="/assets/diagram-usecase.png" alt="用例图：配方工程师、评审人、系统、外部程序与系统边界内的用例" width="1120" loading="lazy">
-    <p class="figcap">用例图：实线椭圆 = 用例 · 虚线圆角框 = 系统边界 · 人形 = 参与者</p>
+  <img src="/assets/diagram-usecase.png" alt="用例图：调墨员、工程师、仓库采购、审核管理者四类角色与翻译需求、求解校验发布、导入确认与白名单、查看记录等用例" width="1120" loading="lazy">
+    <p class="figcap">用例图：4 类角色 × 5 个用例（翻译需求 / 求解校验发布 / 导入确认&白名单 / 查看记录 / 共同的经验回流）</p>
 </figure>
 
     <h3>角色 × 用例（权限矩阵）</h3>
