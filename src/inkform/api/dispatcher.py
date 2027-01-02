@@ -666,7 +666,8 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None, *, 
         if tr:
             out["translation"] = {"spec_draft": tr.get("spec_draft", []),
                                   "weights": tr.get("weights", {}),
-                                  "pending": tr.get("pending", [])}
+                                  "pending": tr.get("pending", []),
+                                  "curing": tr.get("curing", [])}
         return 200, out
 
     if method == "POST" and path == "/api/ai/candidates":
