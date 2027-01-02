@@ -26,6 +26,7 @@ class State:
     specs: list = field(default_factory=list)          # sourced Spec objects (GB 38507 …)
     corrections: object = None                         # Corrections (F-06), set lazily
     feedbacks: object = None                           # FeedbackLog (G-03), set lazily
+    gen_feedback: object = None                        # GenerationFeedbackLog (G-06)
     dicts: object = None                               # controlled vocabularies (A-05)
     lifecycle: object = None                           # Lifecycle (A-04)
     lineage: object = None                             # Lineage (G-05)
@@ -54,6 +55,13 @@ class State:
             from inkform.model.feedback import FeedbackLog
             self.feedbacks = FeedbackLog()
         return self.feedbacks
+
+    @property
+    def genfb(self):
+        if self.gen_feedback is None:
+            from inkform.model.gen_feedback import GenerationFeedbackLog
+            self.gen_feedback = GenerationFeedbackLog()
+        return self.gen_feedback
 
     @property
     def life(self):
@@ -155,6 +163,96 @@ def _mat_from_json(d: dict) -> Material:
                     aliases=d.get("aliases", []), tds=tds)
 
 
+
+
+# --- 需求翻译桥（2027-01-02 整改 #1）------------------------------------
+# 把「一句话需求」用 规则库(req_to_specs) 翻成 clarify 需要的 print_type /
+# substrate / targets。规则库不在时静默降级（返回空），不阻断 clarify。
+_REQ_SPECS = None
+
+def _requirement_translate(text: str) -> dict:
+    global _REQ_SPECS
+    if not text:
+        return {}
+    if _REQ_SPECS is None:
+        try:
+            import pathlib
+            here = pathlib.Path(__file__).resolve()
+            # Temp/gh-src/ink-formulation/src/inkform/api -> 向上找 config
+            here = pathlib.Path(__file__).resolve()
+            # 先找仓库内的 config/（随仓库分发），再找 monorepo 的 sub-projects 路径
+            bases = [here.parents[3] / "config", here.parents[4] / "config"]
+            for base in [here.parents[4], here.parents[5], here.parents[6]]:
+                bases.append(base / "sub-projects" / "ink-formulation" / "config")
+            for cand in bases:
+                if (cand / "req_to_specs.py").exists():
+                    import sys as _sys
+                    if str(cand) not in _sys.path:
+                        _sys.path.insert(0, str(cand))
+                    import importlib
+                    _REQ_SPECS = importlib.import_module("req_to_specs")
+                    break
+            if _REQ_SPECS is None:
+                _REQ_SPECS = False
+        except Exception:  # noqa: BLE001
+            _REQ_SPECS = False
+    if not _REQ_SPECS:
+        return {}
+    try:
+        return _REQ_SPECS.translate_to_clarify(text)
+    except Exception:  # noqa: BLE001
+        return {}
+
+def _apply_gen_guidance(state, demand: str, proposals: list) -> list:
+    """G-06: filter candidate proposals using lessons learned from prior human edits.
+
+    三类硬约束都生效：配比上下限、指标上下限、能力约束（UV/烘烤/电晕…）。
+    """
+    from inkform.model.gen_feedback import apply_guidance, guidance_from_lessons
+    lessons = state.genfb.lessons_for(demand)
+    g = guidance_from_lessons(lessons)
+    if not (g.part_limits or g.metric_limits or g.hard_constraints):
+        return proposals
+    out = apply_guidance(proposals, g)
+    if g.hard_constraints:
+        out = _apply_hard_constraints(out, g.hard_constraints)
+    return out
+
+
+def _apply_hard_constraints(proposals: list, constraints: list) -> list:
+    """能力约束：每条 {target, tags} 要求候选里至少一个材料的 tags 命中。
+
+    数据来源：state.ruleset 的 materials? 这里用轻量映射：优先用 state 上的
+    material_tags（由 ruleset loader 注入），没有就按材料 code 前缀猜（RES_UV → UV）。
+    """
+    if not constraints:
+        return proposals
+    out = []
+    for c in proposals or []:
+        lines = c.get("lines", []) or []
+        codes = [((l.get("name") or l.get("material_code") or "")).upper() for l in lines]
+        ok = True
+        for con in constraints:
+            tags = [t.upper() for t in (con.get("tags") or [])]
+            if not tags:
+                continue  # 没有能力标签的约束不强行判断
+            if not any(any(t in code for t in tags) for code in codes):
+                ok = False
+                break
+        if ok:
+            out.append(c)
+    return out
+
+
+def _guidance_dict(state, demand: str) -> dict:
+    from inkform.model.gen_feedback import guidance_from_lessons
+    g = guidance_from_lessons(state.genfb.lessons_for(demand))
+    return {"part_limits": g.part_limits, "metric_notes": g.metric_notes,
+            "constraint_notes": g.constraint_notes, "weight_notes": g.weight_notes,
+            "metric_limits": g.metric_limits, "hard_constraints": g.hard_constraints,
+            "weight_overrides": g.weight_overrides, "sources": g.sources}
+
+
 def dispatch(state: State, method: str, path: str, body: dict | None = None, *, session_role: str = ""):
     """Route one request. Returns (status_code, payload).
 
@@ -244,9 +342,15 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None, *, 
     if method == "POST" and path == "/api/formulas":
         from inkform.api.formulas import create_formula
         rec = create_formula(state, state.formulas, body, who=str(body.get("who", "api")))
-        return 200, {"id": rec.id, "state": rec.state, "verdict": rec.verdict,
-                     "rev": int(getattr(rec, "rev", 0) or 0),
-                     "validation": rec.validation}
+        out = {"id": rec.id, "state": rec.state, "verdict": rec.verdict,
+               "rev": int(getattr(rec, "rev", 0) or 0),
+               "validation": rec.validation}
+        if getattr(rec, "unknown_materials", None):
+            out["warnings"] = [
+                {"code": "unknown_material", "material": k, "suggestion": v}
+                for k, v in rec.unknown_materials.items()
+            ]
+        return 200, out
 
     if method == "GET" and path == "/api/formulas":
         return 200, {"data": [{"id": r.id, "name": r.name, "state": r.state,
@@ -452,15 +556,93 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None, *, 
     if method == "GET" and path == "/api/feedback":
         return 200, {"data": [f.__dict__ for f in state.fb.items]}
 
+    # --- G-06 generation-level feedback loop --------------------------------
+    if method == "POST" and path == "/api/feedback/generation":
+        from inkform.model.gen_feedback import (
+            GenerationFeedback, OUTCOME_ADJUST, OUTCOME_OK, OUTCOME_REJECT,
+            KIND_PART, KIND_METRIC, KIND_CONSTRAINT, KIND_WEIGHT,
+        )
+        fid = str(body.get("formula_id", "")).strip()
+        if not fid:
+            return 400, {"error": "formula_id is required"}
+        # target must point at a real formula record
+        rec = state.formulas.get(fid)
+        if rec is None:
+            return 404, {"error": f"unknown formula {fid}"}
+        outcome = body.get("outcome", OUTCOME_ADJUST)
+        if outcome not in (OUTCOME_OK, OUTCOME_ADJUST, OUTCOME_REJECT):
+            return 400, {"error": f"outcome must be ok|adjust|reject, got {outcome}"}
+        kind = body.get("kind", KIND_PART)
+        if kind not in (KIND_PART, KIND_METRIC, KIND_CONSTRAINT, KIND_WEIGHT):
+            return 400, {"error": f"kind must be part|metric|constraint|weight, got {kind}"}
+        payload = dict(body.get("payload") or {})
+        if kind == "constraint" and not payload.get("tags"):
+            # 自动从目标 / 原因里抽能力标签（UV / 烘烤 / 电晕 …）
+            blob = f"{body.get('target', '')} {body.get('reason', '')}".lower()
+            tag_map = {"uv": ["UV"], "紫外": ["UV"], "烘烤": ["烘烤"], "烧结": ["烘烤"],
+                       "电晕": ["电晕"], "corona": ["电晕"]}
+            tags = []
+            for k, v in tag_map.items():
+                if k in blob and v not in tags:
+                    tags += v
+            if tags:
+                payload["tags"] = tags
+        fb = GenerationFeedback(
+            formula_id=fid,
+            demand=str(body.get("demand", "")),
+            outcome=outcome,
+            kind=kind,
+            target=str(body.get("target", "")),
+            before=str(body.get("before", "")),
+            after=str(body.get("after", "")),
+            reason=str(body.get("reason", "")),
+            by=str(body.get("who", body.get("by", "api"))),
+            at=str(body.get("at", "")) or __import__("datetime").datetime.now(
+                __import__("datetime").timezone.utc).isoformat(timespec="seconds"),
+            payload=payload,
+        )
+        saved = state.genfb.add(fb)
+        state.audit.record(fb.by, "feedback.generation",
+                           f"{saved.feedback_id} {fid} {outcome} {kind} {saved.target}")
+        return 200, {"ok": True, "id": saved.feedback_id, "n": len(state.genfb.items)}
+
+    if method == "GET" and (path == "/api/feedback/generation"
+                            or path.startswith("/api/feedback/generation?")):
+        from urllib.parse import parse_qs
+        q = path.split("?", 1)[1] if "?" in path else ""
+        if parse_qs(q).get("view") == ["lessons"]:
+            demand = (parse_qs(q).get("demand") or [""])[0]
+            ls = state.genfb.lessons_for(demand)
+            return 200, {"data": [f.__dict__ for f in ls], "n": len(ls)}
+        out = [f.__dict__ for f in state.genfb.items]
+        return 200, {"data": out, "n": len(out)}
+
+    if method == "GET" and path == "/api/feedback/generation/lessons":
+        from urllib.parse import parse_qs, urlparse
+        demand = ""
+        q = path.split("?", 1)[1] if "?" in path else ""
+        if q:
+            demand = (parse_qs(q).get("demand") or [""])[0]
+        ls = state.genfb.lessons_for(demand)
+        return 200, {"data": [f.__dict__ for f in ls], "n": len(ls)}
+
     # --- F-01 clarify / F-02 candidates / F-09 versions --------------------
     if method == "POST" and path == "/api/ai/clarify":
         from inkform.modules.ai import clarify
-        d = clarify(body.get("text", ""), print_type=body.get("print_type", ""),
-                    substrate=body.get("substrate", ""), targets=body.get("targets"))
-        return 200, {"draft": {"text": d.text, "print_type": d.print_type,
-                               "substrate": d.substrate, "targets": d.targets,
-                               "missing": d.missing},
-                     "ready": not d.missing}
+        tr = _requirement_translate(body.get("text", ""))
+        pt = body.get("print_type") or tr.get("print_type", "")
+        sb = body.get("substrate") or tr.get("substrate", "")
+        tg = body.get("targets") or tr.get("targets", {}) or None
+        d = clarify(body.get("text", ""), print_type=pt, substrate=sb, targets=tg)
+        out = {"draft": {"text": d.text, "print_type": d.print_type,
+                         "substrate": d.substrate, "targets": d.targets,
+                         "missing": d.missing},
+               "ready": not d.missing}
+        if tr:
+            out["translation"] = {"spec_draft": tr.get("spec_draft", []),
+                                  "weights": tr.get("weights", {}),
+                                  "pending": tr.get("pending", [])}
+        return 200, out
 
     if method == "POST" and path == "/api/ai/candidates":
         from inkform.modules.ai import Candidate, ProposedLine, clarify, generate_candidates, to_formula_dict
@@ -478,11 +660,17 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None, *, 
                     state.materials)
             except Exception as e:
                 return 503, {"ok": False, "reason": f"llm adapter: {e}"}
+        raw_props = list(raw_props or [])
+        raw_props = _apply_gen_guidance(state, body.get("text", ""), raw_props)
+        if body.get("view") == "lessons":
+            return 200, {"lessons": [f.__dict__ for f in
+                                     state.genfb.lessons_for(body.get("text", ""))],
+                         "guidance": _guidance_dict(state, body.get("text", ""))}
         props = [Candidate(title=c.get("title", ""),
                            lines=[ProposedLine(l.get("name", ""), float(l.get("parts", 0)))
                                   for l in c.get("lines", [])],
                            rationale=c.get("rationale", ""))
-                 for c in (raw_props or [])]
+                 for c in raw_props]
         rej = getattr(state, "rejections", None)
         if rej is not None and props:
             props = [rej.filter(p) for p in props]
