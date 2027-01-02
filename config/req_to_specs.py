@@ -64,6 +64,20 @@ def _match_process(rules: dict, text: str) -> str:
     return ""
 
 
+def _match_curing(rules: dict, text: str) -> list[dict]:
+    """识别「固化方式」（UV固化/高温烘烤/电晕处理）—— 它和印刷工艺(柔印/凹印)是两回事。
+
+    数据来自规则的 tools 字段（id/label/aliases/tags）。
+    """
+    t = (text or "").lower()
+    hits = []
+    for tool in (rules.get("tools") or []):
+        words = [tool.get("id", ""), tool.get("label", "")] + list(tool.get("aliases") or [])
+        if any(w and w.lower() in t for w in words):
+            hits.append(tool)
+    return hits
+
+
 def _match_regulation(rules: dict, text: str) -> list[dict]:
     t = (text or "").lower()
     hits = []
@@ -126,6 +140,7 @@ def derive(requirement: str, rules: dict, weight_overrides: dict | None = None) 
     profiles = _match_substrate(rules, text)
     process = _match_process(rules, text)
     regs = _match_regulation(rules, text)
+    curing = _match_curing(rules, text)
 
     # 1) 硬红线：来自法规映射 + 基材 profile 的「已核实」约束
     hard: list[dict] = []
@@ -168,7 +183,11 @@ def derive(requirement: str, rules: dict, weight_overrides: dict | None = None) 
     if not profiles:
         pending.append("没识别出基材：请确认承印物是什么（纸/无纺布/薄膜/金属/玻璃）")
     if not process:
-        pending.append("没识别出印刷工艺：请确认是柔印/凹印/网印/喷墨/胶印")
+        if curing:
+            pending.append("已识别固化方式「" + "、".join(t["label"] for t in curing) +
+                           "」，但还没识别出印刷工艺：请确认是柔印/凹印/网印/喷墨/胶印")
+        else:
+            pending.append("没识别出印刷工艺：请确认是柔印/凹印/网印/喷墨/胶印")
     if not regs:
         pending.append("没识别出适用法规：请确认市场和用途（是否卫生用品/食品接触）")
     for p in profiles:
@@ -203,6 +222,7 @@ def derive(requirement: str, rules: dict, weight_overrides: dict | None = None) 
         "requirement": text,
         "substrate_profiles": [p["id"] for p in profiles],
         "process": process or None,
+        "curing": [t["id"] for t in curing],
         "regulations": [r["id"] for r in regs],
         "hard_constraints": hard,
         "specs_draft": specs,
@@ -260,6 +280,7 @@ def translate_to_clarify(text: str, rules: dict | None = None) -> dict:
         "print_type": pt,
         "substrate": sub,
         "targets": targets,
+        "curing": plan.get("curing", []),
         "spec_draft": plan.get("specs_draft", []),
         "pending": plan.get("pending", []),
         "weights": plan.get("weights", {}),
