@@ -296,6 +296,30 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None, *, 
                                  who=body.get("who", ""), reason=body.get("reason", ""))
         return code, out
 
+    if method == "POST" and path == "/api/rules/delete":
+        # 删一条规则（要具名 + 理由；进审计；版本 +1）。别的路径不许删规则。
+        rid = str(body.get("rule_id", "")).strip()
+        who = str(body.get("who", "")).strip()
+        reason = str(body.get("reason", "")).strip()
+        if not rid:
+            return 400, {"ok": False, "reason": "rule_id is required"}
+        if not who:
+            return 400, {"ok": False, "reason": "rule delete needs a named person (who)"}
+        if not reason:
+            return 400, {"ok": False, "reason": "rule delete needs a reason"}
+        idx = next((i for i, r in enumerate(state.ruleset.rules) if r.rule_id == rid), None)
+        if idx is None:
+            return 404, {"ok": False, "reason": f"unknown rule {rid}"}
+        removed = state.ruleset.rules.pop(idx)
+        base = (state.ruleset.version or "v1").split("+")[0]
+        try:
+            state.ruleset.version = f"{base}+del{len(state.ruleset.rules)}"
+        except Exception:  # noqa: BLE001
+            pass
+        state.audit.record(who, "rules.delete", f"{rid}（{reason}）")
+        return 200, {"ok": True, "deleted": rid, "remaining": len(state.ruleset.rules),
+                     "version": state.ruleset.version}
+
     if method == "POST" and path == "/api/rules/change":
         from inkform.modules.import_flow import apply_rule_changes
         from inkform.model.rule import Rule
