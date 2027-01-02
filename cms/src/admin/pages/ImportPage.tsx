@@ -1,10 +1,14 @@
 /**
  * inkform 导入与白名单页（/admin/plugins/inkform-import）。
  * 角色：仓库/采购 —— 厂家资料入库、供应商白名单。
+ * 2027-01-03：改用 Strapi 官方设计系统组件。
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { useFetchClient } from '@strapi/strapi/admin';
-import { Card, PageShell, Badge, METRIC_LABEL, authHeaders, msgOf } from './inkform-shared';
+import {
+  Card, PageShell, Notice, LInput, Status, Badge, Button, Flex, Box, Typography,
+  DSTable, Tbody, Tr, Td, Th, Thead, METRIC_LABEL, authHeaders, msgOf,
+} from './inkform-shared';
 
 export default function ImportPage() {
   const { get } = useFetchClient();
@@ -90,76 +94,77 @@ export default function ImportPage() {
       <Card
         title="导入确认工作台"
         desc="先落在待确认区，点「确认入档」才写入料号档案（确认人 = 当前管理后台账号）。"
-        right={<Badge tone={pending ? 'warn' : 'mute'}>{pending ? `${pending} 条待确认` : '无待确认'}</Badge>}
+        right={<Badge variant={pending ? 'warning' : 'neutral'}>{pending ? `${pending} 条待确认` : '无待确认'}</Badge>}
       >
-        <div className="inkf-field-row" style={{ marginBottom: 14 }}>
-          <label className="inkf-label">料号
-            <input className="inkf-input" value={impCode} onChange={(e) => setImpCode(e.target.value)} placeholder="NEW-01" style={{ width: 110 }} />
-          </label>
-          <label className="inkf-label">名称
-            <input className="inkf-input" value={impName} onChange={(e) => setImpName(e.target.value)} placeholder="新原料名" style={{ width: 180 }} />
-          </label>
-          <label className="inkf-label">固含
-            <input className="inkf-input" type="number" step={0.01} value={impSolids} onChange={(e) => setImpSolids(e.target.value)} style={{ width: 100 }} />
-          </label>
-          <label className="inkf-label">VOC
-            <input className="inkf-input" type="number" step={0.01} value={impVoc} onChange={(e) => setImpVoc(e.target.value)} style={{ width: 100 }} />
-          </label>
-          <button type="button" className="inkf-btn primary" disabled={!impName.trim() || !impCode.trim()} onClick={stage}>暂存到待确认区</button>
-        </div>
+        <Flex gap={3} wrap="wrap" alignItems="flex-end" paddingBottom={3}>
+          <Box><LInput label="料号" value={impCode} onChange={setImpCode} placeholder="NEW-01" /></Box>
+          <Box><LInput label="名称" value={impName} onChange={setImpName} placeholder="新原料名" /></Box>
+          <Box><LInput label="固含" value={impSolids} onChange={setImpSolids} type="number" /></Box>
+          <Box><LInput label="VOC" value={impVoc} onChange={setImpVoc} type="number" /></Box>
+          <Button variant="default" disabled={!impName.trim() || !impCode.trim()} onClick={stage}>暂存到待确认区</Button>
+        </Flex>
 
-        {msg && <div className={`inkf-alert ${msg.ok ? 'ok' : 'err'}`}>{msg.text}</div>}
+        {msg && <Box paddingBottom={2}><Notice variant={msg.ok ? 'success' : 'danger'} header={msg.ok ? '成功' : '失败'}>{msg.text}</Notice></Box>}
 
         {imports.length === 0 ? (
-          <div className="inkf-empty">待确认区是空的 —— 上面填一条厂家资料试试。</div>
+          <Box padding={3}><Typography variant="pi" textColor="neutral600">待确认区是空的 —— 上面填一条厂家资料试试。</Typography></Box>
         ) : (
-          <table className="inkf-table">
-            <thead><tr><th>名称 / 字段</th><th>料号</th><th>判定</th><th>状态</th><th style={{ width: 100 }}></th></tr></thead>
-            <tbody>
+          <DSTable colCount={5}>
+            <Thead>
+              <Tr>
+                <Th><Typography variant="sigma">名称 / 字段</Typography></Th>
+                <Th><Typography variant="sigma">料号</Typography></Th>
+                <Th><Typography variant="sigma">判定</Typography></Th>
+                <Th><Typography variant="sigma">状态</Typography></Th>
+                <Th><Typography variant="sigma">操作</Typography></Th>
+              </Tr>
+            </Thead>
+            <Tbody>
               {imports.map((x, i) => (
-                <tr key={i}>
-                  <td>
-                    <b>{x.name}</b>
-                    <div className="inkf-muted" style={{ fontSize: 12, marginTop: 2 }}>
+                <Tr key={i}>
+                  <Td>
+                    <Typography fontWeight="bold">{x.name}</Typography>
+                    <Typography variant="pi" textColor="neutral600">
                       {Object.entries(x.fields || {}).map(([k, v]) => `${METRIC_LABEL[k] || k} ${v}`).join(' · ') || '（无字段）'}
-                    </div>
-                  </td>
-                  <td className="inkf-mono">{x.code || '—'}</td>
-                  <td>{x.decision ? <Badge tone={x.decision === 'new' ? 'brand' : 'mute'}>{x.decision}</Badge> : '—'}</td>
-                  <td>
+                    </Typography>
+                  </Td>
+                  <Td><Typography variant="pi">{x.code || '—'}</Typography></Td>
+                  <Td>{x.decision ? <Badge variant={x.decision === 'new' ? 'primary' : 'neutral'}>{x.decision}</Badge> : '—'}</Td>
+                  <Td>
                     {x.confirmed_by
-                      ? <Badge tone="ok">已确认 · {x.confirmed_by}</Badge>
-                      : <Badge tone="warn">待确认</Badge>}
-                  </td>
-                  <td>
+                      ? <Badge variant="success">已确认 · {x.confirmed_by}</Badge>
+                      : <Badge variant="warning">待确认</Badge>}
+                  </Td>
+                  <Td>
                     {!x.confirmed_by && (
-                      <button type="button" className="inkf-btn sm" onClick={() => confirm(x.index ?? i)}>确认入档</button>
+                      <Button variant="tertiary" size="S" onClick={() => confirm(x.index ?? i)}>确认入档</Button>
                     )}
-                  </td>
-                </tr>
+                  </Td>
+                </Tr>
               ))}
-            </tbody>
-          </table>
+            </Tbody>
+          </DSTable>
         )}
       </Card>
 
       <Card title="供应商白名单" desc="L-10：只有在白名单里的供应商，其料号才被认。">
-        <div className="inkf-row" style={{ marginBottom: 12 }}>
-          <input className="inkf-input" value={wlInput} onChange={(e) => setWlInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') addWl(); }} placeholder="供应商名称" style={{ width: 220 }} />
-          <button type="button" className="inkf-btn primary" onClick={addWl} disabled={!wlInput.trim()}>加白名单</button>
-        </div>
+        <Flex gap={2} alignItems="flex-end" paddingBottom={3} wrap="wrap">
+          <Box style={{ minWidth: 240 }}><LInput label="供应商名称" value={wlInput} onChange={setWlInput} placeholder="供应商名称" /></Box>
+          <Button variant="default" onClick={addWl} disabled={!wlInput.trim()}>加白名单</Button>
+        </Flex>
         {whitelist.length === 0 ? (
-          <div className="inkf-empty">白名单是空的。</div>
+          <Typography variant="pi" textColor="neutral600">白名单是空的。</Typography>
         ) : (
-          <div className="inkf-row">
+          <Flex gap={2} wrap="wrap">
             {whitelist.map((w) => (
-              <span key={w} className="inkf-chip">
-                {w}
-                <button type="button" onClick={() => removeWl(w)} title={`移除 ${w}`}>×</button>
-              </span>
+              <Box key={w} background="neutral100" hasRadius padding={2}>
+                <Flex gap={1} alignItems="center">
+                  <Typography variant="pi">{w}</Typography>
+                  <Button variant="ghost" size="S" onClick={() => removeWl(w)}>移除</Button>
+                </Flex>
+              </Box>
             ))}
-          </div>
+          </Flex>
         )}
       </Card>
     </PageShell>
