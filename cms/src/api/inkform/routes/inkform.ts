@@ -11,6 +11,12 @@ export default {
     },
     {
       method: 'POST',
+      path: '/inkform/clarify',
+      handler: 'inkform.clarify',
+      config: { policies: [], middlewares: [], auth: false },
+    },
+    {
+      method: 'POST',
       path: '/inkform/solve',
       handler: 'inkform.solve',
       config: { policies: [], middlewares: [], auth: false },
