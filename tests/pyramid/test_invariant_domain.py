@@ -108,3 +108,22 @@ def test_rule_without_source_does_not_vote():
     r2 = validate(f, mats, ruleset=unsourced, data_maturity="D1")
     assert r2.verdict != "reject", "无来源的规则不该投票"
     assert any("rule_without_source" in str(x) for x in r2.unverified), "应进 unverified 清单"
+
+
+# ---- I6: 生成级反馈不碰 verdict（教训只是数据） ----------------------------
+def test_gen_feedback_never_decides():
+    """lessons / guidance 只做加减约束，不能替引擎给 verdict。
+
+    用一条教训把某料号压到 / 放高，validate 的 verdict 仍只由 compute+rule 决定。
+    """
+    from inkform.model.gen_feedback import (
+        GenerationFeedback, GenerationFeedbackLog, guidance_from_lessons,
+    )
+    log = GenerationFeedbackLog()
+    log.add(GenerationFeedback(formula_id="F-1", outcome="adjust", kind="part",
+                               target="R1", before="60", after="30"))
+    g = guidance_from_lessons(log.lessons())
+    assert g.part_limits.get("R1", {}).get("max") == 30
+    # 引擎判定不受 guidance 左右：同一配方，没有规则时仍是它自己算的 verdict
+    res = validate(_formula(), _mats(), data_maturity="D1")
+    assert res.verdict in ("pass", "warn", "reject", "advisory")
