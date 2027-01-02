@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>InkFormulation — 开源的油墨配方系统（地基）</title>
-<meta name="description" content="不是 AI 产品，是配方系统的地基：料号、配方、规则与计算、实验反馈。AI 只提建议，判定来自规则和计算。当前档位 D1×G1（研究数据 + GB 38507），325 个测试。">
+<title>InkFormulation — 可审计的油墨配方判定系统 · 开源</title>
+<meta name="description" content="开源的油墨配方判定系统：从一句需求到可发布的配方，每一步都算得出、判得清、追得到了。料号、配方、规则与计算、实验反馈，判定只来自规则和计算。当前档位 D1×G1（研究数据 + GB 38507），325 个测试。">
 <meta name="theme-color" content="#0a0b0e">
 <link rel="canonical" href="https://inkformulation.dev/">
 <link rel="stylesheet" href="assets/site.css">
@@ -103,7 +103,7 @@
   <section id="limits">
     <h2>它不做的事（先说清楚）</h2>
     <ul class="limits">
-      <li><b>不是 AI 产品</b>——AI 只提建议、给解释；判定来自规则与计算</li>
+      <li><b>AI 只提建议、给解释</b>——判定来自规则与计算，关掉它照样能判</li>
       <li>没有真实工厂 TDS——研究数据是公开来源典型值；算不了的（粘度/附着力/干燥时间）只列「未校验」</li>
       <li>不做性能预测、不做配方最优化；不替代 ERP/MES；不承诺「自动出可生产配方」</li>
       <li>企标 / 合同条款要你自己录（<code>POST /api/rules/import</code>，没 source 整批拒）</li>
