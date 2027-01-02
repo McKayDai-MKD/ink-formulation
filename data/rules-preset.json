@@ -1,0 +1,23 @@
+{
+  "_about": "预置规则（示例）。每条都带 source 才投票。真实企标请走 POST /api/rules/import 覆盖或追加。",
+  "rules_version": "preset-2027-01-02",
+  "rules": [
+    {
+      "rule_id": "PRESET-VOC-1",
+      "kind": "quantity",
+      "when": "溶剂",
+      "limit": 65,
+      "message": "溶剂占比不得超过 65%（示例企标，请替换为贵司标准）",
+      "source": "示例企标 Q/INK-002 §4.2",
+      "severity": "warning"
+    },
+    {
+      "rule_id": "PRESET-VOC-2",
+      "kind": "conditional",
+      "when": "voc_pct > 75",
+      "message": "VOC 质量分数超过 75%（GB 38507 溶剂油墨上限）",
+      "source": "GB 38507-2020 表1",
+      "severity": "blocker"
+    }
+  ]
+}
