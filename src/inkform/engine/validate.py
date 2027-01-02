@@ -446,6 +446,11 @@ def validate(
                 if verdict == VERDICT_PASS:
                     verdict = VERDICT_WARN
 
+    # 2027-01-02（P0 修复）：有「需要声明 scope 才能判断」的 spec 却没声明时，
+    # 不能给绿的 pass —— 这是「没数据可判」不是「通过了」。
+    if verdict == VERDICT_PASS and any(u.get("metric") == "spec_scope_unclear" for u in unverified):
+        verdict = VERDICT_ADVISORY
+
     return ValidationResult(
         verdict=verdict,
         coverage_pct=coverage,
