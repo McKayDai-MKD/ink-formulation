@@ -138,9 +138,28 @@ def solve(materials: list, req: SolveRequest, *, max_iter: int = 400, seed: floa
     """给定约束与权重，求一组配比（类目分组法）。"""
     allowed = set(req.allowed or [])
     by_code = {m.code: m for m in materials}
-    codes = [m.code for m in materials if (not allowed or m.code in allowed)]
+
+    def _has_tds(m) -> bool:
+        """能不能进求解：至少要有 solids / voc / density（否则任何指标都算不了）。"""
+        for k in ("solids", "voc", "density"):
+            v = m.tds.get(k)
+            if v is None or v.value is None:
+                return False
+        return True
+
+    usable, excluded = [], []
+    for m in materials:
+        if allowed and m.code not in allowed:
+            continue
+        (usable if _has_tds(m) else excluded).append(m.code)
+    codes = list(usable)
     if not codes:
-        return SolveResult(ok=False, note="没有可用材料")
+        return SolveResult(ok=False, note="没有可用材料（TDS 不全，全部排除：" + ",".join(excluded) + "）")
+    if excluded:
+        # 只是记录，不阻断；excluded 进 note 末尾
+        _excluded_note = "（已排除缺 TDS 的料：" + ",".join(excluded[:6]) + "）"
+    else:
+        _excluded_note = ""
 
     cats_of: dict = {}
     cat_members: dict = {}
@@ -302,5 +321,5 @@ def solve(materials: list, req: SolveRequest, *, max_iter: int = 400, seed: floa
         violations=v,
         objective=round(obj, 6),
         category_shares={cat: round(sum(x[c] for c in cat_members[cat]), 4) for cat in cat_names},
-        note="" if not v else "硬约束未满足（见 violations）；可放宽上限或改权重后再试",
+        note=("" if not v else "硬约束未满足（见 violations）；可放宽上限或改权重后再试") + _excluded_note,
     )
