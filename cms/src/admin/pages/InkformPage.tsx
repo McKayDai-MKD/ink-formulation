@@ -92,6 +92,16 @@ export default function InkformPage() {
     } catch { setRecent([]); }
   }, [get]);
 
+  // 需求翻译页「带到配方门禁」会带 ?substrate=...&print_type=... 过来，这里预填
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const sub = q.get('substrate'); const pt = q.get('print_type');
+      if (sub) setSubstrate(sub);
+      if (pt && pt.trim() && !/^\(未声明\)$/.test(pt.trim())) setPrintType(pt);
+    } catch { /* */ }
+  }, []);
+
   useEffect(() => { refresh(); }, [refresh]);
 
   const runSolve = async () => {
@@ -149,16 +159,16 @@ export default function InkformPage() {
           <Box>
             <Field.Root>
               <Field.Label>印刷方式</Field.Label>
-              <SingleSelect value={printType} onChange={(v: any) => setPrintType(String(v ?? ''))} placeholder="（未声明）">
-                {printTypeOptions.map((p) => <SingleSelectOption key={p} value={p}>{p || '（未声明）'}</SingleSelectOption>)}
+              <SingleSelect value={printType === '' ? '*' : printType} onChange={(v: any) => setPrintType(String(v) === '*' ? '' : String(v))} placeholder="（未声明）">
+                {printTypeOptions.map((p) => <SingleSelectOption key={p} value={p || '*'}>{p || '（未声明）'}</SingleSelectOption>)}
               </SingleSelect>
             </Field.Root>
           </Box>
           <Box>
             <Field.Root>
               <Field.Label>承印物</Field.Label>
-              <SingleSelect value={substrate} onChange={(v: any) => setSubstrate(String(v ?? ''))} placeholder="（未声明）">
-                {SUBSTRATES.map((p) => <SingleSelectOption key={p} value={p}>{p || '（未声明）'}</SingleSelectOption>)}
+              <SingleSelect value={substrate === '' ? '*' : substrate} onChange={(v: any) => setSubstrate(String(v) === '*' ? '' : String(v))} placeholder="（未声明）">
+                {SUBSTRATES.map((p) => <SingleSelectOption key={p} value={p || '*'}>{p || '（未声明）'}</SingleSelectOption>)}
               </SingleSelect>
             </Field.Root>
           </Box>
@@ -244,7 +254,7 @@ export default function InkformPage() {
       </Card>
 
       {result && (
-        <Card title="校验结果" right={<VerdictBadge verdict={verdict} scopeUnclear={scopeUnclear} />}>
+        <Card title="校验结果" right={<VerdictBadge verdict={verdict} scopeUnclear={scopeUnclear || scopeMissing.length > 0} />}>
           <Box>
             <Flex justifyContent="space-between" paddingBottom={1}>
               <Typography variant="pi" textColor="neutral600">覆盖率</Typography>
