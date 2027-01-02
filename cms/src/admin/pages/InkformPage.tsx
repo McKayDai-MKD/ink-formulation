@@ -108,6 +108,9 @@ export default function InkformPage() {
   const [solveWeights, setSolveWeights] = useState('{"cost_per_kg":1.0}');
   const [solveResult, setSolveResult] = useState<any>(null);
   const [solveErr, setSolveErr] = useState('');
+  const [reqText, setReqText] = useState('');
+  const [reqResult, setReqResult] = useState<any>(null);
+  const [reqErr, setReqErr] = useState('');
   const [importMsg, setImportMsg] = useState<string>('');
   const [impCode, setImpCode] = useState('');
   const [impName, setImpName] = useState('');
@@ -194,6 +197,24 @@ export default function InkformPage() {
   }, [get]);
 
   useEffect(() => { refresh(); }, [refresh]);
+
+  const runClarify = async () => {
+    setReqErr(''); setReqResult(null);
+    const text = reqText.trim();
+    if (!text) { setReqErr('先写一句需求，例如：在PE薄膜上用水性柔印印二维码，成本要低'); return; }
+    setBusy(true);
+    try {
+      const res = await post('/api/inkform/clarify', { text }, { headers: authHeaders() });
+      const body = res.data || res;
+      setReqResult(body);
+      // 把翻译结果自动填进上面的 printType / substrate（用户可再改）
+      const d = body?.draft || {};
+      if (d.print_type) setPrintType(d.print_type);
+      if (d.substrate) setSubstrate(d.substrate);
+    } catch (e: any) {
+      setReqErr(msgOf(e));
+    } finally { setBusy(false); }
+  };
 
   const runSolve = async () => {
     setBusy(true); setSolveErr(''); setSolveResult(null);
@@ -300,6 +321,11 @@ export default function InkformPage() {
     } catch { /* */ }
   };
 
+  // 翻译出来的 print_type 可能不在固定列表里（如「水性柔印油墨」）→ 临时并进选项，
+  // 否则 <select> 的 value 对不上 <option>，浏览器会显示成「未声明」。
+  const printTypeOptions = printType && !PRINT_TYPES.includes(printType)
+    ? [...PRINT_TYPES, printType] : PRINT_TYPES;
+
   const verdict = result?.verdict as string | undefined;
   const v = verdict ? VERDICT[verdict] || { label: verdict, color: '#4a5568' } : null;
   const unverified = (result?.unverified || []) as any[];
@@ -324,6 +350,37 @@ export default function InkformPage() {
         </div>
       </div>
 
+      <Card title="一句话需求（先翻译，再求解/校验）">
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <input
+            value={reqText}
+            onChange={(e) => setReqText(e.target.value)}
+            placeholder="例如：在PE薄膜上用水性柔印印二维码，成本要低"
+            style={{ flex: 1, minWidth: 320, padding: '6px 10px', border: '1px solid #cbd5e1', borderRadius: 4 }}
+          />
+          <button type="button" disabled={busy} onClick={runClarify}
+            style={{ padding: '6px 16px', border: '1px solid #7c3aed', borderRadius: 4, background: '#f5f3ff', color: '#7c3aed', fontWeight: 600 }}>
+            {busy ? '翻译中…' : '翻译需求'}
+          </button>
+        </div>
+        {reqErr && <div style={{ marginTop: 8, padding: 8, background: '#fff5f5', border: '1px solid #fed7d7', borderRadius: 6, color: '#c53030', fontSize: 12 }}>翻译失败：{reqErr}</div>}
+        {reqResult && (
+          <div style={{ marginTop: 10, padding: 10, border: '1px solid #ddd6fe', background: '#faf5ff', borderRadius: 6, fontSize: 13 }}>
+            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+              <span>基材：<b>{reqResult.draft?.substrate || '—'}</b></span>
+              <span>印刷方式：<b>{reqResult.draft?.print_type || '—'}</b></span>
+              <span>固化：<b>{(reqResult.translation?.curing || []).join('/') || '—'}</b></span>
+              <span style={{ wordBreak: 'break-all' }}>权重：<b>{Object.entries(reqResult.translation?.weights || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}</b></span>
+            </div>
+            {(reqResult.translation?.pending || []).length > 0 && (
+              <div style={{ marginTop: 6, color: '#92400e', fontSize: 12 }}>
+                待确认：{(reqResult.translation.pending || []).slice(0, 3).join('；')}
+              </div>
+            )}
+          </div>
+        )}
+      </Card>
+
       <Card title="配方草稿（提交前先在这里算一遍）">
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
           <label style={{ fontSize: 13 }}>名称
@@ -331,7 +388,7 @@ export default function InkformPage() {
           </label>
           <label style={{ fontSize: 13 }}>印刷方式
             <select value={printType} onChange={(e) => setPrintType(e.target.value)} style={{ display: 'block', marginTop: 2, padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: 4 }}>
-              {PRINT_TYPES.map((p) => <option key={p} value={p}>{p || '（未声明）'}</option>)}
+              {printTypeOptions.map((p) => <option key={p} value={p}>{p || '（未声明）'}</option>)}
             </select>
           </label>
           <label style={{ fontSize: 13 }}>承印物
