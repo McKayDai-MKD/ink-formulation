@@ -30,6 +30,18 @@ const UNVERIFIED_CN: Record<string, string> = {
   unregistered_material: '配方里有不在料号库的料（未计入）',
   rule_without_source: '有规则没写来源，不参与判定',
 };
+// 求解/校验用到的指标中文名（页面显示，不让用户看英文 key）
+const METRIC_LABEL: Record<string, string> = {
+  voc_pct: 'VOC 质量分数', cost_per_kg: '成本', solids_pct: '固含',
+  density: '密度', voc_g_per_l: 'VOC（克/升）', viscosity_s: '粘度', adhesion: '附着力',
+  surface_tension_mNm: '表面张力', fine_grinding_um: '细度', dry_speed: '干燥速度',
+  curing_energy_mj_cm2: '固化能量', bake_temp_c: '烘烤温度', bake_time_s: '烘烤时间',
+  // 导入字段用小写短名（solids/voc/price/…）
+  solids: '固含', voc: 'VOC', price: '价格', density: '密度',
+};
+const CATEGORY_LABEL: Record<string, string> = {
+  resin: '树脂', solvent: '溶剂', pigment: '颜料', additive: '助剂',
+};
 const METRIC_CN: Record<string, string> = {
   viscosity: '粘度', surface_tension: '表面张力', adhesion: '附着力', drying_time: '干燥时间',
   spec_scope_unclear: '限值适用条件', spec_scope_note: '限值适用条件',
@@ -103,9 +115,10 @@ export default function InkformPage() {
   const [whitelist, setWhitelist] = useState<string[]>([]);
   const [wlInput, setWlInput] = useState('');
   const [runs, setRuns] = useState<any[]>([]);
-  const [solveMetrics, setSolveMetrics] = useState('{"voc_pct":{"max":5}}');
-  const [solveCategories, setSolveCategories] = useState('{"resin":{"min":0.25},"solvent":{"min":0.2}}');
-  const [solveWeights, setSolveWeights] = useState('{"cost_per_kg":1.0}');
+  const [solveVocMax, setSolveVocMax] = useState('5');
+  const [solveResinMin, setSolveResinMin] = useState('0.25');
+  const [solveSolventMin, setSolveSolventMin] = useState('0.2');
+  const [solveCostW, setSolveCostW] = useState('1');
   const [solveResult, setSolveResult] = useState<any>(null);
   const [solveErr, setSolveErr] = useState('');
   const [reqText, setReqText] = useState('');
@@ -219,11 +232,14 @@ export default function InkformPage() {
   const runSolve = async () => {
     setBusy(true); setSolveErr(''); setSolveResult(null);
     try {
-      const res = await post('/api/inkform/solve', {
-        metrics: JSON.parse(solveMetrics || '{}'),
-        categories: JSON.parse(solveCategories || '{}'),
-        weights: JSON.parse(solveWeights || '{}'),
-      }, { headers: authHeaders() });
+      const metrics: any = {};
+      if (solveVocMax !== '') metrics.voc_pct = { max: Number(solveVocMax) };
+      const categories: any = {};
+      if (solveResinMin !== '') categories.resin = { min: Number(solveResinMin) };
+      if (solveSolventMin !== '') categories.solvent = { min: Number(solveSolventMin) };
+      const weights: any = {};
+      if (solveCostW !== '' && Number(solveCostW) > 0) weights.cost_per_kg = Number(solveCostW);
+      const res = await post('/api/inkform/solve', { metrics, categories, weights }, { headers: authHeaders() });
       const body = res.data || res;
       setSolveResult(body);
       // 把解填进配方行（只留份额>1%的料，份数按百分比取整到 0.1）
@@ -370,7 +386,7 @@ export default function InkformPage() {
               <span>基材：<b>{reqResult.draft?.substrate || '—'}</b></span>
               <span>印刷方式：<b>{reqResult.draft?.print_type || '—'}</b></span>
               <span>固化：<b>{(reqResult.translation?.curing || []).join('/') || '—'}</b></span>
-              <span style={{ wordBreak: 'break-all' }}>权重：<b>{Object.entries(reqResult.translation?.weights || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}</b></span>
+              <span style={{ wordBreak: 'break-all' }}>权重：<b>{Object.entries(reqResult.translation?.weights || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => `${METRIC_LABEL[k] || k} ${v}`).join(' · ') || '—'}</b></span>
             </div>
             {(reqResult.translation?.pending || []).length > 0 && (
               <div style={{ marginTop: 6, color: '#92400e', fontSize: 12 }}>
@@ -424,17 +440,29 @@ export default function InkformPage() {
         </table>
         <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <button type="button" disabled={busy} onClick={runSolve} style={{ padding: '6px 16px', border: '1px solid #7c3aed', borderRadius: 4, background: '#f5f3ff', color: '#7c3aed', fontWeight: 600, opacity: busy ? 0.6 : 1 }}>{busy ? '求解中…' : '求解（按约束反推配比）'}</button>
-          <span style={{ fontSize: 12, color: '#64748b' }}>指标 / 类目 / 权重（JSON）</span>
+          <span style={{ fontSize: 12, color: '#64748b' }}>按约束求配比；不填就当没约束</span>
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 10, marginTop: 8, flexWrap: 'wrap', alignItems: 'end' }}>
           <label style={{ fontSize: 12 }}>指标上限
-            <input value={solveMetrics} onChange={(e) => setSolveMetrics(e.target.value)} style={{ display: 'block', width: 260, padding: '3px 6px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12 }} />
+            <select value={solveVocMax} onChange={(e) => setSolveVocMax(e.target.value)} style={{ display: 'block', padding: '3px 6px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12 }}>
+              <option value="">不限</option>
+              {[5, 10, 30, 50, 75, 100].map((v) => <option key={v} value={String(v)}>VOC ≤ {v}%</option>)}
+            </select>
           </label>
-          <label style={{ fontSize: 12 }}>类目
-            <input value={solveCategories} onChange={(e) => setSolveCategories(e.target.value)} style={{ display: 'block', width: 300, padding: '3px 6px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12 }} />
+          <label style={{ fontSize: 12 }}>树脂最少占比
+            <input type="number" min={0} max={1} step={0.05} value={solveResinMin}
+              onChange={(e) => setSolveResinMin(e.target.value)} placeholder="0.25"
+              style={{ display: 'block', width: 90, padding: '3px 6px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12 }} />
           </label>
-          <label style={{ fontSize: 12 }}>权重
-            <input value={solveWeights} onChange={(e) => setSolveWeights(e.target.value)} style={{ display: 'block', width: 220, padding: '3px 6px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12 }} />
+          <label style={{ fontSize: 12 }}>溶剂最少占比
+            <input type="number" min={0} max={1} step={0.05} value={solveSolventMin}
+              onChange={(e) => setSolveSolventMin(e.target.value)} placeholder="0.2"
+              style={{ display: 'block', width: 90, padding: '3px 6px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12 }} />
+          </label>
+          <label style={{ fontSize: 12 }}>成本权重
+            <input type="number" min={0} max={1} step={0.1} value={solveCostW}
+              onChange={(e) => setSolveCostW(e.target.value)} placeholder="0.5"
+              style={{ display: 'block', width: 90, padding: '3px 6px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12 }} />
           </label>
         </div>
         {solveErr && <div style={{ marginTop: 8, padding: 8, background: '#fff5f5', border: '1px solid #fed7d7', borderRadius: 6, color: '#c53030', fontSize: 12 }}>求解失败：{solveErr}</div>}
@@ -444,7 +472,8 @@ export default function InkformPage() {
               {solveResult.ok ? '求解完成，已填入配方行' : '求解未满足全部约束'}
             </div>
             <div style={{ color: '#475569', fontSize: 12, marginTop: 4 }}>
-              {solveResult.properties ? Object.entries(solveResult.properties).map(([k, val]) => `${k}=${val}`).join(' · ') : ''}
+              {solveResult.properties ? Object.entries(solveResult.properties).map(([k, val]) =>
+                `${METRIC_LABEL[k] || k} ${typeof val === 'number' ? Math.round(val * 100) / 100 : val}`).join(' · ') : ''}
             </div>
             {Array.isArray(solveResult.violations) && solveResult.violations.length > 0 && (
               <div style={{ color: '#c53030', fontSize: 12, marginTop: 4 }}>违约：{solveResult.violations.join('；')}</div>
@@ -478,8 +507,8 @@ export default function InkformPage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 8, marginTop: 6 }}>
             {Object.entries(props).filter(([k]) => k !== 'cannot_compute' && typeof props[k] === 'number').map(([k, val]) => (
               <div key={k} style={{ border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 10px', background: '#f8fafc' }}>
-                <div style={{ fontSize: 12, color: '#64748b' }}>{k}</div>
-                <div style={{ fontSize: 16, fontWeight: 700 }}>{String(val)}</div>
+                <div style={{ fontSize: 12, color: '#64748b' }}>{METRIC_LABEL[k] || k}</div>
+                <div style={{ fontSize: 16, fontWeight: 700 }}>{typeof val === 'number' ? Math.round(val * 100) / 100 : String(val)}</div>
               </div>
             ))}
           </div>
@@ -511,15 +540,22 @@ export default function InkformPage() {
 
       {publishResult && (
         <Card title="发布结果">
-          <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, background: '#f8fafc', padding: 10, borderRadius: 6, overflowX: 'auto' }}>
-            {JSON.stringify(publishResult, null, 2)}
-          </pre>
-          {publishResult.reason && <div style={{ fontSize: 13, color: '#b7791f' }}>门禁：{publishResult.reason}</div>}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <span style={{ padding: '4px 12px', borderRadius: 999, fontWeight: 700, fontSize: 13, color: '#fff',
+              background: publishResult.ok ? '#2f855a' : '#c53030' }}>
+              {publishResult.ok ? '发布成功' : '被门禁拦住'}
+            </span>
+            {publishResult.id && <span style={{ fontSize: 13, color: '#475569' }}>配方 {publishResult.id}</span>}
+            {publishResult.state && <span style={{ fontSize: 13, color: '#475569' }}>状态 {publishResult.state}</span>}
+          </div>
+          {publishResult.reason && <div style={{ marginTop: 6, fontSize: 13, color: '#b7791f' }}>原因：{publishResult.reason}</div>}
           {Array.isArray(publishResult.blockers) && publishResult.blockers.length > 0 && (
             <div style={{ marginTop: 8 }}>
-              <div style={{ fontSize: 13, fontWeight: 600 }}>阻断项</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: '#c53030' }}>阻断项（{publishResult.blockers.length}）</div>
               {publishResult.blockers.map((b: any, i: number) => (
-                <div key={i} style={{ marginTop: 4, fontSize: 12 }}>· [{b.code}] {b.message} —— 修法：{b.fix}</div>
+                <div key={i} style={{ marginTop: 4, fontSize: 12 }}>
+                  <b>{b.message}</b>{b.fix ? <span style={{ color: '#64748b' }}> —— 修法：{b.fix}</span> : null}
+                </div>
               ))}
             </div>
           )}
@@ -551,7 +587,7 @@ export default function InkformPage() {
             <tbody>
               {imports.map((x, i) => (
                 <tr key={i} style={{ borderTop: '1px solid #e2e8f0' }}>
-                  <td style={{ padding: 4 }}>{x.name}<div style={{ fontSize: 11, color: '#64748b' }}>{JSON.stringify(x.fields || {})}</div></td>
+                  <td style={{ padding: 4 }}>{x.name}<div style={{ fontSize: 11, color: '#64748b' }}>{Object.entries(x.fields || {}).map(([k, v]) => `${METRIC_LABEL[k] || k} ${v}`).join(' · ') || '（无字段）'}</div></td>
                   <td>{x.code || '—'}</td>
                   <td>{x.decision || '—'}</td>
                   <td>{x.confirmed_by ? `已确认 by ${x.confirmed_by}` : '待确认'}</td>
