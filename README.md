@@ -124,7 +124,8 @@ infra/              compose
 | [docs/LIMITS.md](docs/LIMITS.md) | 做不到什么 |
 | [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) | 什么叫「做完了」 |
 | [docs/IMPORT.md](docs/IMPORT.md) | 厂家资料导入（暂存 → 确认 → 入档） |
-| [docs/MCP.md](docs/MCP.md) | MCP / REST 调用 |
+| [docs/MCP.md](docs/MCP.md) | MCP / REST 调用（含两个入口端口对照） |
+| [docs/GUIDES.md](docs/GUIDES.md) | 怎么录一条规则 / 一条教训（可直接抄的示例） |
 | [docs/guides/from-d0-to-d1.md](docs/guides/from-d0-to-d1.md) | 从 D0 走到 D1 |
 | [decisions/](decisions/) | 决策记录（为什么这样定） |
 
