@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { useFetchClient } from '@strapi/strapi/admin';
 import {
   Card, PageShell, Notice, LInput, Status, Button, Flex, Box, Typography,
-  ProgressBar, METRIC_LABEL, authHeaders, msgOf,
+  ProgressBar, DSTable, Tbody, Tr, Td, Th, Thead, TableScroll, METRIC_LABEL, authHeaders, msgOf,
 } from './inkform-shared';
 
 const EXAMPLES = [
@@ -78,7 +78,13 @@ export default function RequestPage() {
 
       {result && (
         <>
-          <Card title="翻译结果" desc={d.text ? `需求原文：${d.text}` : undefined}>
+          <Card title="翻译结果" desc={d.text ? `需求原文：${d.text}` : undefined}
+            right={<Button variant="secondary" size="S" onClick={() => {
+              const q: string[] = [];
+              if (d.substrate) q.push('substrate=' + encodeURIComponent(d.substrate));
+              if (d.print_type) q.push('print_type=' + encodeURIComponent(d.print_type));
+              window.location.href = '/admin/plugins/inkform' + (q.length ? '?' + q.join('&') : '');
+            }}>带到配方门禁 →</Button>}>
             <Flex gap={4} wrap="wrap" paddingBottom={4}>
               <Stat label="基材" value={d.substrate || '—'} tone={d.substrate ? 'success' : 'neutral'} />
               <Stat label="印刷方式" value={d.print_type || '未识别'} tone={d.print_type ? 'success' : 'neutral'} />
