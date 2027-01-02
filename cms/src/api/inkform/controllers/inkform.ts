@@ -234,6 +234,15 @@ export default {
     }
   },
 
+  // 需求翻译：一句话 → 基材/工艺/固化/权重/待确认（转发内核 /api/ai/clarify）
+  async clarify(ctx: any) {
+    if (!(await requireAdmin(ctx))) return;
+    const body = ctx.request.body || {};
+    const r = await callInkform('/api/ai/clarify', body, ctx.state.councilRole || 'submitter');
+    ctx.status = r.status;
+    ctx.body = r.body;
+  },
+
   // D-06 求解器：给定指标上限/类目/权重 → 反推配比（转发内核 /api/solve）
   async solve(ctx: any) {
     if (!(await requireAdmin(ctx))) return;
