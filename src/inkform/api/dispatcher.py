@@ -915,6 +915,30 @@ def dispatch(state: State, method: str, path: str, body: dict | None = None, *, 
         runs = getattr(state, "runs", None) or []
         return 200, {"data": runs[-1] if runs else None}
 
+    # --- D-06 求解器：给定指标上下限 + 权重 → 反推配比 ----------------------
+    if method == "POST" and path == "/api/solve":
+        from inkform.engine.solve import SolveRequest, solve as solve_formula
+        req = SolveRequest(
+            metrics=body.get("metrics") or {},
+            categories=body.get("categories") or {},
+            material_limits=body.get("material_limits") or {},
+            weights=body.get("weights") or {},
+            targets=body.get("targets") or {},
+            allowed=body.get("allowed") or [],
+        )
+        res = solve_formula(state.materials, req)
+        state.audit.record(body.get("who", "api"), "formula.solve",
+                          f"ok={res.ok} obj={res.objective}")
+        return 200, {
+            "ok": res.ok,
+            "x": res.x,
+            "properties": res.properties,
+            "violations": res.violations,
+            "objective": res.objective,
+            "category_shares": res.category_shares,
+            "note": res.note,
+        }
+
     if method == "POST" and path == "/api/validate":
         import time as _t
         _t0 = _t.time()
