@@ -1,0 +1,511 @@
+{
+  "_about": "需求→技术指标·槽位规则库骨架（2027-01-01）。用途：把客户一句自然语言需求，翻译成可计算的指标+权重+红线。只放【规则】不放【料号数据】；所有阈值必须带 source，未核实一律写 null 并在待确认清单里列出。",
+  "version": "2027-01-01-draft",
+  "dimensions": {
+    "substrate": "基材（承印物）",
+    "contact": "接触对象",
+    "environment": "使用环境",
+    "process": "印刷工艺",
+    "regulation": "法规/市场"
+  },
+  "substrate_profiles": [
+    {
+      "id": "paper_absorbent",
+      "label": "吸收性多孔（纸/纸板/瓦楞/无纺布）",
+      "surface": "多孔、纤维毛细吸收",
+      "candidates": [
+        "水性柔印",
+        "水性凹印"
+      ],
+      "constraints": {
+        "dry_temp_max": null,
+        "note": "靠毛细吸收与机械锚固，瓶颈是渗透 vs 清晰度"
+      },
+      "outputs": [
+        "viscosity_range",
+        "fine_grinding",
+        "dry_speed"
+      ],
+      "weights": {
+        "default": {
+          "viscosity_s": 0.3,
+          "fine_grinding": 0.15,
+          "dry_speed": 0.2,
+          "voc_pct": 0.35
+        },
+        "cost": 0.2
+      }
+    },
+    {
+      "id": "film_lse",
+      "label": "非吸收性薄膜·低表面能（PE/PP/BOPP）",
+      "surface": "低表面能 30–31 mN/m",
+      "candidates": [
+        "醇溶凹印",
+        "水性柔印（需电晕）"
+      ],
+      "constraints": {
+        "surface_tension_min": 38,
+        "surface_tension_max": 42,
+        "corona_required": true,
+        "note": "电晕后表面能须达 38–42 mN/m，且会衰减需印刷前复测"
+      },
+      "outputs": [
+        "adhesion",
+        "viscosity_range",
+        "dry_speed"
+      ],
+      "weights": {
+        "default": {
+          "adhesion": 0.35,
+          "viscosity_s": 0.25,
+          "dry_speed": 0.2,
+          "surface_tension_mNm": 0.2
+        },
+        "cost": 0.2
+      }
+    },
+    {
+      "id": "film_hse",
+      "label": "非吸收性薄膜·高表面能（PET/PVC/尼龙）",
+      "surface": "高表面能 39–43 mN/m",
+      "candidates": [
+        "水性柔印",
+        "醇溶凹印"
+      ],
+      "constraints": {
+        "surface_tension_min": null,
+        "note": "附着较易，重点在耐刮/耐迁移"
+      },
+      "outputs": [
+        "adhesion",
+        "viscosity_range"
+      ],
+      "weights": {
+        "default": {
+          "adhesion": 0.35,
+          "viscosity_s": 0.25,
+          "dry_speed": 0.2
+        },
+        "cost": 0.2
+      }
+    },
+    {
+      "id": "metal",
+      "label": "金属（铝箔/马口铁）",
+      "surface": "高表面能，需去油脂",
+      "candidates": [
+        "UV",
+        "高温烧结（视基材耐温）"
+      ],
+      "constraints": {
+        "bake_temp_max": null,
+        "pre_treat": "去油、去水",
+        "note": "难点在化学结合与固化，不是铺展"
+      },
+      "outputs": [
+        "curing_energy",
+        "adhesion"
+      ],
+      "weights": {
+        "default": {
+          "curing_energy_mj_cm2": 0.3,
+          "adhesion": 0.3,
+          "bake_temp_c": 0.2,
+          "bake_time_s": 0.2
+        },
+        "cost": 0.2
+      }
+    },
+    {
+      "id": "glass",
+      "label": "玻璃",
+      "surface": "高表面能约 1000 mN/m",
+      "candidates": [
+        "UV",
+        "高温烧结"
+      ],
+      "constraints": {
+        "bake_temp_max": null,
+        "note": "玻璃面光滑，重点在附着与固化"
+      },
+      "outputs": [
+        "curing_energy",
+        "adhesion"
+      ],
+      "weights": {
+        "default": {
+          "curing_energy_mj_cm2": 0.3,
+          "adhesion": 0.3,
+          "bake_temp_c": 0.2,
+          "bake_time_s": 0.2
+        },
+        "cost": 0.2
+      }
+    }
+  ],
+  "metrics_catalog": {
+    "voc_pct": {
+      "unit": "%",
+      "kind": "range",
+      "source": "GB 38507-2020 表1"
+    },
+    "solid_pct": {
+      "unit": "%",
+      "kind": "range",
+      "source": null
+    },
+    "viscosity_s": {
+      "unit": "s（涂4杯）",
+      "kind": "range",
+      "source": null
+    },
+    "surface_tension_mNm": {
+      "unit": "mN/m",
+      "kind": "min",
+      "source": "3M 技术资料"
+    },
+    "fine_grinding_um": {
+      "unit": "μm",
+      "kind": "max",
+      "source": null
+    },
+    "density_g_cm3": {
+      "unit": "g/cm³",
+      "kind": "range",
+      "source": null
+    },
+    "cost_per_kg": {
+      "unit": "元/kg",
+      "kind": "max",
+      "source": null
+    },
+    "bake_temp_c": {
+      "unit": "°C",
+      "kind": "max",
+      "source": null
+    },
+    "bake_time_s": {
+      "unit": "s",
+      "kind": "max",
+      "source": null
+    },
+    "curing_energy_mj_cm2": {
+      "unit": "mJ/cm²",
+      "kind": "max",
+      "source": "CY/T 227-2020（UV 柔印 ≤35）"
+    },
+    "adhesion_grade": {
+      "unit": "级（GB/T 9286 0–5）",
+      "kind": "min",
+      "source": null
+    },
+    "migration_limit": {
+      "unit": "μg/dm²",
+      "kind": "max",
+      "source": null
+    },
+    "qr_contrast_pct": {
+      "unit": "%",
+      "kind": "min",
+      "source": "ISO/IEC 15415（C 级≥55%）"
+    },
+    "qr_modulation_pct": {
+      "unit": "%",
+      "kind": "min",
+      "source": "ISO/IEC 15415（C 级≥40%）"
+    },
+    "qr_anu_pct": {
+      "unit": "%",
+      "kind": "max",
+      "source": "ISO/IEC 15415（C 级≤8%）"
+    }
+  },
+  "regulation_map": [
+    {
+      "id": "GB38507",
+      "name": "GB 38507-2020 油墨中可挥发性有机化合物(VOCs)含量限值",
+      "applies_to": [
+        "油墨"
+      ],
+      "effect": "voc_pct 上限（按印刷方式+承印物细分）",
+      "source_file": "data/rules-from-gb38507.json"
+    },
+    {
+      "id": "GB46997",
+      "name": "GB 46997-2025 油墨中重金属限量",
+      "applies_to": [
+        "油墨"
+      ],
+      "effect": "重金属上限",
+      "effective": "2027-01-01",
+      "source": null
+    },
+    {
+      "id": "GB4806.14",
+      "name": "GB 4806.14-2023 食品接触材料·油墨",
+      "applies_to": [
+        "食品接触印刷"
+      ],
+      "effect": "迁移/安全",
+      "source": null
+    },
+    {
+      "id": "GB15979",
+      "name": "GB 15979-2024 一次性使用卫生用品卫生要求",
+      "applies_to": [
+        "卫生用品"
+      ],
+      "effect": "微生物/安全",
+      "source": null
+    },
+    {
+      "id": "GBT8939",
+      "name": "GB/T 8939-2025 卫生巾（护垫）",
+      "applies_to": [
+        "卫生巾"
+      ],
+      "effect": "产品性能",
+      "source": null
+    }
+  ],
+  "process_map": {
+    "flexo": {
+      "label": "柔印",
+      "viscosity_hint": "蔡恩3号/涂4杯",
+      "speed_hint": "120–180 m/min"
+    },
+    "gravure": {
+      "label": "凹印",
+      "viscosity_hint": null,
+      "speed_hint": "120–160 m/min"
+    },
+    "screen": {
+      "label": "网印",
+      "viscosity_hint": null
+    },
+    "inkjet": {
+      "label": "喷墨",
+      "viscosity_hint": null
+    },
+    "offset": {
+      "label": "胶印",
+      "viscosity_hint": null
+    }
+  },
+  "pending": [
+    "所有 null 阈值需按行业 TDS 或供应商确认后再填，禁止猜",
+    "GB 46997-2025 / GB 4806.14 / GB 15979 / GB/T 8939 正文条号与限值需逐条摘录",
+    "基材表面能、固化温度、附着力等级等量级值需以已核实来源为准"
+  ],
+  "weights_note": "权重为 0–1 相对权重（同一 profile 内各指标之和≈1；cost 为独立项，可被『成本低/便宜』需求提高）。未经行业校准，属待确认。",
+  "materials": [
+    {
+      "code": "XYL",
+      "name": "二甲苯",
+      "category": "solvent",
+      "tags": [
+        "溶剂",
+        "芳香烃",
+        "VOC"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "BAC",
+      "name": "醋酸丁酯",
+      "category": "solvent",
+      "tags": [
+        "溶剂",
+        "酯类",
+        "VOC"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "PM",
+      "name": "丙二醇甲醚",
+      "category": "solvent",
+      "tags": [
+        "溶剂",
+        "醇醚",
+        "VOC"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "IPA",
+      "name": "异丙醇",
+      "category": "solvent",
+      "tags": [
+        "溶剂",
+        "醇",
+        "VOC"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "ACR-S",
+      "name": "固体丙烯酸树脂（0663）",
+      "category": "resin",
+      "tags": [
+        "树脂",
+        "丙烯酸",
+        "固体",
+        "水性"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "ACR50",
+      "name": "热塑性丙烯酸树脂（50% 二甲苯溶液）",
+      "category": "resin",
+      "tags": [
+        "树脂",
+        "丙烯酸",
+        "溶剂型",
+        "水性"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "ACR60",
+      "name": "热塑性丙烯酸树脂（60% 二甲苯溶液）",
+      "category": "resin",
+      "tags": [
+        "树脂",
+        "丙烯酸",
+        "溶剂型",
+        "水性"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "ACR60-BAC",
+      "name": "热塑性丙烯酸树脂（60% 乙酸丁酯溶液）",
+      "category": "resin",
+      "tags": [
+        "树脂",
+        "丙烯酸",
+        "溶剂型",
+        "无苯",
+        "水性"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "CPP",
+      "name": "氯化聚丙烯树脂",
+      "category": "resin",
+      "tags": [
+        "树脂",
+        "氯化聚丙烯",
+        "聚烯烃"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "PA",
+      "name": "聚酰胺树脂（酯溶）",
+      "category": "resin",
+      "tags": [
+        "树脂",
+        "聚酰胺",
+        "溶剂型"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "TIO2",
+      "name": "金红石型钛白粉",
+      "category": "pigment",
+      "tags": [
+        "颜料",
+        "白色",
+        "遮盖力"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "CAB",
+      "name": "炭黑",
+      "category": "pigment",
+      "tags": [
+        "颜料",
+        "黑色",
+        "高着色力"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "DISP",
+      "name": "润湿分散剂（40% 有效份）",
+      "category": "additive",
+      "tags": [
+        "助剂",
+        "分散剂",
+        "润湿"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "DEFO",
+      "name": "有机硅消泡剂（30% 有效份）",
+      "category": "additive",
+      "tags": [
+        "助剂",
+        "消泡剂",
+        "有机硅"
+      ],
+      "source": "materials-researched.json"
+    },
+    {
+      "code": "WATER",
+      "name": "去离子水",
+      "category": "solvent",
+      "tags": [
+        "溶剂",
+        "水",
+        "非VOC",
+        "水性",
+        "水"
+      ],
+      "source": "materials-researched.json"
+    }
+  ],
+  "tools": [
+    {
+      "id": "uv",
+      "label": "UV固化",
+      "aliases": [
+        "UV",
+        "紫外固化"
+      ],
+      "tags": [
+        "UV"
+      ]
+    },
+    {
+      "id": "bake",
+      "label": "高温烘烤",
+      "aliases": [
+        "烘烤",
+        "烧结"
+      ],
+      "tags": [
+        "烘烤"
+      ]
+    },
+    {
+      "id": "corona",
+      "label": "电晕处理",
+      "aliases": [
+        "电晕"
+      ],
+      "tags": [
+        "电晕"
+      ]
+    }
+  ],
+  "_demo_notice": "materials/tools 为样例数据（source=sample），只用于验证链路，不是真实配方库。"
+}
