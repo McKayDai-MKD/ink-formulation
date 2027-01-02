@@ -78,3 +78,54 @@ def test_health_reports_normalized_counts(client):
     assert code == 200 and h.get("ok") is True
     assert isinstance(h.get("materials"), int)
     assert isinstance(h.get("specs"), int)
+
+
+# --- 2027-01-02 整改 #1：一句话需求 → clarify 自动翻译（带草案） ------------
+def test_clarify_translates_requirement_into_draft(client):
+    """只有一句话（没给 print_type/substrate）时，clarify 应借助规则库翻出
+    substrate / targets，并给出 translation（spec_draft/weights/pending）。"""
+    code, body = client.post("/api/ai/clarify", {
+        "text": "帮我算一个油墨配方，能够在卫生巾上打印出二维码"})
+    assert code == 200, body
+    d = body["draft"]
+    # 翻译层给出 substrate（吸收性）；print_type 没命中就留空（不猜）
+    assert d["substrate"] == "吸收性", d
+    assert d["targets"], "翻译层应带出至少一个量化目标"
+    assert "translation" in body, body
+    assert body["translation"]["spec_draft"], "应带出指标草案"
+    assert body["translation"]["weights"], "应带出权重"
+
+
+def test_clarify_explicit_fields_win_over_translation(client):
+    """用户显式给的 print_type 不能被翻译层覆盖。"""
+    code, body = client.post("/api/ai/clarify", {
+        "text": "帮我算一个油墨配方，能够在卫生巾上打印出二维码",
+        "print_type": "水性柔印油墨", "substrate": "非吸收性"})
+    assert code == 200, body
+    assert body["draft"]["print_type"] == "水性柔印油墨"
+    assert body["draft"]["substrate"] == "非吸收性"
+
+
+# --- 2027-01-02 整改 #3：建配方时未知料号要立即提示（软警告，不阻断） --------
+def test_create_formula_warns_unknown_material(client):
+    code, body = client.post("/api/formulas", {
+        "formula": {"name": "错料号", "solutions": [
+            {"title": "s1", "lines": [
+                {"material_code": "ACR60", "parts": 55},
+                {"material_code": "RES", "parts": 45}]}]},
+        "print_type": "水性柔印油墨", "substrate": "吸收性"})
+    assert code == 200, body
+    warns = body.get("warnings") or []
+    assert any(w.get("code") == "unknown_material" and w.get("material") == "ACR60"
+               for w in warns), f"未知料号没提示: {body}"
+
+
+def test_create_formula_known_materials_has_no_warning(client):
+    code, body = client.post("/api/formulas", {
+        "formula": {"name": "正常", "solutions": [
+            {"title": "s1", "lines": [
+                {"material_code": "RES", "parts": 60},
+                {"material_code": "SOL", "parts": 40}]}]},
+        "print_type": "水性柔印油墨", "substrate": "吸收性"})
+    assert code == 200, body
+    assert not body.get("warnings"), body
