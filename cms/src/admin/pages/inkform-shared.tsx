@@ -1,132 +1,17 @@
 /**
- * inkform 运营台公共工具（2027-01-02 拆页时抽出）。
- * 每个页面都从这拿 authHeaders / 中文映射 / Card / 样式类，避免 4 个页面各抄一份。
+ * inkform 运营台公共工具。
  *
- * 2027-01-02 晚：统一视觉——一份 CSS + 一套 token（颜色/圆角/间距），
- * 页面不再各写内联样式，深浅色都跟 Strapi 主题走（用 CSS 变量兜底）。
+ * 2027-01-03：改用 Strapi 官方设计系统（@strapi/design-system）—— 卡片/按钮/输入框/
+ * 表格/徽章/状态/进度条/空态 全部走官方组件，视觉与 Content Manager 同一条线。
+ * 这里只做「业务语义 → 官方组件」的薄适配，不再自己写 CSS 样式。
  */
 import React from 'react';
-
-/* ----------------------------------------------------------------------------
- * 视觉 token（一份，别处只引用 var）
- * -------------------------------------------------------------------------- */
-export const INKF_CSS = `
-.inkf-page{max-width:1120px;margin:0 auto;padding:20px 24px 56px;font-size:14px;line-height:1.6;}
-.inkf-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap;}
-.inkf-title{font-size:22px;font-weight:700;letter-spacing:.2px;margin:0;}
-.inkf-sub{font-size:13px;color:var(--inkf-muted);margin-top:4px;}
-.inkf-card{background:var(--inkf-surface);border:1px solid var(--inkf-border);border-radius:12px;padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 2px rgba(15,23,42,.04);}
-.inkf-card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
-.inkf-card-t{font-size:15px;font-weight:700;margin:0;}
-.inkf-card-d{font-size:12px;color:var(--inkf-muted);}
-.inkf-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:18px;white-space:nowrap;}
-.inkf-badge.ok{background:var(--inkf-ok-soft);color:var(--inkf-ok);}
-.inkf-badge.warn{background:var(--inkf-warn-soft);color:var(--inkf-warn);}
-.inkf-badge.bad{background:var(--inkf-bad-soft);color:var(--inkf-bad);}
-.inkf-badge.mute{background:var(--inkf-mute-soft);color:var(--inkf-mute);}
-.inkf-badge.brand{background:var(--inkf-brand-soft);color:var(--inkf-brand);}
-.inkf-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--inkf-border);background:var(--inkf-surface);color:var(--inkf-text);font-size:13px;font-weight:600;cursor:pointer;transition:background .12s,border-color .12s,opacity .12s;white-space:nowrap;}
-.inkf-btn:hover{border-color:var(--inkf-brand);color:var(--inkf-brand);}
-.inkf-btn:disabled{opacity:.5;cursor:not-allowed;}
-.inkf-btn.primary{background:var(--inkf-brand);border-color:var(--inkf-brand);color:#fff;}
-.inkf-btn.primary:hover{filter:brightness(1.06);color:#fff;}
-.inkf-btn.ghost-danger{border-color:transparent;background:transparent;color:var(--inkf-bad);padding:0 8px;height:28px;}
-.inkf-btn.sm{height:28px;padding:0 10px;font-size:12px;border-radius:6px;}
-.inkf-input,.inkf-select{height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--inkf-border);background:var(--inkf-surface);color:var(--inkf-text);font-size:13px;outline:none;}
-.inkf-input:focus,.inkf-select:focus{border-color:var(--inkf-brand);box-shadow:0 0 0 3px var(--inkf-brand-soft);}
-.inkf-label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--inkf-muted);}
-.inkf-field-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;}
-.inkf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;}
-.inkf-stat{background:var(--inkf-soft);border:1px solid var(--inkf-border);border-radius:10px;padding:10px 12px;}
-.inkf-stat-l{font-size:12px;color:var(--inkf-muted);}
-.inkf-stat-v{font-size:20px;font-weight:700;letter-spacing:.2px;margin-top:2px;}
-.inkf-table{width:100%;border-collapse:collapse;font-size:13px;}
-.inkf-table th{text-align:left;font-size:12px;font-weight:600;color:var(--inkf-muted);padding:8px 10px;border-bottom:1px solid var(--inkf-border);background:var(--inkf-soft);white-space:nowrap;}
-.inkf-table td{padding:9px 10px;border-bottom:1px solid var(--inkf-border);vertical-align:middle;}
-.inkf-table tr:last-child td{border-bottom:none;}
-.inkf-table tr:hover td{background:var(--inkf-hover);}
-.inkf-alert{display:flex;gap:8px;padding:10px 12px;border-radius:10px;font-size:13px;margin:10px 0;line-height:1.5;}
-.inkf-alert.err{background:var(--inkf-bad-soft);color:var(--inkf-bad);}
-.inkf-alert.warn{background:var(--inkf-warn-soft);color:var(--inkf-warn);}
-.inkf-alert.ok{background:var(--inkf-ok-soft);color:var(--inkf-ok);}
-.inkf-alert.info{background:var(--inkf-brand-soft);color:var(--inkf-brand);}
-.inkf-sec{font-size:12px;font-weight:700;color:var(--inkf-muted);text-transform:none;letter-spacing:.3px;margin:16px 0 8px;}
-.inkf-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--inkf-border);background:var(--inkf-soft);font-size:12px;color:var(--inkf-text);}
-.inkf-chip button{background:none;border:none;color:var(--inkf-bad);cursor:pointer;font-size:14px;line-height:1;padding:0 0 0 2px;}
-.inkf-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none;}
-.inkf-dot.on{background:var(--inkf-ok);}
-.inkf-dot.off{background:var(--inkf-bad);}
-.inkf-bar{height:6px;border-radius:999px;background:var(--inkf-border);overflow:hidden;margin-top:5px;}
-.inkf-bar > i{display:block;height:100%;background:var(--inkf-brand);border-radius:999px;}
-.inkf-muted{color:var(--inkf-muted);}
-.inkf-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;}
-.inkf-empty{font-size:13px;color:var(--inkf-muted);padding:10px 0;}
-.inkf-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
-.inkf-spacer{flex:1;}
-`;
-
-/* ----------------------------------------------------------------------------
- * 语义色：写在 :root 上（默认浅色），后面跟 Strapi 深色主题的 data-theme 也能用
- * -------------------------------------------------------------------------- */
-export const INKF_TOKENS = `
-.inkf-scope{
-  --inkf-text:#1e293b;
-  --inkf-muted:#64748b;
-  --inkf-border:#e2e8f0;
-  --inkf-surface:#ffffff;
-  --inkf-soft:#f8fafc;
-  --inkf-hover:#f1f5f9;
-  --inkf-brand:#4f46e5;
-  --inkf-brand-soft:#eef2ff;
-  --inkf-ok:#15803d;   --inkf-ok-soft:#dcfce7;
-  --inkf-warn:#b45309; --inkf-warn-soft:#fef3c7;
-  --inkf-bad:#b91c1c;  --inkf-bad-soft:#fee2e2;
-  --inkf-mute:#475569; --inkf-mute-soft:#e2e8f0;
-  color:var(--inkf-text);
-}
-[data-theme="dark"] .inkf-scope{
-  --inkf-text:#e2e8f0;
-  --inkf-muted:#94a3b8;
-  --inkf-border:#334155;
-  --inkf-surface:#1e293b;
-  --inkf-soft:#0f172a;
-  --inkf-hover:#273449;
-  --inkf-brand:#818cf8;
-  --inkf-brand-soft:#312e81;
-  --inkf-ok:#4ade80;   --inkf-ok-soft:#14532d;
-  --inkf-warn:#fbbf24; --inkf-warn-soft:#451a03;
-  --inkf-bad:#f87171;  --inkf-bad-soft:#450a0a;
-  --inkf-mute:#cbd5e1; --inkf-mute-soft:#334155;
-}
-@media (prefers-color-scheme: dark){
-  .inkf-scope{
-    --inkf-text:#e2e8f0;
-    --inkf-muted:#94a3b8;
-    --inkf-border:#334155;
-    --inkf-surface:#1e293b;
-    --inkf-soft:#0f172a;
-    --inkf-hover:#273449;
-    --inkf-brand:#818cf8;
-    --inkf-brand-soft:#312e81;
-    --inkf-ok:#4ade80;   --inkf-ok-soft:#14532d;
-    --inkf-warn:#fbbf24; --inkf-warn-soft:#451a03;
-    --inkf-bad:#f87171;  --inkf-bad-soft:#450a0a;
-    --inkf-mute:#cbd5e1; --inkf-mute-soft:#334155;
-  }
-}
-`;
-
-/* ----------------------------------------------------------------------------
- * 全局注入样式（只注入一次）
- * -------------------------------------------------------------------------- */
-export function installInkformStyles() {
-  if (typeof document === 'undefined') return;
-  if (document.getElementById('inkform-styles')) return;
-  const el = document.createElement('style');
-  el.id = 'inkform-styles';
-  el.textContent = INKF_TOKENS + INKF_CSS;
-  document.head.appendChild(el);
-}
+import {
+  Box, Flex, Typography, Field, Button, Status, ProgressBar,
+  Table as DSTable, Tbody, Tr, Td, Th, Thead, Alert, EmptyStateLayout,
+  SingleSelect, SingleSelectOption, Badge,
+} from '@strapi/design-system';
+import { Information } from '@strapi/icons';
 
 /* ----------------------------------------------------------------------------
  * 常量 / 映射
@@ -192,52 +77,89 @@ export function msgOf(e: any): string {
   return e?.message || String(e);
 }
 
-/** 一个语义徽章 */
-export function Badge({ tone = 'mute', children }: { tone?: 'ok' | 'warn' | 'bad' | 'mute' | 'brand'; children: React.ReactNode }) {
-  return <span className={`inkf-badge ${tone}`}>{children}</span>;
-}
+/* ----------------------------------------------------------------------------
+ * 业务语义 → 官方组件
+ * -------------------------------------------------------------------------- */
 
-/** 验证结果 → 徽章（核心的 verdict 展示，统一走这里） */
+/** 判定徽章：verdict → 官方 Badge（Status 在表格里会被撑成整行，所以用 Badge） */
 export function VerdictBadge({ verdict, scopeUnclear }: { verdict?: string; scopeUnclear?: boolean }) {
-  if (scopeUnclear && verdict === 'pass') return <Badge tone="mute">待定（未声明印刷方式/承印物）</Badge>;
-  const v = verdict ? VERDICT[verdict] || { label: verdict, tone: 'mute' } : null;
+  if (scopeUnclear && verdict === 'pass') return <Badge variant="neutral">待定（未声明印刷方式/承印物）</Badge>;
+  const v = verdict ? VERDICT[verdict] : null;
   if (!v) return null;
-  return <Badge tone={v.tone as any}>{v.label}</Badge>;
+  return <Badge variant={v.tone === 'ok' ? 'success' : v.tone === 'warn' ? 'warning' : v.tone === 'bad' ? 'danger' : 'neutral'}>{v.label}</Badge>;
 }
 
-/** 卡片（统一圆角/阴影/标题栏） */
+/** 卡片：官方 Box + Flex + Typography */
 export function Card({ title, desc, right, children }: { title: string; desc?: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="inkf-card">
-      <div className="inkf-card-h">
+    <Box background="neutral0" hasRadius shadow="tableShadow" padding={6} marginBottom={4}>
+      <Flex justifyContent="space-between" alignItems="flex-start" paddingBottom={3} gap={3}>
         <div>
-          <h3 className="inkf-card-t">{title}</h3>
-          {desc && <div className="inkf-card-d" style={{ marginTop: 2 }}>{desc}</div>}
+          <Typography variant="delta" tag="h3">{title}</Typography>
+          {desc ? <Typography variant="pi" textColor="neutral600">{desc}</Typography> : null}
         </div>
         {right}
-      </div>
+      </Flex>
       {children}
-    </section>
+    </Box>
   );
 }
 
-/** 页面外壳（标题 + 副标题 + 内核状态） */
+/** 页面外壳：标题 + 副标题 + 内核状态 */
 export function PageShell({ title, subtitle, health, children }: { title: string; subtitle?: string; health?: any; children: React.ReactNode }) {
   return (
-    <div className="inkf-scope inkf-page">
-      <div className="inkf-head">
-        <div>
-          <h1 className="inkf-title">{title}</h1>
-          <div className="inkf-sub">{subtitle || '判定来自 inkform 内核 —— 这一页只把内核的回答展示出来，不判断对错。'}</div>
-        </div>
-        <HealthBadge health={health} />
-      </div>
+    <Box paddingTop={8} paddingBottom={8} paddingLeft={8} paddingRight={8}>
+      <Box paddingBottom={4}>
+        <Flex justifyContent="space-between" alignItems="center" gap={4} paddingBottom={1}>
+          <Typography variant="alpha" tag="h1">{title}</Typography>
+          <HealthBadge health={health} />
+        </Flex>
+        <Typography variant="omega" textColor="neutral600">
+          {subtitle || '判定来自 inkform 内核 —— 这一页只把内核的回答展示出来，不判断对错。'}
+        </Typography>
+      </Box>
       {children}
-    </div>
+    </Box>
   );
 }
 
+/** 内核在线/离线 */
 export function HealthBadge({ health }: { health: any }) {
   const on = health?.inkform === 200;
-  return <Badge tone={on ? 'ok' : 'bad'}><i className={`inkf-dot ${on ? 'on' : 'off'}`} />{on ? '内核在线' : '内核离线'}</Badge>;
+  return <Status variant={on ? 'success' : 'danger'}>{on ? '内核在线' : '内核离线'}</Status>;
+}
+
+/** 空态：官方 EmptyStateLayout */
+export function Empty({ text }: { text: string }) {
+  return (
+    <Box padding={6}>
+      <EmptyStateLayout icon={<Information />} content={text} />
+    </Box>
+  );
+}
+
+/** 提示条：官方 Alert */
+export function Notice({ variant = 'default', header, children }: { variant?: 'success' | 'danger' | 'default' | 'warning'; header?: string; children: React.ReactNode }) {
+  return (
+    <Box paddingBottom={3}>
+      <Alert variant={variant} title={header} closeLabel="关闭">{children}</Alert>
+    </Box>
+  );
+}
+
+/** 带标签输入框：官方 Field */
+export function LInput({ label, value, onChange, placeholder, type = 'text' }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string }) {
+  return (
+    <Field.Root>
+      <Field.Label>{label}</Field.Label>
+      <Field.Input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+    </Field.Root>
+  );
+}
+
+export { DSTable, Tbody, Tr, Td, Th, Thead, ProgressBar, Button, Flex, Box, Typography, Status, Alert, Field, SingleSelect, SingleSelectOption, Badge };
+
+/** 表格横向滚动包裹（Content Manager 的表格永远包在滚动容器里） */
+export function TableScroll({ children }: { children: React.ReactNode }) {
+  return <div style={{ overflowX: 'auto' }}>{children}</div>;
 }
