@@ -170,6 +170,8 @@ def main(argv=None) -> int:
                     help="L-08: a folder to poll for new datasheets (imported once each by sha256)")
     sv.add_argument("--poll-interval", type=float, default=float(os.environ.get("INKFORM_POLL_INTERVAL", "60")),
                     help="L-08: seconds between inbox scans (default 60)")
+    sv.add_argument("--preset-rules", metavar="JSON", default="",
+                    help="预置规则文件（默认 data/rules-preset.json，若存在则加载）")
 
     ms = sub.add_parser("mcp-serve", help="serve the MCP HTTP endpoint (POST /mcp)")
     ms.add_argument("--host", default="127.0.0.1")
@@ -224,6 +226,20 @@ def main(argv=None) -> int:
                              scope_substrate=s.get("scope_substrate", ""),
                              source=s.get("source", ""), rule_version=s.get("rule_version", ""))
                         for s in raw.get("specs", [])]
+        # 规则库：--preset-rules 或默认 data/rules-preset.json（若存在）；记录 version
+        from inkform.model.rule import Rule, RuleSet
+        _preset = args.preset_rules or "data/rules-preset.json"
+        if Path(_preset).exists():
+            raw = _j.loads(Path(_preset).read_text(encoding="utf-8"))
+            _rs = RuleSet(version=str(raw.get("rules_version", "") or "preset"), rules=[])
+            for r in raw.get("rules", []):
+                _rs.rules.append(Rule(
+                    rule_id=r["rule_id"], kind=r.get("kind", ""), when=r.get("when", ""),
+                    then=r.get("then", ""), message=r.get("message", ""),
+                    source=r.get("source", ""), version=r.get("version", ""),
+                    severity=r.get("severity", "warning"), limit=r.get("limit")))
+            st.ruleset = _rs
+            st.audit.record("system", "rules.preset", f"{len(_rs.rules)} 条（{_preset}）")
         st.maturity = args.maturity
         # 档位：D 轴来自 --maturity，G 轴来自 --governance；G1+ 才允许发布（G0 一律拦）
         from inkform.profiles.profile import Profile
