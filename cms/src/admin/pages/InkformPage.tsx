@@ -86,6 +86,11 @@ export default function InkformPage() {
   const [whitelist, setWhitelist] = useState<string[]>([]);
   const [wlInput, setWlInput] = useState('');
   const [runs, setRuns] = useState<any[]>([]);
+  const [solveMetrics, setSolveMetrics] = useState('{"voc_pct":{"max":5}}');
+  const [solveCategories, setSolveCategories] = useState('{"resin":{"min":0.25},"solvent":{"min":0.2}}');
+  const [solveWeights, setSolveWeights] = useState('{"cost_per_kg":1.0}');
+  const [solveResult, setSolveResult] = useState<any>(null);
+  const [solveErr, setSolveErr] = useState('');
   const [importMsg, setImportMsg] = useState<string>('');
   const [impCode, setImpCode] = useState('');
   const [impName, setImpName] = useState('');
@@ -172,6 +177,28 @@ export default function InkformPage() {
   }, [get]);
 
   useEffect(() => { refresh(); }, [refresh]);
+
+  const runSolve = async () => {
+    setBusy(true); setSolveErr(''); setSolveResult(null);
+    try {
+      const res = await post('/api/inkform/solve', {
+        metrics: JSON.parse(solveMetrics || '{}'),
+        categories: JSON.parse(solveCategories || '{}'),
+        weights: JSON.parse(solveWeights || '{}'),
+      }, { headers: authHeaders() });
+      const body = res.data || res;
+      setSolveResult(body);
+      // 把解填进配方行（只留份额>1%的料，份数按百分比取整到 0.1）
+      if (body && body.x) {
+        const rows = Object.entries(body.x as Record<string, number>)
+          .filter(([, v]) => v > 0.01)
+          .map(([code, v]) => ({ code, parts: String(Math.round(v * 1000) / 10) }));
+        if (rows.length) setLines(rows);
+      }
+    } catch (e: any) {
+      setSolveErr(msgOf(e));
+    } finally { setBusy(false); }
+  };
 
   const runValidate = async () => {
     setBusy(true); setError(''); setPublishResult(null);
@@ -315,6 +342,35 @@ export default function InkformPage() {
             ))}
           </tbody>
         </table>
+        <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button type="button" disabled={busy} onClick={runSolve} style={{ padding: '6px 16px', border: '1px solid #7c3aed', borderRadius: 4, background: '#f5f3ff', color: '#7c3aed', fontWeight: 600, opacity: busy ? 0.6 : 1 }}>{busy ? '求解中…' : '求解（按约束反推配比）'}</button>
+          <span style={{ fontSize: 12, color: '#64748b' }}>指标 / 类目 / 权重（JSON）</span>
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+          <label style={{ fontSize: 12 }}>指标上限
+            <input value={solveMetrics} onChange={(e) => setSolveMetrics(e.target.value)} style={{ display: 'block', width: 260, padding: '3px 6px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12 }} />
+          </label>
+          <label style={{ fontSize: 12 }}>类目
+            <input value={solveCategories} onChange={(e) => setSolveCategories(e.target.value)} style={{ display: 'block', width: 300, padding: '3px 6px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12 }} />
+          </label>
+          <label style={{ fontSize: 12 }}>权重
+            <input value={solveWeights} onChange={(e) => setSolveWeights(e.target.value)} style={{ display: 'block', width: 220, padding: '3px 6px', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: 12 }} />
+          </label>
+        </div>
+        {solveErr && <div style={{ marginTop: 8, padding: 8, background: '#fff5f5', border: '1px solid #fed7d7', borderRadius: 6, color: '#c53030', fontSize: 12 }}>求解失败：{solveErr}</div>}
+        {solveResult && (
+          <div style={{ marginTop: 10, padding: 10, border: '1px solid #ddd6fe', background: '#faf5ff', borderRadius: 6, fontSize: 13 }}>
+            <div style={{ fontWeight: 600, color: solveResult.ok ? '#2f855a' : '#c53030' }}>
+              {solveResult.ok ? '求解完成，已填入配方行' : '求解未满足全部约束'}
+            </div>
+            <div style={{ color: '#475569', fontSize: 12, marginTop: 4 }}>
+              {solveResult.properties ? Object.entries(solveResult.properties).map(([k, val]) => `${k}=${val}`).join(' · ') : ''}
+            </div>
+            {Array.isArray(solveResult.violations) && solveResult.violations.length > 0 && (
+              <div style={{ color: '#c53030', fontSize: 12, marginTop: 4 }}>违约：{solveResult.violations.join('；')}</div>
+            )}
+          </div>
+        )}
         <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
           <button type="button" onClick={() => setLines([...lines, { code: 'ACR60', parts: '' }])} style={{ padding: '6px 12px', border: '1px solid #cbd5e1', borderRadius: 4, background: '#fff' }}>+ 加一行</button>
           <button type="button" disabled={busy} onClick={runValidate} style={{ padding: '6px 16px', border: 'none', borderRadius: 4, background: '#2563eb', color: '#fff', fontWeight: 600, opacity: busy ? 0.6 : 1 }}>{busy ? '计算中…' : '校验'}</button>
