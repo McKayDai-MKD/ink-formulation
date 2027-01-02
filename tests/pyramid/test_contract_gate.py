@@ -84,3 +84,21 @@ def test_scope_unclear_never_passes():
     res = validate(f, mats, specs=[sp], data_maturity="D1")  # 故意不传 print_type
     assert res.verdict != "pass", f"未声明 scope 竟然给了 pass: {res.verdict}"
     assert any(u.get("metric") == "spec_scope_unclear" for u in res.unverified)
+
+
+def test_unverified_is_deduped():
+    """P1：同 metric+reason 的 unverified 合并成 1 条（19 条「needs print_type」不该淹界面）。"""
+    from inkform.engine.validate import validate
+    from inkform.model.formula import Formula, FormulaLine, FormulaSolution
+    from inkform.model.material import Material, TdsValue as Tds
+    from inkform.model.rule import Spec
+
+    mats = [Material(code="R1", name="树脂", tags=["树脂"],
+                     tds={"solids": Tds(0.6), "density": Tds(1.05), "voc": Tds(0.4)})]
+    f = Formula(solutions=[FormulaSolution("A", [FormulaLine("R1", 100)])])
+    specs = [Spec(metric="voc_pct", max=5, unit="%", scope_print_type="水性柔印油墨",
+                  source="GB 38507-2020 表1") for _ in range(5)]
+    res = validate(f, mats, specs=specs, data_maturity="D1")
+    sc = [u for u in res.unverified if u.get("metric") == "spec_scope_unclear"]
+    assert len(sc) == 1, f"重复未校验没合并: {len(sc)}"
+    assert sc[0].get("merged_count") == 5, sc[0]
