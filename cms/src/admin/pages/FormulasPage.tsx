@@ -1,9 +1,13 @@
 /**
  * 配方（内核）列表页（/admin/plugins/inkform-formulas）。
  * 直接读内核 /api/formulas —— 不镜像到 Strapi 集合，避免两份数据打架。
+ * 2027-01-03：改用 Strapi 官方设计系统组件。
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { PageShell, Card, Badge, VerdictBadge, HealthBadge, authHeaders } from './inkform-shared';
+import {
+  PageShell, Card, Status, Badge, VerdictBadge, DSTable, Tbody, Tr, Td, Th, Thead,
+  Button, Flex, Box, Typography, authHeaders,
+} from './inkform-shared';
 
 export default function FormulasPage() {
   const [rows, setRows] = useState<any[]>([]);
@@ -39,34 +43,50 @@ export default function FormulasPage() {
     <PageShell title="配方（内核）" subtitle="配方只活在内核（store.json），这里直接读内核 —— 不镜像到 Strapi 集合，避免两份数据打架。" health={health}>
       <Card
         title={`配方记录（${rows.length}）`}
-        right={<button type="button" className="inkf-btn sm" onClick={load} disabled={loading}>{loading ? '加载中…' : '刷新'}</button>}
+        right={<Button variant="tertiary" size="S" onClick={load} loading={loading}>刷新</Button>}
       >
         {rows.length > 0 && (
-          <div className="inkf-grid" style={{ marginBottom: 12 }}>
-            <div className="inkf-stat"><div className="inkf-stat-l">总配方</div><div className="inkf-stat-v">{rows.length}</div></div>
-            <div className="inkf-stat"><div className="inkf-stat-l">判定通过</div><div className="inkf-stat-v" style={{ color: 'var(--inkf-ok)' }}>{passed}</div></div>
-            <div className="inkf-stat"><div className="inkf-stat-l">未通过 / 待定</div><div className="inkf-stat-v" style={{ color: 'var(--inkf-warn)' }}>{rows.length - passed}</div></div>
-          </div>
+          <Flex gap={3} wrap="wrap" paddingBottom={3}>
+            <Box background="neutral100" hasRadius padding={3} style={{ minWidth: 130 }}>
+              <Typography variant="pi" textColor="neutral600">总配方</Typography>
+              <Typography variant="alpha" fontWeight="bold">{rows.length}</Typography>
+            </Box>
+            <Box background="neutral100" hasRadius padding={3} style={{ minWidth: 130 }}>
+              <Typography variant="pi" textColor="neutral600">判定通过</Typography>
+              <Typography variant="alpha" fontWeight="bold" textColor="success600">{passed}</Typography>
+            </Box>
+            <Box background="neutral100" hasRadius padding={3} style={{ minWidth: 130 }}>
+              <Typography variant="pi" textColor="neutral600">未通过 / 待定</Typography>
+              <Typography variant="alpha" fontWeight="bold" textColor="warning600">{rows.length - passed}</Typography>
+            </Box>
+          </Flex>
         )}
-        {err && <div className="inkf-alert err">读不到内核：{err}</div>}
-        {loading && rows.length === 0 && <div className="inkf-empty">加载中…</div>}
+        {err && <Status variant="danger">{err}</Status>}
+        {loading && rows.length === 0 && <Typography variant="pi" textColor="neutral600">加载中…</Typography>}
         {!loading && !err && rows.length === 0 && (
-          <div className="inkf-empty">内核里还没有配方。去「配方门禁」建一条试算配方 → 校验 → 发布。</div>
+          <Typography variant="pi" textColor="neutral600">内核里还没有配方。去「配方门禁」建一条试算配方 → 校验 → 发布。</Typography>
         )}
         {rows.length > 0 && (
-          <table className="inkf-table">
-            <thead><tr><th>编号</th><th>名称</th><th>状态</th><th>判定</th></tr></thead>
-            <tbody>
+          <DSTable colCount={4}>
+            <Thead>
+              <Tr>
+                <Th><Typography variant="sigma">编号</Typography></Th>
+                <Th><Typography variant="sigma">名称</Typography></Th>
+                <Th><Typography variant="sigma">状态</Typography></Th>
+                <Th><Typography variant="sigma">判定</Typography></Th>
+              </Tr>
+            </Thead>
+            <Tbody>
               {rows.map((r: any) => (
-                <tr key={r.id}>
-                  <td className="inkf-mono">{r.id}</td>
-                  <td><b>{r.name}</b></td>
-                  <td><Badge tone="mute">{r.state}</Badge></td>
-                  <td><VerdictBadge verdict={r.verdict} /></td>
-                </tr>
+                <Tr key={r.id}>
+                  <Td><Typography variant="pi">{r.id}</Typography></Td>
+                  <Td><Typography fontWeight="bold">{r.name}</Typography></Td>
+                  <Td><Badge variant="neutral">{r.state}</Badge></Td>
+                  <Td><VerdictBadge verdict={r.verdict} /></Td>
+                </Tr>
               ))}
-            </tbody>
-          </table>
+            </Tbody>
+          </DSTable>
         )}
       </Card>
     </PageShell>
