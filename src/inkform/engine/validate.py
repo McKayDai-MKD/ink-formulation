@@ -451,6 +451,10 @@ def validate(
     if verdict == VERDICT_PASS and any(u.get("metric") == "spec_scope_unclear" for u in unverified):
         verdict = VERDICT_ADVISORY
 
+    # 2027-01-02（P1）：同 metric + 同 reason 的重复 unverified 合并成一条，
+    # 否则一条 spec 19 行「needs print_type」把界面淹掉（用户原话）。
+    unverified = _dedupe_unverified(unverified)
+
     return ValidationResult(
         verdict=verdict,
         coverage_pct=coverage,
@@ -460,6 +464,26 @@ def validate(
         properties=props,
     )
 
+
+
+
+def _dedupe_unverified(items: list) -> list:
+    """合并重复的 unverified：同 (metric, reason) 只留一条，并记 merged_count。"""
+    out: list = []
+    index: dict = {}
+    for it in items:
+        if not isinstance(it, dict):
+            out.append(it)
+            continue
+        key = (it.get("metric"), it.get("reason"))
+        if key in index:
+            index[key]["merged_count"] = int(index[key].get("merged_count", 1)) + 1
+            continue
+        c = dict(it)
+        c["merged_count"] = 1
+        index[key] = c
+        out.append(c)
+    return out
 
 def _snapshot(formula: Formula, rules_version: str, data_maturity: str, inputs: dict | None = None) -> dict:
     snap = {
