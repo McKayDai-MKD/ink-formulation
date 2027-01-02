@@ -3,14 +3,14 @@
 > 这一页是给「第一次打开这个仓库的人」看的：**现在有什么、缺什么、下一步做什么。**
 > 更细的现状与路线见 [ROADMAP.md](ROADMAP.md)；分层细图见 [ARCHITECTURE-DETAIL.md](ARCHITECTURE-DETAIL.md)；分档与模块见 [MODULES.md](MODULES.md)；
 > **为什么这样定**见 [decisions/README.md](../decisions/README.md)（ADR-001~008）。
-> 最后更新：2026-12-31 · **284 个测试**。
+> 最后更新：2027-01-02 · **302 个测试**。
 
 ---
 
 ## 一句话
 
 **这个项目不是 AI 产品，是配方系统的地基。AI 提建议，判定来自规则和计算——关掉 AI，判决照样能跑。**
-**现在地基已经立起来了（284 个测试全绿）；剩下的等外部数据（企标 / 真实 TDS / 模型地址），不是代码没写。**
+**现在地基已经立起来了（302 个测试全绿）；剩下的等外部数据（企标 / 真实 TDS / 模型地址），不是代码没写。**
 
 ---
 
@@ -21,7 +21,7 @@
   校验/发布后把 `F-xxxx` 与判定写回配方（`formula_id` 字段）。
 - **原件留档（L-06）**：`serve --evidence-dir data/evidence`；导入带 `evidence_path` 或 `import-dir --evidence-dir`（目录批量）时原件按 sha256 存进归档区（内容寻址、去重、写入即校验）；`GET /api/evidence/<sha256>` 查原件在不在、是否被篡改过。
 - **持久化**：`serve --store data/store.json`，每次 POST 成功落盘、启动读回，重启不丢；审计一起存。快照里还有**料号档案**（导入确认过的新料重启后仍在，`audited_by` 保留）和**导入暂存区**。
-- **核心包 `src/inkform`（284 个测试）**：
+- **核心包 `src/inkform`（302 个测试）**：
   - `model/`：料号（别名归一：全半角 / 空格 / 括号 / 破折号折叠）、配方（行强制 `material_code`）、规则（6 类，带来源与版本）、生命周期（停用 / 替代 / 恢复，要人名）、字典（基材 / 印刷 / 标签）
   - `engine/validate.py`：`verdict / coverage_pct / unverified / snapshot` 四件套；六类规则真读；**无来源的规则不投票**；**D0 必带 `unverified_demo`**；覆盖率 < 阈值 → 降 `advisory`
   - `engine/compute.py`：TDS 算固含 / 密度 / VOC（g/L 与 **质量分数 %**）/ 成本；缺的报「算不了」不猜；`reduce_solvent` 达不到报地板值；**已接 API**：`POST /api/formulas/{id}/reduce-voc`（target_voc_g_per_l）
@@ -62,7 +62,7 @@ AI 只是这一层：**读懂一句话需求、起草候选配方、解释为什
 
 ```bash
 git clone https://github.com/McKayDai-MKD/ink-formulation
-cd ink-formulation && pip install -e . pytest && python -m pytest tests -q    # 期望：284 passed
+cd ink-formulation && pip install -e . pytest && python -m pytest tests -q    # 期望：302 passed
 
 # 一条命令走完整链路（建→校验→阻断项→BOM→签名→发布→解释），全程不碰模型
 python -m inkform.cli demo                    # 期望：verdict=pass，state=published
@@ -148,3 +148,15 @@ Strapi 后台（`cms/`）加了三样东西（都在 `cms/src/admin/` 与 `cms/s
 ## 下一步
 
 按 [ROADMAP.md](ROADMAP.md)：**P0~P3 全部交付**；剩的是外部输入（企标、真实 TDS、模型地址）。见 [ARCHITECTURE-DETAIL.md](ARCHITECTURE-DETAIL.md) 的「还差什么」。
+
+## 2027-01-01 · G-06 生成级反馈闭环（已实现）
+
+- 新增 `src/inkform/model/gen_feedback.py`：`GenerationFeedback`（formula_id / demand / outcome / kind / target / before / after / reason）→ `GenerationFeedbackLog`。
+- 新增路由：
+  - `POST /api/feedback/generation`（必须指向真实配方，404/400 校验）
+  - `GET  /api/feedback/generation`
+  - `GET  /api/feedback/generation?view=lessons&demand=...`（教训）
+- 回灌生成：`POST /api/ai/candidates` 自动读教训 → `guidance_from_lessons` → `apply_guidance` 过滤掉违反「人工下调过配比」的候选；`view=lessons` 可单独看 guidance。
+- 落盘：`persist.py` 的 dump/load 已带 gen_feedback（重启不丢）。
+- 测试：`tests/pyramid/test_contract_gen_feedback.py`（8 条）+ 不变量 1 条，全量 293 passed。
+- 边界：教训只做「约束/提示」，不改 verdict；引擎仍是唯一裁决者（F-03）。
