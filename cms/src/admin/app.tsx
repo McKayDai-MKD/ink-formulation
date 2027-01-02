@@ -11,6 +11,8 @@ import React from 'react';
 import { PuzzlePiece } from '@strapi/icons';
 import InkformPage from './pages/InkformPage';
 import FormulasPage from './pages/FormulasPage';
+import RequestPage from './pages/RequestPage';
+import ImportPage from './pages/ImportPage';
 
 function adminToken(): string {
   try {
@@ -181,12 +183,30 @@ function registerInkform(app: any) {
       app.registerPlugin({ id: 'inkform', name: 'inkform' });
     }
     app.addMenuLink({
+      to: 'plugins/inkform-request',
+      id: 'inkform-request',
+      icon: PuzzlePiece,
+      permissions: [],
+      position: 1,
+      intlLabel: { id: 'inkform.request.title', defaultMessage: '需求翻译（一句话）' },
+      Component: () => Promise.resolve({ default: RequestPage }),
+    });
+    app.addMenuLink({
+      to: 'plugins/inkform-import',
+      id: 'inkform-import',
+      icon: PuzzlePiece,
+      permissions: [],
+      position: 2,
+      intlLabel: { id: 'inkform.import.title', defaultMessage: '导入确认 & 白名单' },
+      Component: () => Promise.resolve({ default: ImportPage }),
+    });
+    app.addMenuLink({
       to: 'plugins/inkform',
       id: 'inkform',
       icon: PuzzlePiece,
       permissions: [],
       position: 3,
-      intlLabel: { id: 'inkform.menu.title', defaultMessage: 'inkform 运营台' },
+      intlLabel: { id: 'inkform.menu.title', defaultMessage: '配方门禁（求解/校验/发布）' },
       // Strapi 5 只认 `Component`（大写）；写成 component 会被静默丢弃、菜单不出现
       Component: () => Promise.resolve({ default: InkformPage }),
     });
