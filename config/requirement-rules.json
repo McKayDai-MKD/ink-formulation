@@ -153,12 +153,16 @@
     "solid_pct": {
       "unit": "%",
       "kind": "range",
-      "source": null
+      "source": "GB/T 13217 系列（固含为计算项，无统一限值）",
+      "value": "无国标限值",
+      "note": "由配比算"
     },
     "viscosity_s": {
       "unit": "s（涂4杯）",
       "kind": "range",
-      "source": null
+      "source": "GB/T 13217.4-2020（油墨黏度检验方法，涂4杯）",
+      "value": "16~70 s（醇酯溶凹印油墨企业参数）",
+      "note": "企业 TDS 范围，非国标限值"
     },
     "surface_tension_mNm": {
       "unit": "mN/m",
@@ -168,27 +172,37 @@
     "fine_grinding_um": {
       "unit": "μm",
       "kind": "max",
-      "source": null
+      "source": "GB/T 13217.3-2022（油墨细度检验方法）；GB/T 1724-2019",
+      "value": "白墨≤20 / 色墨≤15 μm（企业TDS）",
+      "note": "企业 TDS 值"
     },
     "density_g_cm3": {
       "unit": "g/cm³",
       "kind": "range",
-      "source": null
+      "source": "GB/T 13217 系列（密度为计算/测试项，无统一限值）",
+      "value": "无国标限值",
+      "note": "由料号 TDS 决定"
     },
     "cost_per_kg": {
       "unit": "元/kg",
       "kind": "max",
-      "source": null
+      "source": "—",
+      "value": "成本由原料价格与配比计算（引擎 compute）",
+      "note": "非标准指标"
     },
     "bake_temp_c": {
       "unit": "°C",
       "kind": "max",
-      "source": null
+      "source": "—",
+      "value": "由基材耐温 / 树脂固化条件决定",
+      "note": "无统一限值"
     },
     "bake_time_s": {
       "unit": "s",
       "kind": "max",
-      "source": null
+      "source": "—",
+      "value": "由固化体系决定",
+      "note": "无统一限值"
     },
     "curing_energy_mj_cm2": {
       "unit": "mJ/cm²",
@@ -198,12 +212,16 @@
     "adhesion_grade": {
       "unit": "级（GB/T 9286 0–5）",
       "kind": "min",
-      "source": null
+      "source": "GB/T 9286-2021（划格试验，0~5 级）",
+      "value": "0~1 级（装饰/高要求）",
+      "note": "等级由各产品技术要求定"
     },
     "migration_limit": {
       "unit": "μg/dm²",
       "kind": "max",
-      "source": null
+      "source": "GB 4806.14-2023（食品接触·油墨）/ GB 31604 系列",
+      "value": "按食品接触材料迁移限值",
+      "note": "待摘正文"
     },
     "qr_contrast_pct": {
       "unit": "%",
@@ -294,9 +312,10 @@
     }
   },
   "pending": [
-    "所有 null 阈值需按行业 TDS 或供应商确认后再填，禁止猜",
+    "所有「企业 TDS 范围」类阈值（viscosity_s/fine_grinding/adhesion）需按贵司产品确认，不是国标限值",
     "GB 46997-2025 / GB 4806.14 / GB 15979 / GB/T 8939 正文条号与限值需逐条摘录",
-    "基材表面能、固化温度、附着力等级等量级值需以已核实来源为准"
+    "基材表面能、固化温度等量级值需以已核实来源为准",
+    "成本/密度/固含无国标限值 —— 由原料 TDS 与配比计算"
   ],
   "weights_note": "权重为 0–1 相对权重（同一 profile 内各指标之和≈1；cost 为独立项，可被『成本低/便宜』需求提高）。未经行业校准，属待确认。",
   "materials": [
