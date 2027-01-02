@@ -35,13 +35,21 @@ def _match_substrate(rules: dict, text: str) -> list[dict]:
     hits: list[dict] = []
     kw = {
         "paper_absorbent": ["纸", "无纺布", "卫生巾", "面层", "纸板", "瓦楞", "吸收", "纤维"],
-        "film_lse": ["pe", "pp", "bopp", "薄膜", "低表面能", "电晕"],
+        "film_lse": ["pe", "pp", "bopp", "低表面能", "电晕", "包装袋", "食品袋", "塑料袋"],
         "film_hse": ["pet", "pvc", "尼龙", "真空", "高表面能"],
         "metal": ["金属", "铝", "马口铁", "铁罐", "罐"],
         "glass": ["玻璃", "瓶"],
     }
+    import re as _re
+
+    def _word_hit(word: str, text: str) -> bool:
+        """英文词按词边界匹配（PE 不该命中 PET）；中文按子串。"""
+        if _re.fullmatch(r"[a-z0-9]+", word):
+            return bool(_re.search(r"(?<![a-z0-9])" + word + r"(?![a-z0-9])", text))
+        return word in text
+
     for pid, words in kw.items():
-        if any(w in t for w in words):
+        if any(_word_hit(w, t) for w in words):
             p = next((x for x in rules["substrate_profiles"] if x["id"] == pid), None)
             if p:
                 hits.append(p)
@@ -64,12 +72,52 @@ def _match_regulation(rules: dict, text: str) -> list[dict]:
         if r["id"] == "GBT8939":
             keys = ["卫生巾", "护垫"]
         if r["id"] == "GB4806.14":
-            keys = ["食品接触", "食品包装", "餐具", "食品"]
+            keys = ["食品接触", "食品包装", "食品袋", "餐具", "食品"]
         if r["id"] == "GB15979":
             keys = ["卫生用品", "卫生巾", "一次性", "卫生"]
         if any(k.lower() in t for k in keys if k):
             hits.append(r)
     return hits
+
+
+# 需求里的「意图词」：把「要低/要好/便宜/耐晒」这类说法映射到指标权重/约束
+_INTENT_LOW = ("低", "少", "降低", "减少", "环保", "低毒", "无味", "无气味")
+_INTENT_HIGH = ("好", "强", "高", "牢", "耐", "重要", "要好")
+_METRIC_ALIAS = {
+    "voc": "voc_pct", "vocs": "voc_pct", "挥发性": "voc_pct",
+    "成本": "cost", "价格": "cost", "便宜": "cost", "省钱": "cost",
+    "附着力": "adhesion", "附着": "adhesion",
+    "粘度": "viscosity_s", "黏度": "viscosity_s",
+    "细度": "fine_grinding_um",
+    "表面张力": "surface_tension_mNm",
+    "干燥": "dry_speed", "固化": "curing_energy_mj_cm2",
+    "耐热": "bake_temp_c", "耐高温": "bake_temp_c",
+}
+
+
+def _intent_weights(text: str) -> dict:
+    """从需求文本里抽「想要什么」→ 权重增量。
+
+    例：「成本要低」→ cost +0.3；「VOC 要低」→ voc_pct +0.3；
+        「附着力要好」→ adhesion +0.3
+    没提到的指标不动。
+    """
+    t = (text or "").lower()
+    out: dict = {}
+    hit: set = set()
+    for alias, metric in _METRIC_ALIAS.items():
+        if alias not in t or metric in hit:
+            continue      # 同一指标命中的第一个别名就够了（「附着力」+「附着」不能算两次）
+        # 在 alias 附近 ±8 字看有没有「低/好」的意图词
+        i = t.find(alias)
+        window = t[max(0, i - 8): i + len(alias) + 8]
+        if any(w in window for w in _INTENT_LOW) or any(w in window for w in _INTENT_HIGH):
+            hit.add(metric)
+            out[metric] = round(out.get(metric, 0) + 0.3, 3)
+    # 成本类词（便宜/省钱）没带「低」也算
+    if any(k in t for k in ("便宜", "省钱", "低成本")):
+        out["cost"] = round(min(1.0, out.get("cost", 0) + 0.3), 3)
+    return out
 
 
 def derive(requirement: str, rules: dict, weight_overrides: dict | None = None) -> dict:
@@ -139,8 +187,8 @@ def derive(requirement: str, rules: dict, weight_overrides: dict | None = None) 
             w["cost"] = p["weights"]["cost"]
         for k, v in w.items():
             weights[k] = round(weights.get(k, 0) + v, 3)
-    if any(k in (text or "") for k in ("成本低", "便宜", "省钱", "低成本")):
-        weights["cost"] = round(min(1.0, weights.get("cost", 0) + 0.3), 3)
+    for k, delta in _intent_weights(text).items():
+        weights[k] = round(min(1.0, weights.get(k, 0) + delta), 3)
     # 人工教训覆盖：prior confirmation 说「成本更重要 / VOC 权重低」等
     for k, ov in (weight_overrides or {}).items():
         if k in weights and isinstance(ov, dict):
