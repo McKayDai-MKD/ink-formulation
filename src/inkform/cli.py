@@ -133,6 +133,32 @@ def _serve_mcp(args) -> int:
     return 0
 
 
+
+def _tds_water_compatible(mat) -> bool:
+    """水性体系：只留「非 VOC / 水性」的料（水、水分散树脂、无溶剂固体树脂、颜料、助剂）。
+
+    判据：tags 含「非VOC」或「水性」或「溶剂,水」；或 TDS voc == 0 且 solids ≥ 0.3。
+    溶剂型树脂（voc>0）与有机溶剂（voc=1）一律排除 —— 否则解出来 VOC 压不到 5%。
+    """
+    if mat is None:
+        return True
+    tags = " ".join(getattr(mat, "tags", []) or [])
+    if "溶剂型" in tags or "VOC" in tags:
+        return False
+    voc = None
+    v = mat.tds.get("voc")
+    if v is not None:
+        voc = v.value
+    solids = None
+    sv = mat.tds.get("solids")
+    if sv is not None:
+        solids = sv.value
+    if voc is not None and voc > 1e-9:
+        return False
+    if "非VOC" in tags or "水" in tags or "水性" in tags:
+        return True
+    return voc == 0.0 and (solids is not None and solids >= 0.3)
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="inkform")
     sub = ap.add_subparsers(dest="cmd")
@@ -190,6 +216,20 @@ def main(argv=None) -> int:
     dm.add_argument("--substrate", default="非吸收性")
 
 
+    sp = sub.add_parser("solve", help="给定指标上限/类目约束/权重 → 反推一组配比（D-06）")
+    sp.add_argument("--catalogue", default="data/materials-researched.json")
+    sp.add_argument("--metrics", default="{}", help='JSON，如 {"voc_pct":{"max":50}}')
+    sp.add_argument("--categories", default="{}", help='JSON，如 {"resin":{"min":0.3,"max":0.6}}')
+    sp.add_argument("--weights", default="{}", help='JSON，如 {"cost_per_kg":1.0}')
+    sp.add_argument("--allowed", default="", help="只允许这些料（逗号分隔），空=全库")
+    sp.add_argument("--json", action="store_true")
+
+    sp2 = sub.add_parser("ask", help="一句话需求 → 需求单 → 求解 → 判定（端到端，D-06）")
+    sp2.add_argument("text", help="一句话需求，如「卫生巾上印二维码，成本低」")
+    sp2.add_argument("--catalogue", default="data/materials-researched.json")
+    sp2.add_argument("--specs", default="data/rules-from-gb38507.json")
+    sp2.add_argument("--maturity", default="D1")
+
     impd = sub.add_parser("import-dir", help="extract+stage every file in a directory (txt/md/csv/pdf)")
     impd.add_argument("directory")
     impd.add_argument("--confirm", metavar="WHO", default="")
@@ -207,6 +247,117 @@ def main(argv=None) -> int:
                      help="corrections json (F-06): name -> code, applied after confirm")
 
     args = ap.parse_args(argv)
+
+    if args.cmd == "solve":
+        import json as _j
+        from inkform.engine.solve import SolveRequest, solve as solve_formula
+        mats = _load_catalogue(args.catalogue) if args.catalogue else []
+        req = SolveRequest(
+            metrics=_j.loads(args.metrics), categories=_j.loads(args.categories),
+            weights=_j.loads(args.weights),
+            allowed=[x.strip() for x in (args.allowed or "").split(",") if x.strip()],
+        )
+        r = solve_formula(mats, req)
+        print(_j.dumps({"ok": r.ok, "x": r.x, "properties": r.properties,
+                        "violations": r.violations, "category_shares": r.category_shares,
+                        "note": r.note}, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.cmd == "ask":
+        import json as _j
+        from inkform.engine.solve import SolveRequest, solve as solve_formula
+        from inkform.engine.validate import validate as _validate
+        from inkform.model.formula import Formula, FormulaLine, FormulaSolution
+        from inkform.model.rule import Spec
+        import pathlib
+
+        # 1) 一句话 → 需求翻译（找 config/req_to_specs.py）
+        reqmod = None
+        here = pathlib.Path(__file__).resolve()
+        # cli.py 路径：…/ink-formulation/src/inkform/cli.py → 仓库根 = parents[2]
+        root = here.parents[2]
+        cands = [root / "config", root.parent.parent / "sub-projects" / "ink-formulation" / "config"]
+        for base in cands:
+            if (base / "req_to_specs.py").exists():
+                import sys as _sys
+                if str(base) not in _sys.path:
+                    _sys.path.insert(0, str(base))
+                import importlib
+                reqmod = importlib.import_module("req_to_specs")
+                break
+        plan = reqmod.translate_to_clarify(args.text) if reqmod else {}
+
+        mats = _load_catalogue(args.catalogue) if args.catalogue else []
+        by_code = {m.code: m for m in mats}
+
+        # 2) 从需求里挑约束：类目下限来自基材→工艺；这里用「树脂/溶剂」最小骨架，
+        #    没有声明就只解 voc_pct 上限（从 GB 38507 的 spec 取不到就跳过）
+        metrics = {}
+        if plan.get("targets"):
+            for k, v in plan["targets"].items():
+                if k == "voc_pct":
+                    # 需求翻译的 targets 是权重（0~1），不是限值 —— 真正的上限从 spec 取
+                    continue
+        # 从 GB 38507 spec 里取「当前 print_type + substrate」的 VOC 上限（硬约束）
+        if args.specs and pathlib.Path(args.specs).exists():
+            raw_s = _j.loads(pathlib.Path(args.specs).read_text(encoding="utf-8"))
+            pt0, sb0 = plan.get("print_type") or "", plan.get("substrate") or ""
+            for sp in raw_s.get("specs", []):
+                if sp.get("metric") != "voc_pct":
+                    continue
+                if sp.get("scope_print_type") and pt0 and sp["scope_print_type"] not in pt0:
+                    continue
+                if sp.get("scope_substrate") and sb0 and sp["scope_substrate"] not in sb0:
+                    continue
+                if sp.get("max") is not None:
+                    metrics["voc_pct"] = {"max": float(sp["max"])}
+                    break
+        cats = {}
+        if plan.get("substrate") == "吸收性":
+            cats = {"resin": {"min": 0.25}, "solvent": {"min": 0.2}}
+
+        # 禁用溶剂（GB 38507 附录A）不进求解候选 —— 否则解出来必被门禁 reject
+        from inkform.engine.banned import find_banned
+        banned_codes = set()
+        for mm in mats:
+            for s_name in ("苯", "甲苯", "乙苯", "二甲苯", "苯乙烯"):
+                if s_name in (mm.name or ""):
+                    banned_codes.add(mm.code)
+        allowed = [m.code for m in mats if m.code not in banned_codes]
+        # 水性体系：不要含溶剂型树脂（其 voc>0）——否则解出来的 VOC 压不到 5%
+        if (plan.get("print_type") or "").startswith("水性"):
+            allowed = [c for c in allowed if _tds_water_compatible(by_code.get(c))]
+
+        r = solve_formula(mats, SolveRequest(metrics=metrics, categories=cats, allowed=allowed,
+                                             weights={k: 1.0 for k in (plan.get("weights") or {})
+                                                      if k in ("cost_per_kg", "voc_pct")}))
+        print("== 需求翻译 ==")
+        print("substrate:", plan.get("substrate"), "| print_type:", plan.get("print_type"),
+              "| targets:", plan.get("targets"))
+        print("== 求解器 ==")
+        print("ok:", r.ok, "| viol:", r.violations)
+        print("x:", {k: v for k, v in r.x.items() if v > 0.01})
+        print("props:", r.properties)
+
+        # 3) 交引擎判定（有 specs 才判）
+        if args.specs and pathlib.Path(args.specs).exists():
+            raw = _j.loads(pathlib.Path(args.specs).read_text(encoding="utf-8"))
+            specs = [Spec(**{k: v for k, v in s2.items() if k in
+                             ("metric", "min", "max", "unit", "scope_substrate",
+                              "scope_print_type", "source", "rule_version")})
+                     for s2 in raw.get("specs", [])]
+            f = Formula(name="ask", solutions=[FormulaSolution(
+                title="s", lines=[FormulaLine(c, round(v * 100, 4)) for c, v in r.x.items() if v > 1e-6])])
+            pt = plan.get("print_type") or ""
+            sb = plan.get("substrate") or ""
+            if pt and sb:
+                res = _validate(f, mats, specs=specs, print_type=pt, substrate=sb,
+                                data_maturity=args.maturity)
+                print("== 引擎判定 ==")
+                print("verdict:", res.verdict, "| coverage:", res.coverage_pct)
+                for fd in res.findings[:5]:
+                    print("  finding:", fd.severity, "|", fd.message)
+        return 0
 
     if args.cmd == "serve":
         from inkform.api.dispatcher import State
