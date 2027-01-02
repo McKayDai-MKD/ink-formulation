@@ -286,6 +286,12 @@ export default function InkformPage() {
   const verdict = result?.verdict as string | undefined;
   const v = verdict ? VERDICT[verdict] || { label: verdict, color: '#4a5568' } : null;
   const unverified = (result?.unverified || []) as any[];
+  // P0：未声明印刷方式/承印物 → 有些 spec 根本判不了，此时不能显示绿色「通过」
+  const scopeUnclear = unverified.some((u: any) => u?.metric === 'spec_scope_unclear');
+  const scopeMissing: string[] = [];
+  if (!printType) scopeMissing.push('印刷方式');
+  if (!substrate) scopeMissing.push('承印物');
+  const showScopeWarn = scopeUnclear || (scopeMissing.length > 0);
   const findings = (result?.findings || []) as any[];
   const props = result?.properties || {};
 
@@ -381,11 +387,17 @@ export default function InkformPage() {
 
       {result && (
         <Card title="校验结果">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-            <span style={{ padding: '4px 12px', borderRadius: 999, background: v?.color, color: '#fff', fontWeight: 700, fontSize: 13 }}>{v?.label}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10, flexWrap: 'wrap' }}>
+            <span style={{ padding: '4px 12px', borderRadius: 999, background: scopeUnclear && verdict === 'pass' ? '#6b7280' : v?.color, color: '#fff', fontWeight: 700, fontSize: 13 }}>{scopeUnclear && verdict === 'pass' ? '待定（未声明印刷方式/承印物）' : v?.label}</span>
             <span style={{ fontSize: 13, color: '#475569' }}>覆盖率 {result.coverage_pct}%</span>
             {result.snapshot?.unverified_demo && <span style={{ fontSize: 12, color: '#b7791f' }}>D0 水印：演示数据，结论不可当正式依据</span>}
           </div>
+          {showScopeWarn && (
+            <div style={{ marginBottom: 10, padding: 8, background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, fontSize: 12, color: '#92400e' }}>
+              ⚠ 没声明「{scopeMissing.length ? scopeMissing.join(' / ') : '印刷方式 / 承印物'}」—— GB 38507 的限值按它们分档，
+              未声明时这些限值套不上（只是「没数据可判」，不是「通过了」）。请在上面选好再校验。
+            </div>
+          )}
           <Line label="规则/版本" value={`${result.snapshot?.rules_version || '（无）'} · engine ${result.snapshot?.engine_version || ''}`} mono />
           <Line label="输入指纹" value={result.snapshot?.input_hash} mono />
           <div style={{ marginTop: 10, fontSize: 13, fontWeight: 600, color: '#475569' }}>算出来的性质</div>
