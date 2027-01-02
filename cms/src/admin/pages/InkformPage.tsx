@@ -19,6 +19,23 @@ const VERDICT: Record<string, { label: string; color: string }> = {
   advisory: { label: '仅提示 ADVISORY', color: '#4a5568' },
 };
 
+// P1：未校验项的中文化（英文 reason → 中文）
+const UNVERIFIED_CN: Record<string, string> = {
+  spec_scope_unclear: '需要先声明「印刷方式 / 承印物」才能判断这条限值（没声明就套不上）',
+  spec_scope_note: '这条限值只在特定承印物下适用（未声明承印物）',
+  viscosity: '粘度算不了 —— 需要实测值或非线性混料模型',
+  surface_tension: '表面张力算不了 —— 需要实测值或模型',
+  adhesion: '附着力算不了 —— 要做物理测试',
+  drying_time: '干燥时间算不了 —— 要做物理测试',
+  unregistered_material: '配方里有不在料号库的料（未计入）',
+  rule_without_source: '有规则没写来源，不参与判定',
+};
+const METRIC_CN: Record<string, string> = {
+  viscosity: '粘度', surface_tension: '表面张力', adhesion: '附着力', drying_time: '干燥时间',
+  spec_scope_unclear: '限值适用条件', spec_scope_note: '限值适用条件',
+  unregistered_material: '未登记料号', rule_without_source: '无来源规则',
+};
+
 function Line({ label, value, mono }: { label: string; value: any; mono?: boolean }) {
   return (
     <div style={{ display: 'flex', gap: 12, padding: '6px 0', borderBottom: '1px solid #e2e8f0' }}>
@@ -424,7 +441,10 @@ export default function InkformPage() {
             <>
               <div style={{ marginTop: 12, fontSize: 13, fontWeight: 600, color: '#b7791f' }}>未校验（{unverified.length}）—— 没算的东西不假装算过</div>
               {unverified.slice(0, 12).map((u, i) => (
-                <div key={i} style={{ marginTop: 4, fontSize: 12, color: '#475569' }}>· {u.metric}：{u.reason}</div>
+                <div key={i} style={{ marginTop: 4, fontSize: 12, color: '#475569' }}>
+                  · {METRIC_CN[u.metric] || u.metric}：{UNVERIFIED_CN[u.metric] || u.reason}
+                  {(u.merged_count || 1) > 1 && <span style={{ color: '#94a3b8' }}>（合并了 {u.merged_count} 条同类）</span>}
+                </div>
               ))}
               {unverified.length > 12 && <div style={{ fontSize: 12, color: '#64748b' }}>… 还有 {unverified.length - 12} 条</div>}
             </>
