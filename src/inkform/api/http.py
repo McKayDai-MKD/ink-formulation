@@ -78,6 +78,8 @@ def _make_handler(state: State, token: str = "", store_path: str = ""):
             if not self._authorized():
                 return self._send(401, {"error": "unauthorized"})
             path = urllib.parse.urlparse(self.path).path
+            if path == "/api/feedback/generation" and "?" in self.path:
+                path = path + "?" + urllib.parse.urlparse(self.path).query
             if path == "/api/health":
                 return self._send(200, {"ok": True, "materials": len(state.materials),
                                         "rules": len(state.ruleset.rules), "specs": len(state.specs)})
