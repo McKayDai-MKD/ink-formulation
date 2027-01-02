@@ -35,6 +35,7 @@ class FormulaRecord:
     history: list = field(default_factory=list)      # [(n, body, verdict)] for version diff
     parent: str = ""                                 # P2: revise/rollback 的新记录指回原记录
     rev: int = 0                                     # E9: 乐观锁版本号（每次写操作 +1）
+    unknown_materials: dict = field(default_factory=dict)   # §#3：建配方时就提示未知料号
 
 
 @dataclass
@@ -153,6 +154,26 @@ def blocking_items(state: State, rec: FormulaRecord, body: dict | None = None) -
     return [{"code": i.code, "message": i.message, "fix": i.fix} for i in items]
 
 
+def build_unknown_materials(state: State, body: dict) -> dict:
+    """建配方前先看料号在不在库：返回 {输入值: 建议code}（找不到就 {输入值: ""}）。
+
+    §#3 整改：用错料号不提示、要等 blockers 才 0% coverage —— 这里改成建的时候
+    ���抛出「未知料号提示」，但不阻断（软警告）。
+    """
+    codes = {m.code for m in state.materials}
+    alias = {}
+    for m in state.materials:
+        for a in (getattr(m, "aliases", None) or []):
+            alias[a] = m.code
+    unknown: dict = {}
+    for sol in ((body or {}).get("formula") or {}).get("solutions", []) or []:
+        for l in sol.get("lines", []) or []:
+            c = l.get("material_code", "")
+            if c and c not in codes:
+                unknown[c] = alias.get(c, "")
+    return unknown
+
+
 def create_formula(state: State, store: FormulaStore, body: dict, *, who: str = "api") -> FormulaRecord:
     """Validate + store a new formula. The verdict is computed here, not taken from the body."""
     formula, res = _validate_body(state, body)
@@ -166,6 +187,7 @@ def create_formula(state: State, store: FormulaStore, body: dict, *, who: str = 
         formula=body,
         history=[(1, body, res.verdict)],
     )
+    rec.unknown_materials = build_unknown_materials(state, body)
     store.records[rec.id] = rec
     state.audit.record(who, "formula.create", f"{rec.id} verdict={res.verdict}")
     return rec
