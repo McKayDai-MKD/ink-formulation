@@ -111,9 +111,6 @@ export default function InkformPage() {
   const [busy, setBusy] = useState(false);
   const [publishResult, setPublishResult] = useState<any>(null);
   const [recent, setRecent] = useState<{ id: string; title: string; state: string; verdict: string; formulaId: string; versionsCount: number; diffCount: number }[]>([]);
-  const [imports, setImports] = useState<any[]>([]);
-  const [whitelist, setWhitelist] = useState<string[]>([]);
-  const [wlInput, setWlInput] = useState('');
   const [runs, setRuns] = useState<any[]>([]);
   const [solveVocMax, setSolveVocMax] = useState('5');
   const [solveResinMin, setSolveResinMin] = useState('0.25');
@@ -121,13 +118,6 @@ export default function InkformPage() {
   const [solveCostW, setSolveCostW] = useState('1');
   const [solveResult, setSolveResult] = useState<any>(null);
   const [solveErr, setSolveErr] = useState('');
-  const [reqText, setReqText] = useState('');
-  const [reqResult, setReqResult] = useState<any>(null);
-  const [reqErr, setReqErr] = useState('');
-  const [importMsg, setImportMsg] = useState<string>('');
-  const [impCode, setImpCode] = useState('');
-  const [impName, setImpName] = useState('');
-  const [impFields, setImpFields] = useState('solids=0.45, voc=0.35');
   const linesRef = React.useRef(lines);
   linesRef.current = lines;
 
@@ -164,20 +154,9 @@ export default function InkformPage() {
       setMaterials([]);
     }
     try {
-      const wlRes = await fetch('/api/inkform/whitelist', { headers: authHeaders() });
-      if (wlRes.ok) { const j = await wlRes.json(); setWhitelist(Array.isArray(j?.data) ? j.data : []); }
-    } catch { /* */ }
-    try {
       const rRes = await fetch('/api/inkform/runs', { headers: authHeaders() });
       if (rRes.ok) { const j = await rRes.json(); setRuns(Array.isArray(j?.data) ? j.data : []); }
     } catch { /* */ }
-    try {
-      const res = await fetch('/api/inkform/imports', { headers: authHeaders() });
-      if (res.ok) {
-        const j = await res.json();
-        setImports(Array.isArray(j?.data) ? j.data : []);
-      }
-    } catch { /* 导入区拿不到不影响主页 */ }
     try {
       // 配方只在内核 store.json 里（不镜像到 Strapi 集合）：直接读内核
       const r = await fetch('/api/inkform/formulas', { headers: authHeaders() });
@@ -210,24 +189,6 @@ export default function InkformPage() {
   }, [get]);
 
   useEffect(() => { refresh(); }, [refresh]);
-
-  const runClarify = async () => {
-    setReqErr(''); setReqResult(null);
-    const text = reqText.trim();
-    if (!text) { setReqErr('先写一句需求，例如：在PE薄膜上用水性柔印印二维码，成本要低'); return; }
-    setBusy(true);
-    try {
-      const res = await post('/api/inkform/clarify', { text }, { headers: authHeaders() });
-      const body = res.data || res;
-      setReqResult(body);
-      // 把翻译结果自动填进上面的 printType / substrate（用户可再改）
-      const d = body?.draft || {};
-      if (d.print_type) setPrintType(d.print_type);
-      if (d.substrate) setSubstrate(d.substrate);
-    } catch (e: any) {
-      setReqErr(msgOf(e));
-    } finally { setBusy(false); }
-  };
 
   const runSolve = async () => {
     setBusy(true); setSolveErr(''); setSolveResult(null);
@@ -285,58 +246,6 @@ export default function InkformPage() {
     return out;
   };
 
-  const stageImport = async () => {
-    setImportMsg('');
-    try {
-      const res = await fetch('/api/inkform/imports/stage', {
-        method: 'POST',
-        headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ datasheet: { name: impName.trim(), code: impCode.trim(), fields: parseFields(impFields) } }),
-      });
-      const j = await res.json();
-      if (!res.ok) { setImportMsg('暂存失败：' + (j?.error?.message || res.status)); return; }
-      setImportMsg(`已暂存：${impName}（${j.decision}）`);
-      await refresh();
-    } catch (e: any) { setImportMsg('暂存失败：' + msgOf(e)); }
-  };
-
-  const confirmImport = async (index: number) => {
-    setImportMsg('');
-    try {
-      const res = await fetch('/api/inkform/imports/confirm', {
-        method: 'POST',
-        headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ index }),
-      });
-      const j = await res.json();
-      if (!res.ok) { setImportMsg('确认失败：' + (j?.error?.message || j?.reason || res.status)); return; }
-      setImportMsg(`已确认并写进料号档案：${j.code || ''} ${j.name || ''}`);
-      await refresh();
-    } catch (e: any) { setImportMsg('确认失败：' + msgOf(e)); }
-  };
-
-  const addWhitelist = async () => {
-    const sup = wlInput.trim();
-    if (!sup) return;
-    try {
-      const res = await fetch('/api/inkform/whitelist', {
-        method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ supplier: sup }),
-      });
-      if (res.ok) { setWlInput(''); await refresh(); }
-    } catch { /* */ }
-  };
-
-  const removeWhitelist = async (sup: string) => {
-    try {
-      const res = await fetch('/api/inkform/whitelist/remove', {
-        method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ supplier: sup }),
-      });
-      if (res.ok) await refresh();
-    } catch { /* */ }
-  };
-
   // 翻译出来的 print_type 可能不在固定列表里（如「水性柔印油墨」）→ 临时并进选项，
   // 否则 <select> 的 value 对不上 <option>，浏览器会显示成「未声明」。
   const printTypeOptions = printType && !PRINT_TYPES.includes(printType)
@@ -366,36 +275,7 @@ export default function InkformPage() {
         </div>
       </div>
 
-      <Card title="一句话需求（先翻译，再求解/校验）">
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <input
-            value={reqText}
-            onChange={(e) => setReqText(e.target.value)}
-            placeholder="例如：在PE薄膜上用水性柔印印二维码，成本要低"
-            style={{ flex: 1, minWidth: 320, padding: '6px 10px', border: '1px solid #cbd5e1', borderRadius: 4 }}
-          />
-          <button type="button" disabled={busy} onClick={runClarify}
-            style={{ padding: '6px 16px', border: '1px solid #7c3aed', borderRadius: 4, background: '#f5f3ff', color: '#7c3aed', fontWeight: 600 }}>
-            {busy ? '翻译中…' : '翻译需求'}
-          </button>
-        </div>
-        {reqErr && <div style={{ marginTop: 8, padding: 8, background: '#fff5f5', border: '1px solid #fed7d7', borderRadius: 6, color: '#c53030', fontSize: 12 }}>翻译失败：{reqErr}</div>}
-        {reqResult && (
-          <div style={{ marginTop: 10, padding: 10, border: '1px solid #ddd6fe', background: '#faf5ff', borderRadius: 6, fontSize: 13 }}>
-            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-              <span>基材：<b>{reqResult.draft?.substrate || '—'}</b></span>
-              <span>印刷方式：<b>{reqResult.draft?.print_type || '—'}</b></span>
-              <span>固化：<b>{(reqResult.translation?.curing || []).join('/') || '—'}</b></span>
-              <span style={{ wordBreak: 'break-all' }}>权重：<b>{Object.entries(reqResult.translation?.weights || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => `${METRIC_LABEL[k] || k} ${v}`).join(' · ') || '—'}</b></span>
-            </div>
-            {(reqResult.translation?.pending || []).length > 0 && (
-              <div style={{ marginTop: 6, color: '#92400e', fontSize: 12 }}>
-                待确认：{(reqResult.translation.pending || []).slice(0, 3).join('；')}
-              </div>
-            )}
-          </div>
-        )}
-      </Card>
+      
 
       <Card title="配方草稿（提交前先在这里算一遍）">
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
@@ -562,62 +442,9 @@ export default function InkformPage() {
         </Card>
       )}
 
-      <Card title="导入确认工作台（厂家资料 -> 待确认区 -> 人工确认 -> 料号档案）">
-        <div style={{ fontSize: 12, color: '#64748b', marginBottom: 8 }}>
-          导入的东西不会直接进档案：先落在待确认区，点「确认」才写入（确认人 = 当前管理后台账号）。
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginBottom: 10 }}>
-          <label style={{ fontSize: 13 }}>料号
-            <input value={impCode} onChange={(e) => setImpCode(e.target.value)} placeholder="NEW-01" style={{ display: 'block', marginTop: 2, padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: 4, width: 90 }} />
-          </label>
-          <label style={{ fontSize: 13 }}>名称
-            <input value={impName} onChange={(e) => setImpName(e.target.value)} placeholder="新原料名" style={{ display: 'block', marginTop: 2, padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: 4, width: 180 }} />
-          </label>
-          <label style={{ fontSize: 13 }}>字段（k=v, 逗号分隔）
-            <input value={impFields} onChange={(e) => setImpFields(e.target.value)} placeholder="solids=0.45, voc=0.35" style={{ display: 'block', marginTop: 2, padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: 4, width: 240 }} />
-          </label>
-          <button type="button" disabled={!impName.trim() || !impCode.trim()} onClick={stageImport} style={{ padding: '6px 14px', border: 'none', borderRadius: 4, background: '#2563eb', color: '#fff', fontWeight: 600, opacity: (!impName.trim() || !impCode.trim()) ? 0.5 : 1 }}>暂存到待确认区</button>
-        </div>
-        {importMsg && <div style={{ fontSize: 12, marginBottom: 8, color: importMsg.includes('失败') ? '#c53030' : '#2f855a' }}>{importMsg}</div>}
-        {imports.length === 0 ? (
-          <div style={{ fontSize: 13, color: '#64748b' }}>待确认区是空的</div>
-        ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead><tr style={{ textAlign: 'left', color: '#64748b' }}><th style={{ padding: 4 }}>名称</th><th>料号</th><th>判定</th><th>状态</th><th></th></tr></thead>
-            <tbody>
-              {imports.map((x, i) => (
-                <tr key={i} style={{ borderTop: '1px solid #e2e8f0' }}>
-                  <td style={{ padding: 4 }}>{x.name}<div style={{ fontSize: 11, color: '#64748b' }}>{Object.entries(x.fields || {}).map(([k, v]) => `${METRIC_LABEL[k] || k} ${v}`).join(' · ') || '（无字段）'}</div></td>
-                  <td>{x.code || '—'}</td>
-                  <td>{x.decision || '—'}</td>
-                  <td>{x.confirmed_by ? `已确认 by ${x.confirmed_by}` : '待确认'}</td>
-                  <td>{x.confirmed_by ? '' : <button type="button" onClick={() => confirmImport(x.index ?? i)} style={{ padding: '3px 10px', border: '1px solid #2f855a', borderRadius: 4, background: '#fff', color: '#2f855a', fontSize: 12 }}>确认入档</button>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Card>
+      
 
-      <Card title="供应商白名单（L-10：白名单的 new/revision 免复核，conflict 仍要确认）">
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
-          <input value={wlInput} onChange={(e) => setWlInput(e.target.value)} placeholder="供应商名称"
-                 style={{ padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: 4, width: 200 }} />
-          <button type="button" onClick={addWhitelist} style={{ padding: '6px 14px', border: 'none', borderRadius: 4, background: '#2563eb', color: '#fff', fontWeight: 600 }}>加白名单</button>
-        </div>
-        {whitelist.length === 0 ? (
-          <div style={{ fontSize: 13, color: '#64748b' }}>白名单是空的</div>
-        ) : (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {whitelist.map((w) => (
-              <span key={w} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', border: '1px solid #cbd5e1', borderRadius: 999, fontSize: 12 }}>
-                {w}
-                <button type="button" onClick={() => removeWhitelist(w)} style={{ background: 'none', border: 'none', color: '#c53030', cursor: 'pointer' }}>×</button>
-              </span>
-            ))}
-          </div>
-        )}
-      </Card>
+      
 
       <Card title="运行日志（C-03：每次校验一条）">
         {runs.length === 0 ? (
