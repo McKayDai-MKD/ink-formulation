@@ -71,8 +71,8 @@
   <section id="arch">
     <h2>四层：数据 → 计算 → 判定 → 反馈</h2>
     <figure class="fig">
-      <img src="/assets/diagram-architecture.png" alt="inkformulation 四层架构图：数据层、计算层、判定层、反馈层与 AI 层" width="1120" loading="lazy">
-      <figcaption class="figcap">四层架构——AI 在判定之外（<a href="/assets/diagram-architecture.svg">矢量版</a>）</figcaption>
+      <img src="/assets/diagram-architecture.png" alt="inkformulation 当前实现架构图：界面层 4 页 → Strapi 转发层 → Python 内核（需求翻译/求解器/计算判定/规则料号库/生成级反馈/审计）→ store.json" width="1120" loading="lazy">
+      <figcaption class="figcap">当前实现：4 页界面 → Strapi 转发 → Python 内核；判定只来自内核，模型不参与下结论（<a href="/assets/diagram-architecture.svg">矢量版</a>）</figcaption>
     </figure>
   </section>
 
@@ -142,7 +142,7 @@
     </div>
   </div>
   <div class="foot-bottom">
-    <span>© 2026 InkFormulation · MIT</span>
+    <span>© 2027 InkFormulation · MIT</span>
     <span>inkformulation.dev</span>
     <span><a href="mailto:hello@inkformulation.dev">hello@inkformulation.dev</a></span>
   </div>
