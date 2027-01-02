@@ -218,7 +218,20 @@ def load_store(state, payload: dict) -> int:
                     ))
                 except Exception:  # noqa: BLE001 - one bad rule must not kill the restore
                     continue
-            state.ruleset = RuleSet(version=rset.get("version", ""), rules=rules)
+            saved = RuleSet(version=rset.get("version", ""), rules=rules)
+            # 2027-01-02 修复：store 里的 ruleset 是上次保存的旧快照，
+            # 不能把 CLI 启动时从 rules-preset.json 加载的预置规则顶掉。
+            # 合并：现有(state.ruleset) + 存档，按 rule_id 去重（现有优先）。
+            existing = getattr(state, "ruleset", None)
+            if existing is not None and (existing.rules or existing.version):
+                merged = list(existing.rules)
+                have = {r.rule_id for r in merged}
+                for r in saved.rules:
+                    if r.rule_id not in have:
+                        merged.append(r)
+                state.ruleset = RuleSet(version=(existing.version or saved.version), rules=merged)
+            else:
+                state.ruleset = saved
         except Exception:  # noqa: BLE001
             pass
 
