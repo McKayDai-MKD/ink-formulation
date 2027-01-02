@@ -178,11 +178,12 @@ def _requirement_translate(text: str) -> dict:
         try:
             import pathlib
             here = pathlib.Path(__file__).resolve()
-            # Temp/gh-src/ink-formulation/src/inkform/api -> 向上找 config
-            here = pathlib.Path(__file__).resolve()
-            # 先找仓库内的 config/（随仓库分发），再找 monorepo 的 sub-projects 路径
-            bases = [here.parents[3] / "config", here.parents[4] / "config"]
-            for base in [here.parents[4], here.parents[5], here.parents[6]]:
+            # 逐级向上找 config/req_to_specs.py（容器 /app 只有 4 级父目录，
+            # 不能硬写 parents[4] 否则 IndexError → 被 except 吞掉变永久 False）。
+            bases = []
+            for base in list(here.parents):
+                bases.append(base / "config")
+            for base in list(here.parents):
                 bases.append(base / "sub-projects" / "ink-formulation" / "config")
             for cand in bases:
                 if (cand / "req_to_specs.py").exists():
