@@ -104,9 +104,12 @@ def dump_store(state) -> dict:
         "version": getattr(rs, "version", "") if rs is not None else "",
         "rules": [asdict(r) for r in (getattr(rs, "rules", None) or [])],
     }
+    gfb = [asdict(f) for f in (getattr(state, "gen_feedback", None).items
+                               if getattr(state, "gen_feedback", None) is not None else [])]
     return {"seq": store._seq, "formulas": recs, "audit": audit,
             "imports": imports, "materials": materials,
             "ruleset": ruleset,
+            "gen_feedback": gfb,
             "whitelist": list(getattr(state, "whitelist", None) or []),
             "runs": list(getattr(state, "runs", None) or [])[-200:],
             "saved_at": _now()}
@@ -216,6 +219,34 @@ def load_store(state, payload: dict) -> int:
                 except Exception:  # noqa: BLE001 - one bad rule must not kill the restore
                     continue
             state.ruleset = RuleSet(version=rset.get("version", ""), rules=rules)
+        except Exception:  # noqa: BLE001
+            pass
+
+    # G-06 generation feedback: restore the loop back into the live state
+    gfb = payload.get("gen_feedback")
+    if gfb is not None:
+        try:
+            from inkform.model.gen_feedback import GenerationFeedback, GenerationFeedbackLog
+            log = GenerationFeedbackLog()
+            for d in (gfb or []):
+                try:
+                    log.add(GenerationFeedback(
+                        feedback_id=d.get("feedback_id", ""),
+                        formula_id=d.get("formula_id", ""),
+                        demand=d.get("demand", ""),
+                        outcome=d.get("outcome", "adjust"),
+                        kind=d.get("kind", "part"),
+                        target=d.get("target", ""),
+                        before=str(d.get("before", "")),
+                        after=str(d.get("after", "")),
+                        reason=d.get("reason", ""),
+                        by=d.get("by", ""),
+                        at=d.get("at", ""),
+                        payload=dict(d.get("payload") or {}),
+                    ))
+                except Exception:  # noqa: BLE001 - one bad entry must not kill the restore
+                    continue
+            state.gen_feedback = log
         except Exception:  # noqa: BLE001
             pass
 
